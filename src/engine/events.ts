@@ -1,0 +1,100 @@
+import { BAL } from './constants';
+import { log } from './helpers';
+import { chance, weightedPick } from './rng';
+import type { GameState } from './types';
+import { EVENT_DEFS } from './content/events';
+
+export type EventTag = 'saha' | 'galeri' | 'kasa' | 'yan' | 'genel';
+
+export interface Choice {
+  label: string;
+  hint?: string;
+  disabled?: string | null;
+  /** Durumu değiştirir; harcanan oyun dakikasını döndürebilir. */
+  apply: (s: GameState) => number | void;
+}
+
+export interface EventDef {
+  id: string;
+  tag: EventTag;
+  icon: string;
+  /** Rastgele havuzdaysa: ağırlık, saat aralığı, bekleme süresi, koşul */
+  random?: {
+    weight: number;
+    from: number; // dakika
+    to: number;
+    cooldown: number; // gün
+    minDay?: number;
+    can?: (s: GameState) => boolean;
+    prepare?: (s: GameState) => Record<string, any> | null;
+  };
+  title: (ctx: any, s: GameState) => string;
+  text: (ctx: any, s: GameState) => string;
+  choices: (ctx: any, s: GameState) => Choice[];
+}
+
+export const DEFS: Record<string, EventDef> = Object.fromEntries(EVENT_DEFS.map((d) => [d.id, d]));
+
+export interface EventView {
+  uid: string;
+  icon: string;
+  tag: EventTag;
+  title: string;
+  text: string;
+  choices: { label: string; hint?: string; disabled?: string | null }[];
+}
+
+export function getEventView(s: GameState): EventView | null {
+  const ev = s.activeEvent;
+  if (!ev) return null;
+  const def = DEFS[ev.defId];
+  return {
+    uid: ev.uid,
+    icon: def.icon,
+    tag: def.tag,
+    title: def.title(ev.ctx, s),
+    text: def.text(ev.ctx, s),
+    choices: def.choices(ev.ctx, s).map(({ label, hint, disabled }) => ({ label, hint, disabled })),
+  };
+}
+
+/** Seçimi uygular; harcanan dakikayı döndürür. */
+export function resolveEvent(s: GameState, index: number): number {
+  const ev = s.activeEvent;
+  if (!ev) return 0;
+  const def = DEFS[ev.defId];
+  const choice = def.choices(ev.ctx, s)[index];
+  if (!choice || choice.disabled) return 0;
+  s.activeEvent = null;
+  return (choice.apply(s) as number | undefined) ?? 0;
+}
+
+const RANDOM_POOL = EVENT_DEFS.filter((d) => d.random);
+
+export function rollRandomEvents(s: GameState) {
+  if (!chance(s, BAL.randomEventChance)) return;
+  const candidates = RANDOM_POOL.filter((d) => {
+    const r = d.random!;
+    if (s.minute < r.from || s.minute > r.to) return false;
+    if ((s.cooldowns[d.id] ?? 0) > s.day) return false;
+    if (r.minDay && s.day < r.minDay) return false;
+    if (r.can && !r.can(s)) return false;
+    if (s.eventQueue.some((e) => e.defId === d.id) || s.activeEvent?.defId === d.id) return false;
+    return true;
+  });
+  const def = weightedPick(s, candidates, (d) => d.random!.weight);
+  if (!def) return;
+  const ctx = def.random!.prepare ? def.random!.prepare(s) : {};
+  if (ctx === null) return;
+  s.cooldowns[def.id] = s.day + def.random!.cooldown;
+  s.eventQueue.push({ uid: `ev${++s.uidCounter}`, defId: def.id, ctx });
+}
+
+export function ensureDefsLoaded(s: GameState) {
+  // Kayıttan yüklenen olayın tanımı silinmişse oyunu kilitlemesin.
+  if (s.activeEvent && !DEFS[s.activeEvent.defId]) {
+    log(s, 'Eski bir olay kartı atlandı.', 'info');
+    s.activeEvent = null;
+  }
+  s.eventQueue = s.eventQueue.filter((e) => DEFS[e.defId]);
+}

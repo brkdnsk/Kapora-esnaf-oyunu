@@ -1,0 +1,111 @@
+import { finance, getEventView, money, signedMoney, type TxCategory } from '../engine';
+import { Btn } from './common';
+import { useGame, useS } from './store';
+
+const CAT: Record<TxCategory, string> = {
+  saha: 'Saha kirası', kantin: 'Kantin', arac: 'Galeri', tamir: 'Tamir', bakim: 'Bakım', yatirim_tesis: 'Tesis yatırımı',
+  maas: 'Maaş', kira: 'Kira', fatura: 'Fatura / elektrik', senet: 'Senet ödemesi', alacak: 'Tahsilat', borc_alim: 'Borç alındı',
+  borsa: 'Borsa', altin: 'Altın', yan_gelir: 'Yan gelir', ceza: 'Ceza', diger: 'Diğer',
+};
+const TAG: Record<string, string> = { saha: 'Halı saha', galeri: 'Galeri', kasa: 'Kasa', yan: 'Yan iş', genel: 'Genel' };
+
+export function EventSheet() {
+  const s = useS();
+  const dispatch = useGame((x) => x.dispatch);
+  const v = getEventView(s);
+  if (!v) return null;
+  return (
+    <div className="overlay">
+      <div className="sheet event" key={v.uid}>
+        <div className="ev-head">
+          <span className="ev-icon">{v.icon}</span>
+          <div>
+            <span className={`chip tag-${v.tag}`}>{TAG[v.tag]}</span>
+            <h2>{v.title}</h2>
+          </div>
+        </div>
+        <p className="ev-text">{v.text}</p>
+        <div className="choices">
+          {v.choices.map((c, i) => (
+            <button key={i} className="choice" disabled={!!c.disabled} onClick={() => dispatch({ type: 'RESOLVE', choice: i })}>
+              <b>{c.label}</b>
+              {(c.disabled || c.hint) && <small>{c.disabled || c.hint}</small>}
+            </button>
+          ))}
+        </div>
+        <p className="ev-foot">Kasa {money(s.cash)} · Güven {Math.round(s.trust)}</p>
+      </div>
+    </div>
+  );
+}
+
+export function DayReportSheet() {
+  const s = useS();
+  const dispatch = useGame((x) => x.dispatch);
+  const r = s.report;
+  if (!r) return null;
+  const inc = Object.entries(r.income) as [TxCategory, number][];
+  const exp = Object.entries(r.expense) as [TxCategory, number][];
+  const upcoming = finance.openNotes(s, 'borc').filter((n) => n.dueDay <= s.day + 3);
+  return (
+    <div className="overlay">
+      <div className="sheet report">
+        <h2>{r.day}. gün kapandı</h2>
+        <p className={`big-num ${r.net >= 0 ? 'good' : 'bad'}`}>{signedMoney(r.net)}</p>
+        <p className="note center">{money(r.startCash)} → {money(r.endCash)} · {r.matchesPlayed} maç oynandı</p>
+        <div className="report-cols">
+          <div>
+            <h4>Giren</h4>
+            {inc.length === 0 && <small className="muted">—</small>}
+            {inc.sort((a, b) => b[1] - a[1]).map(([k, v]) => (
+              <div key={k} className="rline"><span>{CAT[k]}</span><b className="good">{money(v)}</b></div>
+            ))}
+          </div>
+          <div>
+            <h4>Çıkan</h4>
+            {exp.sort((a, b) => b[1] - a[1]).map(([k, v]) => (
+              <div key={k} className="rline"><span>{CAT[k]}</span><b className="bad">{money(v)}</b></div>
+            ))}
+          </div>
+        </div>
+        {upcoming.length > 0 && (
+          <div className="upcoming">
+            <h4>Yaklaşan senetler</h4>
+            {upcoming.map((n) => (
+              <div key={n.id} className="rline">
+                <span>{n.dueDay === s.day + 1 ? 'Yarın' : `${n.dueDay - s.day} gün sonra`} · {n.counterparty}</span>
+                <b className={s.cash >= n.amount ? '' : 'bad'}>{money(n.amount)}</b>
+              </div>
+            ))}
+          </div>
+        )}
+        <Btn kind="primary big" onClick={() => dispatch({ type: 'START_NEXT_DAY' })}>
+          ☀️ {r.day + 1}. güne başla
+        </Btn>
+      </div>
+    </div>
+  );
+}
+
+export function EndScreen() {
+  const s = useS();
+  const { newGame, quit } = useGame();
+  const o = s.outcome!;
+  return (
+    <div className="overlay">
+      <div className={`sheet end ${o.won ? 'won' : 'lost'}`}>
+        <div className="end-icon">{o.won ? '🏆' : '📉'}</div>
+        <h2>{o.title}</h2>
+        <p>{o.text}</p>
+        <div className="kpis">
+          <div><small>Gün</small><b>{s.day}</b></div>
+          <div><small>Kasa</small><b>{money(s.cash)}</b></div>
+          <div><small>Net durum</small><b className={o.netWorth >= 0 ? 'good' : 'bad'}>{money(o.netWorth)}</b></div>
+          <div><small>Protesto</small><b>{s.protests}</b></div>
+        </div>
+        <Btn kind="primary big" onClick={() => newGame()}>Yeniden başla</Btn>
+        <Btn kind="ghost" onClick={() => quit()}>Ana menü</Btn>
+      </div>
+    </div>
+  );
+}

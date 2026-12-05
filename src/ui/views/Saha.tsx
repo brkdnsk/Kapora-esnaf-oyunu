@@ -1,0 +1,150 @@
+import { FACILITY_LABEL, hourLabel, MAINTENANCE, money, pitch, UPGRADES, type FacilityKey, type PitchSlot } from '../../engine';
+import { Bar, Btn, Card, LogFeed } from '../common';
+import { useGame, useS } from '../store';
+
+const STATUS: Record<PitchSlot['status'], { label: string; cls: string }> = {
+  bos: { label: 'Boş', cls: 'muted' },
+  rezerve: { label: 'Rezerve', cls: 'info' },
+  oynaniyor: { label: 'Sahada', cls: 'live' },
+  oynandi: { label: 'Oynandı', cls: 'good' },
+  iptal: { label: 'İptal', cls: 'bad' },
+  gelmedi: { label: 'Gelmedi', cls: 'bad' },
+};
+
+function PitchScene() {
+  const s = useS();
+  const live = s.pitch.slots.find((x) => x.status === 'oynaniyor');
+  const night = s.minute >= 18 * 60;
+  const q = pitch.quality(s);
+  return (
+    <div className={`pitch ${night ? 'night' : ''} ${live ? 'live' : ''}`} style={{ ['--grass' as string]: `${Math.round(q)}` }}>
+      <div className="pitch-field">
+        <span className="pitch-center" />
+        <span className="pitch-box l" />
+        <span className="pitch-box r" />
+        {live && (
+          <>
+            <span className="ball" />
+            {Array.from({ length: 10 }).map((_, i) => (
+              <span key={i} className={`dot ${i < 5 ? 'a' : 'b'}`} style={{ ['--i' as string]: i }} />
+            ))}
+          </>
+        )}
+      </div>
+      <div className="pitch-caption">
+        {live ? (
+          <>
+            <b>{live.teamName}</b> sahada · {hourLabel(live.hour)}
+          </>
+        ) : night ? (
+          'Projektörler hazır, sıradaki maç bekleniyor'
+        ) : (
+          'Saha gündüz boş. Akşam 19:00–24:00 maç saatleri.'
+        )}
+      </div>
+      {night && <div className="lights" />}
+    </div>
+  );
+}
+
+function Slots() {
+  const s = useS();
+  const filled = s.pitch.slots.filter((x) => x.status !== 'bos' && x.status !== 'iptal').length;
+  return (
+    <Card title="Bu akşamın maçları" right={<span className="chip">{filled}/5 dolu</span>}>
+      <ul className="slots">
+        {s.pitch.slots.map((sl) => {
+          const st = STATUS[sl.status];
+          return (
+            <li key={sl.hour} className={`slot ${sl.status}`}>
+              <time>{hourLabel(sl.hour)}</time>
+              <div className="slot-main">
+                <b>{sl.teamName || (sl.callPending ? 'Telefonda biri var…' : '—')}</b>
+                <small>
+                  {sl.status === 'bos' ? `Talep ${pitch.demand(s, sl.hour) > 1.1 ? 'yüksek' : pitch.demand(s, sl.hour) > 0.7 ? 'orta' : 'düşük'}` : money(sl.price)}
+                  {sl.regular && ' · sabit'}
+                  {sl.deposit > 0 && ' · kaporalı'}
+                </small>
+              </div>
+              <span className={`chip ${st.cls}`}>{st.label}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </Card>
+  );
+}
+
+function PriceControl() {
+  const s = useS();
+  const dispatch = useGame((x) => x.dispatch);
+  const p = s.pitch.basePrice;
+  const set = (v: number) => dispatch({ type: 'SET_PRICE', price: v });
+  return (
+    <Card title="Saatlik ücret" right={<small className="muted">Yeni rezervasyonlara uygulanır</small>}>
+      <div className="stepper">
+        <Btn onClick={() => set(p - 100)} disabled={p <= pitch.PRICE_MIN}>−100</Btn>
+        <div className="stepper-v">
+          <b>{money(p)}</b>
+          <small>{p < 2300 ? 'Ucuz, çok arar' : p > 3000 ? 'Pahalı, az arar' : 'Piyasa fiyatı'}</small>
+        </div>
+        <Btn onClick={() => set(p + 100)} disabled={p >= pitch.PRICE_MAX}>+100</Btn>
+      </div>
+    </Card>
+  );
+}
+
+function Facilities() {
+  const s = useS();
+  const dispatch = useGame((x) => x.dispatch);
+  const keys: FacilityKey[] = ['zemin', 'isik', 'soyunma', 'kantin'];
+  return (
+    <Card title="Tesis" right={<span className="chip">Kalite {Math.round(pitch.quality(s))}</span>}>
+      <ul className="facilities">
+        {keys.map((k) => {
+          const f = s.pitch.facilities[k];
+          const m = MAINTENANCE[k];
+          const u = UPGRADES[k];
+          return (
+            <li key={k}>
+              <div className="fac-h">
+                <b>{FACILITY_LABEL[k]}</b>
+                <small>Sv.{f.level} · %{Math.round(f.condition)}</small>
+              </div>
+              <Bar v={f.condition} />
+              <div className="fac-a">
+                <Btn kind="sm" onClick={() => dispatch({ type: 'MAINTAIN', key: k })} disabled={pitch.canMaintain(s, k)}>
+                  {m.label} · {money(m.cost)}
+                </Btn>
+                {f.level < 2 && (
+                  <Btn kind="sm ghost" onClick={() => confirm(`${u.label}: ${money(u.cost)}\n${u.desc}`) && dispatch({ type: 'UPGRADE', key: k })} disabled={pitch.canUpgrade(s, k)}>
+                    ⬆ {money(u.cost)}
+                  </Btn>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="note">
+        Sahacı <b>{s.pitch.staffName}</b> · moral %{Math.round(s.pitch.staffMood)}
+        {s.pitch.kantinBoostDays > 0 && ` · Kantin kampanyası ${s.pitch.kantinBoostDays} gün`}
+      </p>
+    </Card>
+  );
+}
+
+export function SahaView() {
+  const s = useS();
+  return (
+    <div className="stack">
+      <PitchScene />
+      <Card title="Son olaylar">
+        <LogFeed entries={s.log} limit={5} />
+      </Card>
+      <Slots />
+      <PriceControl />
+      <Facilities />
+    </div>
+  );
+}

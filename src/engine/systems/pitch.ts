@@ -1,0 +1,215 @@
+import { BAL, DAY_END, HOUR_DEMAND, MAINTENANCE, MATCH_HOURS, UPGRADES, WEEKDAY_DEMAND } from '../constants';
+import { hourLabel, money, round } from '../format';
+import { addCash, adjSat, adjStaff, clamp, log, queueEvent, weekday } from '../helpers';
+import { chance, pick, rand, randRange } from '../rng';
+import type { FacilityKey, GameState, PitchSlot, Team } from '../types';
+
+const TEAM_A = ['Sanayi', 'Çarşı', 'Mahalle', 'Esnaf', 'Kuyumcular', 'Muhtarlık', 'Belediye', 'Öğretmenler', 'Yazılımcılar', 'Kasaplar', 'Pazarcılar', 'Emlakçılar', 'Lise 2009', 'Hastane', 'Sigortacılar', 'Kargocular', 'Berberler', 'Çaycılar'];
+const TEAM_B = ['Spor', 'Gücü', 'FK', 'United', 'Veteranlar', 'Yıldızları', 'SK', 'Kartalları'];
+export const CAPTAINS = ['Murat', 'Emre', 'Serkan', 'Hakan', 'Volkan', 'Okan', 'Tolga', 'Kerem', 'Onur', 'Cem', 'Uğur', 'Barış', 'Selim', 'Taner', 'Ferhat', 'Sinan', 'Erdem', 'Gökhan'];
+
+export function randomTeam(s: GameState) {
+  return {
+    name: `${pick(s, TEAM_A)} ${pick(s, TEAM_B)}`,
+    captain: pick(s, CAPTAINS),
+    reliability: randRange(s, 0.62, 0.95),
+  };
+}
+
+export function slotAt(s: GameState, hour: number): PitchSlot | undefined {
+  return s.pitch.slots.find((x) => x.hour === hour);
+}
+
+export function facilityScore(s: GameState, key: FacilityKey) {
+  const f = s.pitch.facilities[key];
+  return clamp(f.condition + (f.level - 1) * 15, 0, 110);
+}
+
+/** 0..100 saha kalitesi */
+export function quality(s: GameState) {
+  return (
+    facilityScore(s, 'zemin') * 0.4 +
+    facilityScore(s, 'isik') * 0.2 +
+    facilityScore(s, 'soyunma') * 0.25 +
+    facilityScore(s, 'kantin') * 0.15
+  );
+}
+
+export function demand(s: GameState, hour: number) {
+  const priceF = Math.pow(2500 / s.pitch.basePrice, 1.6);
+  const qualityF = 0.55 + (quality(s) / 100) * 0.6 + (s.satisfaction - 50) / 250;
+  return WEEKDAY_DEMAND[weekday(s.day)] * (HOUR_DEMAND[hour] ?? 1) * priceF * Math.max(0.2, qualityF);
+}
+
+export function emptySlot(hour: number, price: number): PitchSlot {
+  return { hour, price, status: 'bos', teamId: null, teamName: '', captain: '', regular: false, reliability: 0.8, deposit: 0, cancelChecked: false, callPending: false };
+}
+
+export function bookSlot(
+  s: GameState,
+  hour: number,
+  t: { name: string; captain: string; reliability: number; price: number; deposit?: number; team?: Team },
+) {
+  const slot = slotAt(s, hour);
+  if (!slot) return;
+  slot.status = 'rezerve';
+  slot.teamName = t.name;
+  slot.captain = t.captain;
+  slot.reliability = t.reliability;
+  slot.price = t.price;
+  slot.deposit = t.deposit ?? 0;
+  slot.teamId = t.team?.id ?? null;
+  slot.regular = !!t.team;
+  slot.callPending = false;
+  slot.cancelChecked = false;
+  if (slot.deposit > 0) addCash(s, slot.deposit, 'saha', `${t.name} kapora`);
+}
+
+export function freeSlot(slot: PitchSlot) {
+  Object.assign(slot, emptySlot(slot.hour, slot.price), { status: 'bos' });
+}
+
+export function teamOf(s: GameState, slot: PitchSlot) {
+  return slot.teamId ? s.pitch.teams.find((t) => t.id === slot.teamId) : undefined;
+}
+
+/** Gün başında slotları üret, sabit takımları yaz. */
+export function generateSlots(s: GameState) {
+  const wd = weekday(s.day);
+  s.pitch.slots = MATCH_HOURS.map((h) => emptySlot(h, s.pitch.basePrice));
+  for (const team of s.pitch.teams) {
+    if (team.active && team.regular && team.weekday === wd) {
+      bookSlot(s, team.hour, { name: team.name, captain: team.captain, reliability: team.reliability, price: team.price, team });
+    }
+  }
+}
+
+export function lightCost(s: GameState) {
+  return BAL.lightCostPerMatch * (s.pitch.facilities.isik.level >= 2 ? 0.6 : 1);
+}
+
+function startMatch(s: GameState, slot: PitchSlot) {
+  slot.status = 'oynaniyor';
+  addCash(s, -lightCost(s), 'fatura', `Aydınlatma ${hourLabel(slot.hour)}`);
+  if (chance(s, 0.12)) queueEvent(s, 'eksik_oyuncu', { hour: slot.hour });
+  const zemin = s.pitch.facilities.zemin.condition;
+  if (zemin < 45 && chance(s, (45 - zemin) / 220)) queueEvent(s, 'sakatlik', { hour: slot.hour });
+}
+
+function endMatch(s: GameState, slot: PitchSlot) {
+  slot.status = 'oynandi';
+  const due = Math.max(0, slot.price - slot.deposit);
+  const lateP = (1 - slot.reliability) * (slot.regular ? 0.25 : 0.32);
+  if (due > 0 && chance(s, lateP)) {
+    queueEvent(s, 'haftaya_vereyim', { hour: slot.hour, amount: due, team: slot.teamName, captain: slot.captain });
+  } else {
+    addCash(s, due, 'saha', `${slot.teamName} · ${hourLabel(slot.hour)} maçı`);
+  }
+  // kantin
+  const k = s.pitch.facilities.kantin;
+  const gross = BAL.kantinPerMatch[Math.min(k.level, 3)] * (0.35 + 0.65 * (k.condition / 100)) * (s.pitch.kantinBoostDays > 0 ? 1.5 : 1) * randRange(s, 0.7, 1.3);
+  addCash(s, gross * (1 - BAL.kantinCostRatio), 'kantin', `Kantin · ${hourLabel(slot.hour)}`);
+  // yıpranma
+  const f = s.pitch.facilities;
+  f.zemin.condition = clamp(f.zemin.condition - 1.3, 0, 100);
+  f.soyunma.condition = clamp(f.soyunma.condition - 1.1, 0, 100);
+  f.isik.condition = clamp(f.isik.condition - 0.5, 0, 100);
+  f.kantin.condition = clamp(f.kantin.condition - 1.6, 0, 100);
+  // memnuniyet sahanın kalitesine doğru kayar
+  const q = quality(s);
+  adjSat(s, (q - s.satisfaction) * 0.05);
+  const team = teamOf(s, slot);
+  if (team) {
+    team.satisfaction = clamp(team.satisfaction + (q - 55) / 12, 0, 100);
+    if (team.satisfaction < 25 && team.active) {
+      team.active = false;
+      log(s, `${team.name} "saha bakımsız" diyip başka sahaya geçti.`, 'bad');
+    }
+  }
+}
+
+/** Her tam saatte çağrılır (H = 9..24) */
+export function pitchHourly(s: GameState, H: number) {
+  for (const slot of s.pitch.slots) {
+    if (slot.hour === H + 2 && slot.status === 'rezerve' && !slot.cancelChecked) {
+      slot.cancelChecked = true;
+      const p = (1 - slot.reliability) * 0.5 + (s.pitch.rainTonight ? 0.15 : 0);
+      if (chance(s, p)) queueEvent(s, 'son_dakika_iptal', { hour: slot.hour });
+    }
+  }
+  for (const slot of s.pitch.slots) if (slot.hour === H - 1 && slot.status === 'oynaniyor') endMatch(s, slot);
+  for (const slot of s.pitch.slots) {
+    if (slot.hour === H && slot.status === 'rezerve') startMatch(s, slot);
+    if (slot.hour === H + 1 && slot.status === 'bos' && !slot.callPending && H >= 18 && chance(s, 0.1 * demand(s, slot.hour))) {
+      const t = randomTeam(s);
+      bookSlot(s, slot.hour, { ...t, price: round(s.pitch.basePrice * 0.9, 100) });
+      log(s, `Kapıdan takım geldi: ${t.name} ${hourLabel(slot.hour)}'ı indirimli tuttu.`, 'good');
+    }
+  }
+}
+
+/** Her yarım saatte: telefon / WhatsApp rezervasyonları */
+export function pitchHalfHourly(s: GameState) {
+  if (s.minute < 9 * 60 || s.minute > 21 * 60) return;
+  for (const slot of s.pitch.slots) {
+    if (slot.status !== 'bos' || slot.callPending || slot.hour * 60 < s.minute + 60) continue;
+    if (!chance(s, BAL.bookingBaseChance * demand(s, slot.hour))) continue;
+    const t = randomTeam(s);
+    if (rand(s) < 0.5) {
+      bookSlot(s, slot.hour, { ...t, price: s.pitch.basePrice });
+      log(s, `WhatsApp'tan rezervasyon: ${t.name} → ${hourLabel(slot.hour)}`, 'good');
+    } else {
+      slot.callPending = true;
+      queueEvent(s, 'rezervasyon_talebi', { hour: slot.hour, team: t.name, captain: t.captain, rel: t.reliability, price: s.pitch.basePrice });
+    }
+  }
+}
+
+export function pitchDailyClose(s: GameState) {
+  const f = s.pitch.facilities;
+  f.zemin.condition = clamp(f.zemin.condition - 0.6, 0, 100);
+  f.soyunma.condition = clamp(f.soyunma.condition - 0.5, 0, 100);
+  f.isik.condition = clamp(f.isik.condition - 0.3, 0, 100);
+  if (s.pitch.kantinBoostDays > 0) s.pitch.kantinBoostDays--;
+  s.pitch.curfewTonight = false;
+  s.pitch.rainTonight = false;
+  adjStaff(s, (55 - s.pitch.staffMood) * 0.05);
+}
+
+// ---- oyuncu aksiyonları ----
+export const PRICE_MIN = 1800;
+export const PRICE_MAX = 4200;
+
+export function canMaintain(s: GameState, key: FacilityKey): string | null {
+  const m = MAINTENANCE[key];
+  if (s.pitch.facilities[key].condition >= 98) return 'Zaten iyi durumda';
+  if (s.cash < m.cost) return 'Kasada yeterli para yok';
+  if (key === 'zemin' && s.minute + m.minutes > 18 * 60 + 30) return 'Akşam maç saatinde zemin bakımı olmaz';
+  if (s.minute + m.minutes > DAY_END) return 'Gün bitiyor';
+  return null;
+}
+
+export function doMaintain(s: GameState, key: FacilityKey): number {
+  const m = MAINTENANCE[key];
+  addCash(s, -m.cost, 'bakim', `${m.label}`);
+  const f = s.pitch.facilities[key];
+  f.condition = clamp(f.condition + m.gain, 0, 100);
+  log(s, `${m.label} yapıldı (${money(m.cost)}).`, 'info');
+  return m.minutes;
+}
+
+export function canUpgrade(s: GameState, key: FacilityKey): string | null {
+  if (s.pitch.facilities[key].level >= 2) return 'Bu sürümde en üst seviye';
+  if (s.cash < UPGRADES[key].cost) return 'Kasada yeterli para yok';
+  return null;
+}
+
+export function doUpgrade(s: GameState, key: FacilityKey) {
+  const u = UPGRADES[key];
+  addCash(s, -u.cost, 'yatirim_tesis', u.label);
+  const f = s.pitch.facilities[key];
+  f.level += 1;
+  f.condition = 100;
+  adjSat(s, 4);
+  log(s, `Yatırım: ${u.label} tamam!`, 'good');
+}

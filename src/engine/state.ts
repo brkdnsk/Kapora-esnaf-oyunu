@@ -1,0 +1,103 @@
+import { DAY_START, MATCH_HOURS } from './constants';
+import { log } from './helpers';
+import type { GameState, Team } from './types';
+import { emptySlot, generateSlots } from './systems/pitch';
+import { addNote } from './systems/finance';
+import { initMarket } from './systems/market';
+
+export const SCENARIO_INTRO = [
+  'Dayından devraldığın küçük oto galeri ve yanındaki tek sahalı halı saha artık senin.',
+  'Ama mirasın yanında senetleri de geldi: dayın son aldığı aracın senetleri, kooperatif taksiti ve lastikçiye borç. Galeride ilanı haftalardır duran bir sedan var; saha zemini yorgun, sahacı Cemil huysuz.',
+  'Kasada 24 bin lira var. 30 gün boyunca senetleri çevir, protestoya düşme, esnaf içinde adını koru.',
+];
+
+function regularTeams(): Team[] {
+  const t = (id: string, name: string, captain: string, weekday: number, hour: number, price: number, reliability: number, satisfaction: number): Team => ({
+    id, name, captain, regular: true, weekday, hour, price, reliability, satisfaction, active: true,
+  });
+  return [
+    t('t1', 'Tornacılar Spor', 'Hakan', 0, 21, 2300, 0.9, 60),
+    t('t2', 'Hastane FK', 'Dr. Emre', 2, 20, 2400, 0.82, 55),
+    t('t3', 'Taksiciler Gücü', 'Volkan', 4, 22, 2300, 0.66, 50),
+    t('t4', 'Yazılımcılar United', 'Kerem', 5, 20, 2600, 0.95, 52),
+    t('t5', 'Çarşı Veteranlar', 'Selim Abi', 6, 19, 2200, 0.85, 58),
+  ];
+}
+
+export function newGame(seed = Math.floor(Math.random() * 1e9)): GameState {
+  const s: GameState = {
+    version: 1,
+    seed,
+    rng: seed | 0,
+    day: 1,
+    minute: DAY_START,
+    cash: 24000,
+    trust: 42,
+    satisfaction: 48,
+    protests: 0,
+    pitch: {
+      basePrice: 2500,
+      facilities: {
+        zemin: { level: 1, condition: 38 },
+        isik: { level: 1, condition: 62 },
+        soyunma: { level: 1, condition: 45 },
+        kantin: { level: 1, condition: 70 },
+      },
+      slots: MATCH_HOURS.map((h) => emptySlot(h, 2500)),
+      teams: regularTeams(),
+      staffName: 'Cemil',
+      staffMood: 40,
+      staffWageBonus: 0,
+      kantinBoostDays: 0,
+      curfewTonight: false,
+      rainTonight: false,
+    },
+    gallery: {
+      vehicles: [
+        {
+          id: 'c1',
+          title: '2014 Dizel Sedan',
+          year: 2014,
+          km: 186000,
+          fuel: 'Dizel · Manuel',
+          color: 'Gümüş gri',
+          marketValue: 470000,
+          boughtFor: 455000,
+          hidden: [{ id: 'd1', part: 'sanziman', label: 'Şanzıman sesi (3-4 vites)', repairCost: 42000, valueHit: 75000 }],
+          revealed: [{ id: 'd2', part: 'boya', label: 'Sağ arka çamurluk boyalı', repairCost: 9000, valueHit: 12000 }],
+          expertiseDone: false,
+          listPrice: 480000,
+          daysInStock: 23,
+          status: 'stokta',
+          repairReadyDay: null,
+          deposit: null,
+          soldFor: null,
+        },
+      ],
+    },
+    ledger: { notes: [], tx: [] },
+    market: initMarket(),
+    activeEvent: null,
+    eventQueue: [],
+    cooldowns: {},
+    log: [],
+    phase: 'playing',
+    closing: false,
+    dayStartCash: 24000,
+    report: null,
+    outcome: null,
+    uidCounter: 0,
+  };
+
+  addNote(s, { direction: 'borc', amount: 35000, dueDay: 3, counterparty: 'Lastikçi Rıza', reason: 'Geçen ayın lastik senedi' });
+  addNote(s, { direction: 'borc', amount: 80000, dueDay: 6, counterparty: 'Oto pazarı Cevdet', reason: 'Sedan senedi 1/3' });
+  addNote(s, { direction: 'borc', amount: 140000, dueDay: 11, counterparty: 'Oto pazarı Cevdet', reason: 'Sedan senedi 2/3' });
+  addNote(s, { direction: 'borc', amount: 160000, dueDay: 17, counterparty: 'Oto pazarı Cevdet', reason: 'Sedan senedi 3/3' });
+  addNote(s, { direction: 'borc', amount: 120000, dueDay: 24, counterparty: 'Esnaf Kooperatifi', reason: 'Kredi taksiti' });
+  addNote(s, { direction: 'alacak', amount: 5000, dueDay: 5, counterparty: 'Taksiciler Gücü', reason: '2 maçlık veresiye', defaultRisk: 0.3 });
+
+  generateSlots(s);
+  log(s, 'Dükkanın kepengini açtın. Kolay gelsin.', 'info');
+  log(s, 'İlk senet 3. gün: Lastikçi Rıza, 35.000 ₺.', 'warn');
+  return s;
+}
