@@ -1,0 +1,110 @@
+import { round } from '../format';
+import { clamp, uid } from '../helpers';
+import { chance, pick, rand, randInt, randRange, weightedPick } from '../rng';
+import type { CarOffer, Defect, GameState, SellerType, Vehicle } from '../types';
+
+// Marka/model yok: segment tarifleri. base = 2020 model, 100.000 km, temiz.
+export const CAR_TEMPLATES = [
+  { title: 'Küçük Şehir Arabası', segment: 'Ekonomik', base: 560000, years: [2010, 2020], fuels: ['Benzin · Manuel', 'Benzin · Otomatik'] },
+  { title: 'Kompakt Hatchback', segment: 'Ekonomik', base: 720000, years: [2012, 2021], fuels: ['Benzin · Manuel', 'Dizel · Manuel', 'Benzin · Otomatik'] },
+  { title: 'Dizel Sedan', segment: 'Orta', base: 820000, years: [2011, 2021], fuels: ['Dizel · Manuel', 'Dizel · Otomatik'] },
+  { title: 'Hafif Ticari Kombi', segment: 'Ticari', base: 760000, years: [2011, 2021], fuels: ['Dizel · Manuel'] },
+  { title: 'Eski Kasa Sedan', segment: 'Ekonomik', base: 640000, years: [2006, 2012], fuels: ['Benzin+LPG · Manuel', 'Dizel · Manuel'] },
+  { title: 'Kompakt SUV', segment: 'Üst', base: 1250000, years: [2015, 2022], fuels: ['Dizel · Otomatik', 'Benzin · Otomatik', 'Hibrit · Otomatik'] },
+] as const;
+
+const COLORS = ['Beyaz', 'Siyah', 'Gümüş gri', 'Füme', 'Lacivert', 'Kırmızı', 'Bej', 'Mavi'];
+const PANELS = ['sağ ön kapı', 'sol arka çamurluk', 'kaput', 'bagaj kapağı', 'sol ön çamurluk', 'tavan'];
+
+export function carValue(base: number, year: number, km: number, index: number) {
+  const age = 0.92 ** (2020 - year);
+  const kmF = clamp(1 - (km - 100000) / 900000, 0.62, 1.1);
+  return round(base * age * kmF * index, 1000);
+}
+
+type DefectGen = { w: number; visible: number; make: (s: GameState, value: number) => Omit<Defect, 'id'> };
+const DEFECTS: DefectGen[] = [
+  { w: 4, visible: 0.5, make: (s) => ({ part: 'boya', label: `Lokal boya (${pick(s, PANELS)})`, repairCost: round(randRange(s, 6500, 10000), 500), valueHit: round(randRange(s, 9000, 14000), 1000) }) },
+  { w: 3, visible: 0.35, make: (s, v) => ({ part: 'kaporta', label: `Değişen parça (${pick(s, PANELS)})`, repairCost: 0, valueHit: round(v * randRange(s, 0.03, 0.05), 1000) }) },
+  { w: 2, visible: 0.15, make: (s, v) => ({ part: 'tramer', label: `Tramer kaydı (${round(randRange(s, 40000, 140000), 5000).toLocaleString('tr-TR')} ₺)`, repairCost: 0, valueHit: round(v * randRange(s, 0.05, 0.08), 1000) }) },
+  { w: 2, visible: 0.08, make: (s, v) => ({ part: 'motor', label: 'Motor yağ eksiltiyor', repairCost: round(randRange(s, 28000, 45000), 1000), valueHit: round(v * randRange(s, 0.09, 0.12), 1000) }) },
+  { w: 2, visible: 0.08, make: (s, v) => ({ part: 'sanziman', label: 'Şanzıman vuruntusu', repairCost: round(randRange(s, 34000, 50000), 1000), valueHit: round(v * randRange(s, 0.1, 0.14), 1000) }) },
+  { w: 2, visible: 0.25, make: (s) => ({ part: 'elektrik', label: 'Klima / cam elektriği arızalı', repairCost: round(randRange(s, 5000, 9000), 500), valueHit: round(randRange(s, 8000, 12000), 1000) }) },
+  { w: 2, visible: 0.2, make: (s) => ({ part: 'suspansiyon', label: 'Ön takım sesi', repairCost: round(randRange(s, 7000, 12000), 500), valueHit: round(randRange(s, 10000, 15000), 1000) }) },
+  { w: 0.7, visible: 0, make: (s, v) => ({ part: 'km', label: 'Kilometre düşürülmüş', repairCost: 0, valueHit: round(v * 0.12, 1000) }) },
+];
+
+export function generateVehicle(s: GameState, opts: { defectChance: number; maxBase?: number; noKm?: boolean }): Vehicle {
+  const pool = CAR_TEMPLATES.filter((t) => !opts.maxBase || t.base <= opts.maxBase);
+  const tpl = pick(s, pool);
+  const year = randInt(s, tpl.years[0], tpl.years[1]);
+  const km = round((2026 - year) * randRange(s, 9000, 19000), 1000);
+  const value = carValue(tpl.base, year, km, s.gallery.index);
+  const v: Vehicle = {
+    id: uid(s, 'c'),
+    title: `${year} ${tpl.title}`,
+    segment: tpl.segment,
+    year,
+    km,
+    fuel: pick(s, tpl.fuels),
+    color: pick(s, COLORS),
+    marketValue: value,
+    boughtFor: 0,
+    hidden: [],
+    revealed: [],
+    expertiseDone: false,
+    listPrice: null,
+    daysInStock: 0,
+    status: 'stokta',
+    repairReadyDay: null,
+    deposit: null,
+    soldFor: null,
+  };
+  if (chance(s, opts.defectChance)) {
+    const n = chance(s, 0.3) ? 2 : 1;
+    const used = new Set<string>();
+    for (let i = 0; i < n; i++) {
+      const g = weightedPick(s, DEFECTS.filter((d, i) => !(opts.noKm && i === 7)), (d) => d.w)!;
+      const d = { id: uid(s, 'd'), ...g.make(s, value) };
+      if (used.has(d.part)) continue;
+      used.add(d.part);
+      (chance(s, g.visible) ? v.revealed : v.hidden).push(d);
+    }
+  }
+  return v;
+}
+
+const SELLERS = ['Mahmut Bey', 'Gülay Hanım', 'Oto Yıldız (galeri)', 'Ramazan', 'Ozan Oto (galeri)', 'Sevgi Hanım', 'Kemal Usta', 'Bayram', 'Doğan Oto (galeri)', 'Necmi Amca', 'Aslı Hanım', 'Fikret'];
+const BLURBS: Record<SellerType, string[]> = {
+  sahibinden: ['"Tek elden, bakımları servisten."', '"Eşimin arabası, az kullanıldı."', '"Yurt dışına gidiyorum, satılık."', '"Hanımın kullandığı araç, garaj arabası."'],
+  galerici: ['"Takas olur, senet olur."', '"Sanayide bakımı yeni yapıldı."', '"Kendi ekspertizimiz var, temiz."', '"Esnafa esnaf fiyatı."'],
+  acil: ['"Acil nakit lazım, pazarlık var."', '"Borcum var, bugün satarım."', '"İcra kapıda abi, ucuza veriyorum."', '"Ameliyat parası lazım, gelen alsın."'],
+};
+export const SELLER_LABEL: Record<SellerType, string> = { sahibinden: 'Sahibinden', galerici: 'Galeriden', acil: 'Acil satılık' };
+
+export function generateOffer(s: GameState): CarOffer {
+  const type = weightedPick(s, ['sahibinden', 'galerici', 'acil'] as SellerType[], (t) => ({ sahibinden: 0.45, galerici: 0.35, acil: 0.2 })[t])!;
+  const cfg = {
+    sahibinden: { defect: 0.4, ask: [1.04, 1.12], res: [0.88, 0.95], patience: 4, senet: 0.2 },
+    galerici: { defect: 0.5, ask: [1.06, 1.12], res: [0.93, 0.98], patience: 3, senet: 1 },
+    acil: { defect: 0.55, ask: [0.94, 1.0], res: [0.8, 0.88], patience: 5, senet: 0 },
+  }[type];
+  const v = generateVehicle(s, { defectChance: cfg.defect, noKm: type === 'galerici' });
+  const visible = v.marketValue - v.revealed.reduce((a, d) => a + d.valueHit, 0);
+  let seller = pick(s, SELLERS);
+  const isGallery = seller.includes('galeri');
+  if (type === 'galerici' && !isGallery) seller = 'Ozan Oto (galeri)';
+  if (type !== 'galerici' && isGallery) seller = 'Mahmut Bey';
+  return {
+    id: uid(s, 'o'),
+    vehicle: v,
+    seller,
+    sellerType: type,
+    ask: round(visible * randRange(s, cfg.ask[0], cfg.ask[1]), 1000),
+    reservation: round(visible * randRange(s, cfg.res[0], cfg.res[1]), 1000),
+    patience: cfg.patience,
+    expiresDay: s.day + (rand(s) < 0.5 ? 1 : 2),
+    acceptsSenet: rand(s) < cfg.senet,
+    blurb: pick(s, BLURBS[type]),
+  };
+}

@@ -2,9 +2,10 @@ import { advance, maybeFinalize, startNextDay } from './clock';
 import { DAY_END } from './constants';
 import { ensureDefsLoaded, resolveEvent } from './events';
 import { pullQueue } from './helpers';
-import type { FacilityKey, GameState } from './types';
+import type { FacilityKey, GameState, PayMode } from './types';
+import * as neg from './systems/negotiation';
 import { canPayNote, payNote } from './systems/finance';
-import { canExpertise, canList, canQuickSell, canRepair, carById, doExpertise, doList, doQuickSell, doRepair } from './systems/gallery';
+import { canExpertise, canList, canOfferExpertise, canQuickSell, canRepair, carById, doExpertise, doList, doOfferExpertise, doQuickSell, doRepair, offerById } from './systems/gallery';
 import { buyGold, buyStock, canBuyGold, canBuyStock, canSellGold, canSellStock, sellGold, sellStock } from './systems/market';
 import { canMaintain, canUpgrade, doMaintain, doUpgrade, PRICE_MAX, PRICE_MIN } from './systems/pitch';
 
@@ -25,7 +26,15 @@ export type Action =
   | { type: 'STOCK_SELL'; ticker: string; qty: number }
   | { type: 'GOLD_BUY'; grams: number }
   | { type: 'GOLD_SELL'; grams: number }
-  | { type: 'NOTE_PAY'; id: string };
+  | { type: 'NOTE_PAY'; id: string }
+  | { type: 'OFFER_EXPERTISE'; id: string }
+  | { type: 'NEG_START_BUY'; id: string }
+  | { type: 'NEG_OFFER'; amount: number }
+  | { type: 'NEG_LAST_PRICE' }
+  | { type: 'NEG_ACCEPT' }
+  | { type: 'NEG_MODE'; mode: PayMode }
+  | { type: 'NEG_LEAVE' }
+  | { type: 'NEG_CLOSE' };
 
 export function step(prev: GameState, action: Action): GameState {
   if (prev.phase === 'over') return prev;
@@ -37,6 +46,41 @@ export function step(prev: GameState, action: Action): GameState {
     return s;
   }
   if (s.phase !== 'playing') return prev;
+
+  // Pazarlık masasındayken sadece pazarlık aksiyonları
+  if (s.negotiation) {
+    const n = s.negotiation;
+    switch (action.type) {
+      case 'NEG_OFFER':
+        if (n.result || neg.canOffer(s, action.amount)) return prev;
+        neg.makeOffer(s, action.amount);
+        break;
+      case 'NEG_LAST_PRICE':
+        if (n.result || n.askedLast) return prev;
+        neg.askLastPrice(s);
+        break;
+      case 'NEG_ACCEPT':
+        if (neg.canAcceptTheirs(s)) return prev;
+        neg.acceptTheirs(s);
+        break;
+      case 'NEG_MODE':
+        neg.setMode(s, action.mode);
+        break;
+      case 'NEG_LEAVE':
+        if (n.result) return prev;
+        neg.leave(s);
+        break;
+      case 'NEG_CLOSE':
+        if (!n.result) return prev;
+        neg.closeNegotiation(s);
+        pullQueue(s);
+        maybeFinalize(s);
+        break;
+      default:
+        return prev;
+    }
+    return s;
+  }
 
   if (action.type === 'RESOLVE') {
     const minutes = resolveEvent(s, action.choice);
@@ -114,6 +158,16 @@ export function step(prev: GameState, action: Action): GameState {
       if (canSellGold(s, action.grams)) return prev;
       sellGold(s, action.grams);
       break;
+    case 'OFFER_EXPERTISE': {
+      const o = offerById(s, action.id);
+      if (!o || canOfferExpertise(s, o)) return prev;
+      spend = doOfferExpertise(s, o);
+      break;
+    }
+    case 'NEG_START_BUY':
+      if (neg.canStartBuy(s, action.id)) return prev;
+      neg.startBuy(s, action.id);
+      return s;
     case 'NOTE_PAY': {
       const n = s.ledger.notes.find((x) => x.id === action.id);
       if (!n || canPayNote(s, n)) return prev;

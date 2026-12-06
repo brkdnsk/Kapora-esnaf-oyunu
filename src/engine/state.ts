@@ -4,6 +4,7 @@ import type { GameState, Team } from './types';
 import { emptySlot, generateSlots } from './systems/pitch';
 import { addNote } from './systems/finance';
 import { initMarket } from './systems/market';
+import { galleryMorning } from './systems/gallery';
 
 export const SCENARIO_INTRO = [
   'Dayından devraldığın küçük oto galeri ve yanındaki tek sahalı halı saha artık senin.',
@@ -26,7 +27,7 @@ function regularTeams(): Team[] {
 
 export function newGame(seed = Math.floor(Math.random() * 1e9)): GameState {
   const s: GameState = {
-    version: 1,
+    version: 2,
     seed,
     rng: seed | 0,
     day: 1,
@@ -57,6 +58,7 @@ export function newGame(seed = Math.floor(Math.random() * 1e9)): GameState {
         {
           id: 'c1',
           title: '2014 Dizel Sedan',
+          segment: 'Orta',
           year: 2014,
           km: 186000,
           fuel: 'Dizel · Manuel',
@@ -74,7 +76,13 @@ export function newGame(seed = Math.floor(Math.random() * 1e9)): GameState {
           soldFor: null,
         },
       ],
+      offers: [],
+      capacity: 3,
+      index: 1,
+      indexHistory: [1],
+      indexShock: 0,
     },
+    negotiation: null,
     ledger: { notes: [], tx: [] },
     market: initMarket(),
     activeEvent: null,
@@ -97,6 +105,7 @@ export function newGame(seed = Math.floor(Math.random() * 1e9)): GameState {
   addNote(s, { direction: 'alacak', amount: 5000, dueDay: 5, counterparty: 'Taksiciler Gücü', reason: '2 maçlık veresiye', defaultRisk: 0.3 });
 
   generateSlots(s);
+  galleryMorning(s);
   log(s, 'Dükkanın kepengini açtın. Kolay gelsin.', 'info');
   log(s, 'İlk senet 3. gün: Lastikçi Rıza, 35.000 ₺.', 'warn');
   return s;

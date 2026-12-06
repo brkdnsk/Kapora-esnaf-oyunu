@@ -9,3 +9,5 @@ export * as gallery from './systems/gallery';
 export * as finance from './systems/finance';
 export * as market from './systems/market';
 export { weekday } from './helpers';
+export * as negotiation from './systems/negotiation';
+export { SELLER_LABEL } from './content/cars';

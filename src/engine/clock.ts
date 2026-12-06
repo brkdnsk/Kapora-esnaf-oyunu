@@ -3,7 +3,7 @@ import { rollRandomEvents } from './events';
 import { log, pullQueue } from './helpers';
 import type { GameState } from './types';
 import { beginClose, checkEnd, financeDailyClose, finishReport, openNotes, settleOverdraft } from './systems/finance';
-import { galleryDailyClose, galleryHourly } from './systems/gallery';
+import { galleryDailyClose, galleryHourly, galleryMorning } from './systems/gallery';
 import { marketDailyClose, morningNews } from './systems/market';
 import { generateSlots, pitchDailyClose, pitchHalfHourly, pitchHourly } from './systems/pitch';
 import { money } from './format';
@@ -27,7 +27,7 @@ function onBoundary(s: GameState) {
 export function advance(s: GameState, minutes: number) {
   pullQueue(s);
   const target = Math.min(DAY_END, s.minute + minutes);
-  while (s.minute < target && !s.activeEvent && s.phase === 'playing') {
+  while (s.minute < target && !s.activeEvent && !s.negotiation && s.phase === 'playing') {
     const next = Math.floor(s.minute / 30) * 30 + 30;
     if (next > target) {
       s.minute = target;
@@ -41,7 +41,7 @@ export function advance(s: GameState, minutes: number) {
 
 /** Gün kapanışı: tüm kararlar verildiyse raporu üret. */
 export function maybeFinalize(s: GameState) {
-  if (!s.closing || s.phase !== 'playing' || s.activeEvent || s.eventQueue.length) return;
+  if (!s.closing || s.phase !== 'playing' || s.activeEvent || s.negotiation || s.eventQueue.length) return;
   const hl = financeDailyClose(s);
   galleryDailyClose(s);
   pitchDailyClose(s);
@@ -60,6 +60,7 @@ export function startNextDay(s: GameState) {
   s.dayStartCash = s.cash;
   generateSlots(s);
   morningNews(s);
+  galleryMorning(s);
   const due = openNotes(s, 'borc').filter((n) => n.dueDay === s.day);
   for (const n of due) log(s, `Bugün senet var: ${n.counterparty} ${money(n.amount)}. Gece 24:00'te ödenir.`, 'warn');
   const tomorrow = openNotes(s, 'borc').filter((n) => n.dueDay === s.day + 1);

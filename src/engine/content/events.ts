@@ -6,6 +6,7 @@ import { chance, pick, randInt, randRange } from '../rng';
 import type { GameState } from '../types';
 import { addNote, payNote } from '../systems/finance';
 import { ARCHETYPES, carById, revealAll, sellCar } from '../systems/gallery';
+import { startSell, type SellCtx } from '../systems/negotiation';
 import { goldSellPrice, sellGold } from '../systems/market';
 import { bookSlot, demand, freeSlot, randomTeam, slotAt, teamOf } from '../systems/pitch';
 
@@ -501,51 +502,22 @@ export const EVENT_DEFS: EventDef[] = [
     id: 'arac_alicisi',
     tag: 'galeri',
     icon: '🚗',
-    title: (c) => (c.round === 1 ? 'Alıcı geldi' : 'Alıcı tekrar arıyor'),
+    title: () => 'Galeriye alıcı geldi',
     text: (c, s) => {
       const v = carById(s, c.carId)!;
       const a = ARCHETYPES[c.arch as keyof typeof ARCHETYPES];
-      return c.round === 1
-        ? `${c.buyer} (${a.label}) ${v.title}'e baktı, kaputu açtı, lastiklere vurdu. "İlan ${money(v.listPrice ?? 0)} ama ben ${money(c.offer)} veririm. Nakit."`
-        : `${c.buyer}: "Eşimle konuştum. ${money(c.offer)}, son sözüm bu. Yoksa kalsın."`;
+      return `${c.buyer} (${a.label}) ${v.title}'in etrafında dolanıyor, kaputu açtı, lastiklere vurdu.${c.trade ? ` Kendi ${c.trade.vehicle.title}'iyle gelmiş, takas soracak gibi.` : ''} "Sahibi kim burada?"`;
     },
     choices: (c, s) => {
-      const v = carById(s, c.carId)!;
-      const counter = round((c.offer + (v.listPrice ?? c.offer)) / 2, 1000);
-      const settle = (s: GameState, price: number) => {
-        const v = carById(s, c.carId)!;
-        if (v.hidden.length && chance(s, c.arch === 'supheci' ? 0.8 : 0.5)) {
-          queueEvent(s, 'alici_ekspertiz', { carId: c.carId, buyer: c.buyer, price, cut: round(v.hidden.reduce((a, d) => a + d.valueHit, 0) * 0.9, 1000) });
-        } else sellCar(s, v, price, c.buyer);
-      };
-      const out: ReturnType<EventDef['choices']> = [
-        { label: `Kabul, ${money(c.offer)}`, apply: (s) => settle(s, c.offer) },
-      ];
-      if (c.round === 1 && counter > c.offer)
-        out.push({
-          label: `"Son olur ${money(counter)}"`,
-          hint: 'Pazarlık. Tutmazsa kaçabilir.',
-          apply: (s) => {
-            if (counter <= c.max) {
-              log(s, `${c.buyer} biraz düşündü: "Tamam, hayırlı olsun."`, 'good');
-              settle(s, counter);
-            } else if (chance(s, 0.55)) {
-              queueEvent(s, 'arac_alicisi', { ...c, offer: round(Math.min(c.max, counter * 0.98), 1000), round: 2 });
-            } else log(s, `${c.buyer}: "Ben bakarım başka yerlere." Gitti.`, 'warn');
-          },
-        });
-      out.push({
-        label: 'Kapora al, yarın ödesin (10.000 ₺)',
-        hint: 'Bugün nakit girer; yarın vazgeçebilir.',
-        apply: (s) => {
-          const v = carById(s, c.carId)!;
-          v.status = 'kaporali';
-          v.deposit = { amount: 10000, price: c.offer, buyer: c.buyer, dueDay: s.day + 1 };
-          addCash(s, 10000, 'arac', `${v.title} kapora (${c.buyer})`);
+      const v = carById(s, c.carId);
+      return [
+        {
+          label: 'Pazarlığa otur',
+          disabled: !v || v.status !== 'stokta' ? 'Araç artık müsait değil' : null,
+          apply: (s) => startSell(s, c as SellCtx),
         },
-      });
-      out.push({ label: 'Bu paraya olmaz', apply: (s) => log(s, `${c.buyer} el sıkışmadan gitti.`, 'info') });
-      return out;
+        { label: '"Şu an meşgulüm, sonra gel"', hint: 'Büyük ihtimalle gelmez.', apply: (s) => log(s, `${c.buyer} bekleyemedi, gitti.`, 'info') },
+      ];
     },
   },
   {

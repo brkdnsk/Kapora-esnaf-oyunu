@@ -49,12 +49,14 @@ export interface Pitch {
   rainTonight: boolean;
 }
 
-export type DefectPart = 'motor' | 'sanziman' | 'kaporta' | 'boya' | 'elektrik' | 'suspansiyon';
+export type DefectPart = 'motor' | 'sanziman' | 'kaporta' | 'boya' | 'elektrik' | 'suspansiyon' | 'tramer' | 'km';
+/** repairCost 0 → tamir edilemez (değişen parça, tramer, km) */
 export interface Defect { id: string; part: DefectPart; label: string; repairCost: Money; valueHit: Money }
 
 export interface Vehicle {
   id: string;
   title: string;
+  segment: string;
   year: number;
   km: number;
   fuel: string;
@@ -70,6 +72,50 @@ export interface Vehicle {
   repairReadyDay: number | null;
   deposit: { amount: Money; price: Money; buyer: string; dueDay: number } | null;
   soldFor: Money | null;
+}
+
+export type SellerType = 'sahibinden' | 'galerici' | 'acil';
+
+export interface CarOffer {
+  id: string;
+  vehicle: Vehicle;
+  seller: string;
+  sellerType: SellerType;
+  ask: Money;
+  reservation: Money; // gizli: satıcının inebileceği en düşük fiyat (nakit)
+  patience: number;
+  expiresDay: number;
+  acceptsSenet: boolean;
+  blurb: string;
+}
+
+export type PayMode = 'nakit' | 'senet' | 'kapora' | 'takas';
+
+export interface NegMessage { from: 'npc' | 'me' | 'sys'; text: string }
+
+export interface Negotiation {
+  side: 'alis' | 'satis';
+  refId: string; // alışta ilan id, satışta araç id
+  title: string;
+  npc: string;
+  arch: string;
+  archLabel: string;
+  reservation: Money; // gizli: alışta satıcının tabanı, satışta alıcının tavanı (nakit bazında)
+  current: Money; // karşı tarafın şu anki fiyatı (nakit bazında)
+  lastMine: Money | null;
+  patience: number;
+  maxPatience: number;
+  mood: number;
+  concession: number;
+  askedLast: boolean;
+  final: boolean;
+  mode: PayMode;
+  modes: PayMode[];
+  trade: { vehicle: Vehicle; value: Money } | null;
+  buyerRisk: number;
+  messages: NegMessage[];
+  result: null | 'deal' | 'left';
+  dealPrice: Money | null;
 }
 
 export interface Note {
@@ -130,7 +176,7 @@ export interface DayReport {
 export interface Outcome { won: boolean; title: string; text: string; netWorth: Money }
 
 export interface GameState {
-  version: 1;
+  version: 2;
   seed: number;
   rng: number;
   day: number;
@@ -140,7 +186,8 @@ export interface GameState {
   satisfaction: number; // müşteri memnuniyeti 0..100
   protests: number;
   pitch: Pitch;
-  gallery: { vehicles: Vehicle[] };
+  gallery: { vehicles: Vehicle[]; offers: CarOffer[]; capacity: number; index: number; indexHistory: number[]; indexShock: number };
+  negotiation: Negotiation | null;
   ledger: { notes: Note[]; tx: Transaction[] };
   market: Market;
   activeEvent: EventInstance | null;

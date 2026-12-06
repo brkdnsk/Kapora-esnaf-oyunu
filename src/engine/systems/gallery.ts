@@ -1,18 +1,21 @@
 import { BAL } from '../constants';
 import { money, round } from '../format';
 import { addCash, adjTrust, log, queueEvent } from '../helpers';
-import { chance, pick, randRange } from '../rng';
-import type { GameState, Vehicle } from '../types';
+import { chance, gauss, pick, randRange } from '../rng';
+import type { CarOffer, GameState, Vehicle } from '../types';
+import { generateOffer, generateVehicle } from '../content/cars';
 
-const BUYERS = ['Kadir Bey', 'Recep Usta', 'Nurcan Hanım', 'Tarık', 'Hilmi Amca', 'Seda Hanım', 'Ercan', 'Yusuf Hoca', 'Melih', 'İsmail Abi'];
+const BUYERS = ['Kadir Bey', 'Recep Usta', 'Nurcan Hanım', 'Tarık', 'Hilmi Amca', 'Seda Hanım', 'Ercan', 'Yusuf Hoca', 'Melih', 'İsmail Abi', 'Cengiz', 'Derya Hanım'];
 export const ARCHETYPES = {
-  pazarlikci: { label: 'Pazarlıkçı', offer: [0.84, 0.9], max: [0.93, 0.97] },
-  aceleci: { label: 'Aceleci', offer: [0.9, 0.95], max: [0.96, 1.0] },
-  supheci: { label: 'Şüpheci', offer: [0.86, 0.92], max: [0.94, 0.98] },
+  pazarlikci: { label: 'Pazarlıkçı', offer: [0.84, 0.9], max: [0.93, 0.97], patience: 5, mood: 4, concession: 0.25 },
+  aceleci: { label: 'Aceleci', offer: [0.9, 0.95], max: [0.96, 1.0], patience: 2, mood: 2, concession: 0.5 },
+  supheci: { label: 'Şüpheci', offer: [0.86, 0.92], max: [0.94, 0.98], patience: 3, mood: 2, concession: 0.35 },
+  takasci: { label: 'Takasçı', offer: [0.9, 0.95], max: [0.97, 1.02], patience: 4, mood: 3, concession: 0.35 },
 } as const;
 export type Archetype = keyof typeof ARCHETYPES;
 
 export const carById = (s: GameState, id: string) => s.gallery.vehicles.find((v) => v.id === id);
+export const stockCount = (s: GameState) => s.gallery.vehicles.filter((v) => v.status !== 'satildi').length;
 
 /** Oyuncunun bildiği değer: kusursuz değer − bilinen kusurlar */
 export const carVisibleValue = (v: Vehicle) => v.marketValue - v.revealed.reduce((a, d) => a + d.valueHit, 0);
@@ -37,13 +40,17 @@ export function sellCar(s: GameState, v: Vehicle, price: number, buyer: string) 
   log(s, `${v.title} ${buyer}'e ${money(price)}'ye satıldı. Hayırlı olsun!`, 'good');
 }
 
-// ---- aksiyonlar ----
+// ───────────── stoktaki araç aksiyonları ─────────────
+function expertiseBlocked(s: GameState): string | null {
+  if (s.cash < BAL.expertiseCost) return 'Kasada yeterli para yok';
+  if (s.minute + BAL.expertiseMinutes > 19 * 60) return "Ekspertizler 19:00'da kapanır";
+  return null;
+}
+
 export function canExpertise(s: GameState, v: Vehicle): string | null {
   if (v.status !== 'stokta') return 'Araç müsait değil';
   if (v.expertiseDone) return 'Ekspertiz yapıldı';
-  if (s.cash < BAL.expertiseCost) return 'Kasada yeterli para yok';
-  if (s.minute + BAL.expertiseMinutes > 19 * 60) return 'Ekspertizler 19:00\'da kapanır';
-  return null;
+  return expertiseBlocked(s);
 }
 export function doExpertise(s: GameState, v: Vehicle): number {
   addCash(s, -BAL.expertiseCost, 'arac', `${v.title} ekspertiz`);
@@ -56,6 +63,7 @@ export function doExpertise(s: GameState, v: Vehicle): number {
 export function canRepair(s: GameState, v: Vehicle, defectId: string): string | null {
   const d = v.revealed.find((x) => x.id === defectId);
   if (!d) return 'Kusur yok';
+  if (d.repairCost <= 0) return 'Tamir edilemez';
   if (v.status !== 'stokta') return 'Araç müsait değil';
   if (s.cash < d.repairCost) return 'Kasada yeterli para yok';
   return null;
@@ -92,7 +100,47 @@ export function doQuickSell(s: GameState, v: Vehicle) {
   if (hadHidden) log(s, 'Toptancı aracı görür görmez kusuru fark etti, fiyatı ona göre verdi.', 'warn');
 }
 
-// ---- zamanla olanlar ----
+// ───────────── oto pazarı ilanları ─────────────
+export const offerById = (s: GameState, id: string) => s.gallery.offers.find((o) => o.id === id);
+
+export function canOfferExpertise(s: GameState, o: CarOffer): string | null {
+  if (o.vehicle.expertiseDone) return 'Ekspertiz yapıldı';
+  return expertiseBlocked(s);
+}
+/** İlandaki aracı satın almadan ekspertize götür. Çıkan kusur pazarlıkta koz olur. */
+export function doOfferExpertise(s: GameState, o: CarOffer): number {
+  const v = o.vehicle;
+  addCash(s, -BAL.expertiseCost, 'arac', `${v.title} (ilan) ekspertiz`);
+  v.expertiseDone = true;
+  const hit = v.hidden.reduce((a, d) => a + d.valueHit, 0);
+  if (v.hidden.length) {
+    revealAll(s, v);
+    o.ask = round(o.ask - hit * 0.5, 1000);
+    o.reservation = round(o.reservation - hit * 0.75, 1000);
+    log(s, `Rapor elinde: ${o.seller} fiyatı ${money(o.ask)}'ye indirdi.`, 'info');
+  } else log(s, `${v.title} (ilan) ekspertizden temiz çıktı.`, 'good');
+  return BAL.expertiseMinutes;
+}
+
+const GALLERY_NEWS = [
+  { text: 'Kur hareketlendi, sıfır araç fiyatlarına zam geldi. İkinci el kıpırdadı.', shock: 0.03 },
+  { text: 'ÖTV matrah düzenlemesi söylentisi: ikinci elde fiyatlar yükselişte.', shock: 0.025 },
+  { text: 'Taşıt kredisi faizleri yükseldi, ikinci elde talep düştü.', shock: -0.03 },
+  { text: 'Sıfır araçta kampanya dönemi başladı, ikinci el baskı altında.', shock: -0.025 },
+];
+
+export function galleryMorning(s: GameState) {
+  s.gallery.offers = s.gallery.offers.filter((o) => o.expiresDay >= s.day);
+  const want = Math.min(4, s.gallery.offers.length + (chance(s, 0.5) ? 3 : 2));
+  while (s.gallery.offers.length < want) s.gallery.offers.push(generateOffer(s));
+  if (chance(s, 0.15)) {
+    const n = pick(s, GALLERY_NEWS);
+    s.gallery.indexShock = n.shock;
+    log(s, `🚗 ${n.text}`, n.shock > 0 ? 'good' : 'warn');
+  }
+}
+
+// ───────────── zamanla olanlar ─────────────
 export function galleryHourly(s: GameState, H: number) {
   for (const v of s.gallery.vehicles) {
     if (v.status === 'tamirde' && H === 12 && v.repairReadyDay !== null && v.repairReadyDay <= s.day) {
@@ -109,13 +157,20 @@ export function galleryHourly(s: GameState, H: number) {
       if (chance(s, p)) {
         const arch = pick(s, Object.keys(ARCHETYPES) as Archetype[]);
         const a = ARCHETYPES[arch];
+        let trade = null;
+        if (arch === 'takasci') {
+          const tv = generateVehicle(s, { defectChance: 0.55, maxBase: 760000 });
+          const tvVisible = carVisibleValue(tv);
+          if (tvVisible < v.listPrice * 0.75) trade = { vehicle: tv, value: round(tvVisible * randRange(s, 1.04, 1.12), 1000) };
+        }
         queueEvent(s, 'arac_alicisi', {
           carId: v.id,
           buyer: pick(s, BUYERS),
           arch,
           offer: round(v.listPrice * randRange(s, a.offer[0], a.offer[1]), 1000),
           max: round(v.listPrice * randRange(s, a.max[0], a.max[1]), 1000),
-          round: 1,
+          risk: Math.round(randRange(s, 0.08, 0.35) * 100) / 100,
+          trade,
         });
       }
     }
@@ -123,9 +178,24 @@ export function galleryHourly(s: GameState, H: number) {
 }
 
 export function galleryDailyClose(s: GameState) {
-  for (const v of s.gallery.vehicles) {
+  const g = s.gallery;
+  for (const v of g.vehicles) {
     if (v.status === 'satildi') continue;
     v.daysInStock++;
     addCash(s, -BAL.carHoldingCost, 'arac', `${v.title} otopark/ilan`);
+  }
+  // piyasa endeksi
+  const r = 0.0006 + 0.006 * gauss(s) + g.indexShock;
+  g.indexShock = 0;
+  const f = Math.exp(r);
+  g.index = Math.round(g.index * f * 10000) / 10000;
+  g.indexHistory.push(g.index);
+  if (g.indexHistory.length > 30) g.indexHistory.shift();
+  const age = 0.999; // her gün biraz eskir
+  for (const v of g.vehicles) if (v.status !== 'satildi') v.marketValue = round(v.marketValue * f * age, 1000);
+  for (const o of g.offers) {
+    o.vehicle.marketValue = round(o.vehicle.marketValue * f * age, 1000);
+    o.ask = round(o.ask * f, 1000);
+    o.reservation = round(o.reservation * f, 1000);
   }
 }

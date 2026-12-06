@@ -26,7 +26,7 @@ export function queueEvent(s: GameState, defId: string, ctx: Record<string, any>
 }
 
 export function pullQueue(s: GameState) {
-  if (!s.activeEvent && s.eventQueue.length) s.activeEvent = s.eventQueue.shift()!;
+  if (!s.activeEvent && !s.negotiation && s.eventQueue.length) s.activeEvent = s.eventQueue.shift()!;
 }
 
 export const weekday = (day: number) => (day - 1 + START_WEEKDAY) % 7;

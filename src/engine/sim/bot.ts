@@ -9,6 +9,11 @@ export function playGame(seed: number, policy: Policy = 'akilli', maxSteps = 200
   let s = newGame(seed);
   for (let i = 0; i < maxSteps && s.phase !== 'over'; i++) {
     if (s.phase === 'dayEnd') { s = step(s, { type: 'START_NEXT_DAY' }); continue; }
+    if (s.negotiation) {
+      s = step(s, s.negotiation.result ? { type: 'NEG_CLOSE' } : { type: 'NEG_ACCEPT' });
+      if (s.negotiation && !s.negotiation.result) s = step(s, { type: 'NEG_LEAVE' });
+      continue;
+    }
     if (s.activeEvent) {
       const v = getEventView(s)!;
       let idx = v.choices.findIndex((c) => !c.disabled);

@@ -48,7 +48,8 @@ export const useGame = create<Store>((set, get) => ({
   },
   hasSave: () => {
     try {
-      return !!localStorage.getItem(SAVE_KEY);
+      const raw = localStorage.getItem(SAVE_KEY);
+      return !!raw && JSON.parse(raw).version === 2;
     } catch {
       return false;
     }
@@ -58,7 +59,7 @@ export const useGame = create<Store>((set, get) => ({
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return false;
       const s = JSON.parse(raw) as GameState;
-      if (s.version !== 1) return false;
+      if (s.version !== 2) return false;
       set({ state: s, ff: false });
       return true;
     } catch {

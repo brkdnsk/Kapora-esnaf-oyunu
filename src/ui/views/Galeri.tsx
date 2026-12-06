@@ -1,116 +1,228 @@
 import { useState } from 'react';
-import { BAL, gallery, money, round, type Vehicle } from '../../engine';
-import { Btn, Card } from '../common';
+import { BAL, gallery, money, negotiation, pct, round, SELLER_LABEL, type CarOffer, type Vehicle } from '../../engine';
+import { Btn, Card, Spark } from '../common';
 import { useGame, useS } from '../store';
 
-const STATUS: Record<Vehicle['status'], string> = { stokta: 'Galeride', tamirde: 'Sanayide', kaporali: 'Kaporalı', satildi: 'Satıldı' };
+const STATUS: Record<Vehicle['status'], { label: string; cls: string }> = {
+  stokta: { label: 'Galeride', cls: 'info' },
+  tamirde: { label: 'Sanayide', cls: 'warn' },
+  kaporali: { label: 'Kaporalı', cls: 'warn' },
+  satildi: { label: 'Satıldı', cls: 'good' },
+};
 
-function CarCard({ v }: { v: Vehicle }) {
+function DefectList({ v, repair }: { v: Vehicle; repair?: boolean }) {
   const s = useS();
   const dispatch = useGame((x) => x.dispatch);
-  const visible = gallery.carVisibleValue(v);
-  const [price, setPrice] = useState(v.listPrice ?? round(visible * 1.02, 1000));
-  const [confirmQuick, setConfirmQuick] = useState(false);
-
-  if (v.status === 'satildi')
-    return (
-      <Card title={v.title} right={<span className="chip good">Satıldı</span>}>
-        <p className="big-num good">{money(v.soldFor ?? 0)}</p>
-        <p className="note">Alış: {money(v.boughtFor)} · {v.daysInStock} gün elde kaldı.</p>
-      </Card>
-    );
-
   return (
-    <Card title={v.title} right={<span className={`chip ${v.status === 'stokta' ? 'info' : 'warn'}`}>{STATUS[v.status]}</span>}>
-      <div className="car-visual">🚘</div>
-      <dl className="specs">
-        <div><dt>Kilometre</dt><dd>{v.km.toLocaleString('tr-TR')}</dd></div>
-        <div><dt>Yakıt</dt><dd>{v.fuel}</dd></div>
-        <div><dt>Renk</dt><dd>{v.color}</dd></div>
-        <div><dt>Elde</dt><dd>{v.daysInStock} gün</dd></div>
-        <div><dt>Piyasa (temiz)</dt><dd>{money(v.marketValue)}</dd></div>
-        <div><dt>Bildiğin değer</dt><dd><b>{money(visible)}</b></dd></div>
-      </dl>
-
-      <div className="defects">
-        <h4>Ekspertiz {v.expertiseDone ? '✓' : <span className="muted">(yapılmadı)</span>}</h4>
-        {v.revealed.length === 0 && <p className="note">{v.expertiseDone ? 'Bilinen kusur yok.' : 'Gözle görülen bir şey yok… ama kim bilir?'}</p>}
-        {v.revealed.map((d) => (
-          <div key={d.id} className="defect">
-            <div>
-              <b>{d.label}</b>
-              <small>Değer kaybı {money(d.valueHit)}</small>
-            </div>
+    <>
+      {v.revealed.length === 0 && <p className="note">{v.expertiseDone ? 'Ekspertiz temiz.' : 'Gözle görülen kusur yok… ama ekspertizsiz bilinmez.'}</p>}
+      {v.revealed.map((d) => (
+        <div key={d.id} className="defect">
+          <div>
+            <b>{d.label}</b>
+            <small>Değer kaybı {money(d.valueHit)}{d.repairCost <= 0 ? ' · tamir edilemez' : ''}</small>
+          </div>
+          {repair && d.repairCost > 0 && (
             <Btn kind="sm" onClick={() => dispatch({ type: 'CAR_REPAIR', id: v.id, defectId: d.id })} disabled={gallery.canRepair(s, v, d.id)}>
               Tamir {money(d.repairCost)}
             </Btn>
-          </div>
-        ))}
-        {!v.expertiseDone && (
-          <Btn onClick={() => dispatch({ type: 'CAR_EXPERTISE', id: v.id })} disabled={gallery.canExpertise(s, v)}>
-            🔍 Ekspertize götür · {money(BAL.expertiseCost)} · 2 saat
-          </Btn>
-        )}
-      </div>
-
-      {v.status === 'kaporali' && v.deposit && (
-        <p className="note warn">
-          {v.deposit.buyer} {money(v.deposit.amount)} kapora verdi, kalan {money(v.deposit.price - v.deposit.amount)} yarın 13:00'te.
-        </p>
-      )}
-
-      {v.status !== 'kaporali' && (
-        <div className="listing">
-          <h4>İlan {v.listPrice ? <span className="chip info">Yayında: {money(v.listPrice)}</span> : <span className="chip muted">Yayında değil</span>}</h4>
-          <div className="stepper">
-            <Btn onClick={() => setPrice((p) => p - 5000)}>−5B</Btn>
-            <div className="stepper-v">
-              <b>{money(price)}</b>
-              <small>%{Math.round((price / visible) * 100)} · {price / visible > 1.06 ? 'Alıcı zor gelir' : price / visible < 0.96 ? 'Hızlı satar' : 'Makul'}</small>
-            </div>
-            <Btn onClick={() => setPrice((p) => p + 5000)}>+5B</Btn>
-          </div>
-          <div className="row">
-            <Btn kind="primary" onClick={() => dispatch({ type: 'CAR_LIST', id: v.id, price })} disabled={gallery.canList(s, v, price)}>
-              {v.listPrice ? 'Fiyatı güncelle' : 'İlana koy'}
-            </Btn>
-            {v.listPrice && <Btn kind="ghost" onClick={() => dispatch({ type: 'CAR_UNLIST', id: v.id })}>İlandan kaldır</Btn>}
-          </div>
-          <p className="note">Alıcılar 11:00, 14:00 ve 17:00 civarı uğrar. Tamirdeyken gelmezler.</p>
+          )}
         </div>
-      )}
+      ))}
+    </>
+  );
+}
 
-      {v.status === 'stokta' && (
-        <div className="quick">
-          {!confirmQuick ? (
-            <Btn kind="danger ghost" onClick={() => setConfirmQuick(true)}>
-              Toptancıya bas (anında nakit)
+function StockCar({ v }: { v: Vehicle }) {
+  const s = useS();
+  const dispatch = useGame((x) => x.dispatch);
+  const visible = gallery.carVisibleValue(v);
+  const [open, setOpen] = useState(false);
+  const [price, setPrice] = useState(v.listPrice ?? round(visible * 1.03, 1000));
+  const [confirmQuick, setConfirmQuick] = useState(false);
+  const st = STATUS[v.status];
+  const margin = visible - v.boughtFor;
+
+  return (
+    <section className={`card car ${open ? 'open' : ''}`}>
+      <button className="car-sum" onClick={() => setOpen(!open)}>
+        <span className="car-ico">🚘</span>
+        <div>
+          <b>{v.title}</b>
+          <small>
+            {v.km.toLocaleString('tr-TR')} km · {v.listPrice ? `İlanda ${money(v.listPrice)}` : 'İlanda değil'}
+          </small>
+        </div>
+        <div className="car-sum-r">
+          <span className={`chip ${st.cls}`}>{st.label}</span>
+          <small className={margin >= 0 ? 'good' : 'bad'}>{margin >= 0 ? '+' : ''}{money(margin)}</small>
+        </div>
+      </button>
+
+      {open && (
+        <div className="car-body">
+          <dl className="specs">
+            <div><dt>Yakıt</dt><dd>{v.fuel}</dd></div>
+            <div><dt>Renk</dt><dd>{v.color}</dd></div>
+            <div><dt>Alış</dt><dd>{money(v.boughtFor)}</dd></div>
+            <div><dt>Elde</dt><dd>{v.daysInStock} gün · {money(BAL.carHoldingCost)}/gün</dd></div>
+            <div><dt>Piyasa (temiz)</dt><dd>{money(v.marketValue)}</dd></div>
+            <div><dt>Bildiğin değer</dt><dd><b>{money(visible)}</b></dd></div>
+          </dl>
+          <h4>Ekspertiz {v.expertiseDone ? '✓' : <span className="muted">(yapılmadı)</span>}</h4>
+          <DefectList v={v} repair />
+          {!v.expertiseDone && (
+            <Btn kind="wide" onClick={() => dispatch({ type: 'CAR_EXPERTISE', id: v.id })} disabled={gallery.canExpertise(s, v)}>
+              🔍 Ekspertize götür · {money(BAL.expertiseCost)} · 2 saat
             </Btn>
-          ) : (
-            <div className="confirm">
-              <p>Toptancı Cevdet aracı görür, kusurları bilir ve <b>{money(gallery.quickSellPrice(v))}</b> verir. Emin misin?</p>
-              <div className="row">
-                <Btn kind="danger" onClick={() => dispatch({ type: 'CAR_QUICK_SELL', id: v.id })}>Sat</Btn>
-                <Btn kind="ghost" onClick={() => setConfirmQuick(false)}>Vazgeç</Btn>
+          )}
+
+          {v.status === 'kaporali' && v.deposit && (
+            <p className="note warn">{v.deposit.buyer} {money(v.deposit.amount)} kapora verdi, kalan {money(v.deposit.price - v.deposit.amount)} yarın 13:00'te.</p>
+          )}
+
+          {v.status !== 'kaporali' && (
+            <>
+              <h4>İlan</h4>
+              <div className="stepper">
+                <Btn onClick={() => setPrice((p) => p - 5000)}>−5B</Btn>
+                <div className="stepper-v">
+                  <b>{money(price)}</b>
+                  <small>%{Math.round((price / visible) * 100)} · {price / visible > 1.06 ? 'Alıcı zor gelir' : price / visible < 0.96 ? 'Hızlı satar' : 'Makul'}</small>
+                </div>
+                <Btn onClick={() => setPrice((p) => p + 5000)}>+5B</Btn>
               </div>
+              <div className="row">
+                <Btn kind="primary" onClick={() => dispatch({ type: 'CAR_LIST', id: v.id, price })} disabled={gallery.canList(s, v, price)}>
+                  {v.listPrice ? 'Fiyatı güncelle' : 'İlana koy'}
+                </Btn>
+                {v.listPrice && <Btn kind="ghost" onClick={() => dispatch({ type: 'CAR_UNLIST', id: v.id })}>Kaldır</Btn>}
+              </div>
+              <p className="note">Alıcılar 11:00, 14:00, 17:00 civarı uğrar; pazarlığa oturursun. Tamirdeyken gelmezler.</p>
+            </>
+          )}
+
+          {v.status === 'stokta' && (
+            <div className="quick">
+              {!confirmQuick ? (
+                <Btn kind="danger ghost wide" onClick={() => setConfirmQuick(true)}>Toptancıya bas (anında nakit)</Btn>
+              ) : (
+                <div className="confirm">
+                  <p>Toptancı Cevdet kusurları bilir ve <b>{money(gallery.quickSellPrice(v))}</b> verir. Emin misin?</p>
+                  <div className="row">
+                    <Btn kind="danger" onClick={() => dispatch({ type: 'CAR_QUICK_SELL', id: v.id })}>Sat</Btn>
+                    <Btn kind="ghost" onClick={() => setConfirmQuick(false)}>Vazgeç</Btn>
+                  </div>
+                </div>
+              )}
             </div>
           )}
         </div>
       )}
-    </Card>
+    </section>
+  );
+}
+
+function OfferCard({ o }: { o: CarOffer }) {
+  const s = useS();
+  const dispatch = useGame((x) => x.dispatch);
+  const v = o.vehicle;
+  const visible = gallery.carVisibleValue(v);
+  const left = o.expiresDay - s.day;
+  return (
+    <section className="card offer">
+      <div className="offer-h">
+        <div>
+          <b>{v.title}</b>
+          <small>{v.km.toLocaleString('tr-TR')} km · {v.fuel} · {v.color}</small>
+        </div>
+        <div className="offer-p">
+          <b>{money(o.ask)}</b>
+          <small>istiyor</small>
+        </div>
+      </div>
+      <div className="chips">
+        <span className={`chip ${o.sellerType === 'acil' ? 'warn' : o.sellerType === 'galerici' ? 'info' : ''}`}>{SELLER_LABEL[o.sellerType]}</span>
+        {o.acceptsSenet && <span className="chip">Senet olur</span>}
+        <span className={`chip ${left <= 0 ? 'bad' : ''}`}>{left <= 0 ? 'Bugün son' : 'Yarına kadar'}</span>
+      </div>
+      <p className="blurb">{o.seller}: {o.blurb}</p>
+      <DefectList v={v} />
+      <p className="note">
+        Senin tahminin: <b>{money(visible)}</b> <span className={o.ask <= visible ? 'good' : 'bad'}>({pct(o.ask / visible - 1, 0)} ilan)</span>
+      </p>
+      <div className="row">
+        {!v.expertiseDone && (
+          <Btn kind="sm" onClick={() => dispatch({ type: 'OFFER_EXPERTISE', id: o.id })} disabled={gallery.canOfferExpertise(s, o)}>
+            🔍 Ekspertiz {money(BAL.expertiseCost)}
+          </Btn>
+        )}
+        <Btn kind="sm primary grow" onClick={() => dispatch({ type: 'NEG_START_BUY', id: o.id })} disabled={negotiation.canStartBuy(s, o.id)}>
+          🤝 Pazarlığa otur
+        </Btn>
+      </div>
+    </section>
   );
 }
 
 export function GaleriView() {
   const s = useS();
+  const [sub, setSub] = useState<'stok' | 'pazar'>('stok');
+  const g = s.gallery;
+  const inStock = g.vehicles.filter((v) => v.status !== 'satildi');
+  const sold = g.vehicles.filter((v) => v.status === 'satildi');
+  const idxChg = g.indexHistory.length > 1 ? g.index / g.indexHistory[g.indexHistory.length - 2] - 1 : 0;
+  const full = inStock.length >= g.capacity;
+
   return (
     <div className="stack">
-      {s.gallery.vehicles.map((v) => (
-        <CarCard key={v.id} v={v} />
-      ))}
-      <Card title="Araç alımı">
-        <p className="note">Oto pazarından araç alma, takas ve senetli satış bir sonraki sürümde geliyor. Şimdilik elindeki sedanı en iyi fiyata çevir.</p>
+      <Card className="gal-head">
+        <div className="gal-h">
+          <div>
+            <small>İkinci el piyasası</small>
+            <b>{(g.index * 100).toFixed(1).replace('.', ',')}</b>
+            <small className={idxChg >= 0 ? 'good' : 'bad'}>{pct(idxChg)} dün</small>
+          </div>
+          <Spark data={g.indexHistory} w={90} h={30} />
+        </div>
+        <div className="seg">
+          <button className={sub === 'stok' ? 'on' : ''} onClick={() => setSub('stok')}>Stoğum {inStock.length}/{g.capacity}</button>
+          <button className={sub === 'pazar' ? 'on' : ''} onClick={() => setSub('pazar')}>Oto pazarı ({g.offers.length})</button>
+        </div>
       </Card>
+
+      {sub === 'stok' && (
+        <>
+          {inStock.length === 0 && (
+            <Card>
+              <p className="note">Galeri boş. Oto pazarından araç bul; acil satılıklar ucuzdur ama ekspertizsiz alma.</p>
+            </Card>
+          )}
+          {inStock.map((v) => <StockCar key={v.id} v={v} />)}
+          {sold.length > 0 && (
+            <Card title="Satılanlar">
+              <ul className="tx">
+                {sold.map((v) => (
+                  <li key={v.id}>
+                    <span>🚘</span>
+                    <span>{v.title}</span>
+                    <b className={(v.soldFor ?? 0) >= v.boughtFor ? 'good' : 'bad'}>{money((v.soldFor ?? 0) - v.boughtFor)}</b>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
+        </>
+      )}
+
+      {sub === 'pazar' && (
+        <>
+          {full && <p className="note warn center">Galeri dolu. Yeni araç için önce birini sat.</p>}
+          {g.offers.length === 0 && <Card><p className="note">Bugün düzgün ilan yok. Yarın yenileri düşer.</p></Card>}
+          {g.offers.map((o) => <OfferCard key={o.id} o={o} />)}
+          <p className="note center">İlanlar her sabah yenilenir. Ekspertiz raporu pazarlıkta koz olur: çıkan kusur kadar fiyat kırılır.</p>
+        </>
+      )}
     </div>
   );
 }

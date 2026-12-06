@@ -13,7 +13,8 @@ describe('motor', () => {
   it('bir gün akar, kapanış raporu çıkar', () => {
     let s = newGame(7);
     for (let i = 0; i < 500 && s.phase === 'playing'; i++) {
-      s = s.activeEvent ? step(s, { type: 'RESOLVE', choice: 0 }) : step(s, { type: 'END_DAY' });
+      if (s.negotiation) s = step(s, s.negotiation.result ? { type: 'NEG_CLOSE' } : { type: 'NEG_LEAVE' });
+      else s = s.activeEvent ? step(s, { type: 'RESOLVE', choice: 0 }) : step(s, { type: 'END_DAY' });
     }
     expect(s.phase).toBe('dayEnd');
     expect(s.report?.day).toBe(1);

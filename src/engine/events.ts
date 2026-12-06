@@ -1,5 +1,5 @@
 import { BAL } from './constants';
-import { log } from './helpers';
+import { log, pullQueue } from './helpers';
 import { chance, weightedPick } from './rng';
 import type { GameState } from './types';
 import { EVENT_DEFS } from './content/events';
@@ -91,6 +91,7 @@ export function rollRandomEvents(s: GameState) {
 }
 
 export function ensureDefsLoaded(s: GameState) {
+  if (!s.negotiation) pullQueue(s);
   // Kayıttan yüklenen olayın tanımı silinmişse oyunu kilitlemesin.
   if (s.activeEvent && !DEFS[s.activeEvent.defId]) {
     log(s, 'Eski bir olay kartı atlandı.', 'info');

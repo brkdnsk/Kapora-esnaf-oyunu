@@ -6,6 +6,7 @@ import { GaleriView } from './views/Galeri';
 import { KasaView } from './views/Kasa';
 import { YatirimView } from './views/Yatirim';
 import { DayReportSheet, EndScreen, EventSheet } from './Sheets';
+import { NegotiationSheet } from './Negotiation';
 
 function useTicker() {
   const st = useGame((x) => x.state);
@@ -18,7 +19,7 @@ function useTicker() {
     document.addEventListener('visibilitychange', on);
     return () => document.removeEventListener('visibilitychange', on);
   }, []);
-  const running = !!st && st.phase === 'playing' && !st.activeEvent && !hidden && (ff || speed > 0);
+  const running = !!st && st.phase === 'playing' && !st.activeEvent && !st.negotiation && !hidden && (ff || speed > 0);
   useEffect(() => {
     if (!running) return;
     const id = setInterval(() => dispatch({ type: 'TICK', minutes: ff ? 15 : 5 * speed }), ff ? 45 : 1000);
@@ -149,7 +150,8 @@ function Game() {
         {tab === 'yatirim' && <YatirimView />}
       </main>
       <BottomNav />
-      {s.activeEvent && <EventSheet />}
+      {s.negotiation && <NegotiationSheet />}
+      {s.activeEvent && !s.negotiation && <EventSheet />}
       {s.phase === 'dayEnd' && <DayReportSheet />}
       {s.phase === 'over' && <EndScreen />}
     </>
