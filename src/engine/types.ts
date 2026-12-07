@@ -193,6 +193,7 @@ export interface Outcome { won: boolean; title: string; text: string; netWorth: 
 
 export interface GameState {
   version: 3;
+  difficulty?: 'kolay' | 'normal' | 'zor';
   seed: number;
   rng: number;
   day: number;

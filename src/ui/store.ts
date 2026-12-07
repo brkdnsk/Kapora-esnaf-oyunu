@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { newGame, step, type Action, type GameState } from '../engine';
+import { newGame, step, type Action, type Difficulty, type GameState } from '../engine';
 
 export type Tab = 'saha' | 'galeri' | 'kasa' | 'yatirim' | 'ekip';
 const SAVE_KEY = 'esnaf-save-v1';
@@ -10,7 +10,7 @@ interface Store {
   speed: 0 | 1 | 2;
   ff: boolean; // günü hızlı bitir
   dispatch: (a: Action) => void;
-  newGame: () => void;
+  newGame: (d?: Difficulty) => void;
   loadSave: () => boolean;
   hasSave: () => boolean;
   quit: () => void;
@@ -41,8 +41,8 @@ export const useGame = create<Store>((set, get) => ({
     set({ state: next, ff: next.phase === 'playing' ? get().ff : false });
     save(next);
   },
-  newGame: () => {
-    const s = newGame();
+  newGame: (d) => {
+    const s = newGame(undefined, d ?? get().state?.difficulty ?? 'normal');
     set({ state: s, tab: 'saha', speed: 1, ff: false });
     save(s);
   },

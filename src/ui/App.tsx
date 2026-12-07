@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { clock, DAY_END, finance, MAX_DAY, moneyShort, SCENARIO_INTRO, WEEKDAYS, weekday } from '../engine';
+import { clock, DAY_END, DIFFICULTY, finance, MAX_DAY, money, moneyShort, SCENARIO_INTRO, WEEKDAYS, weekday, type Difficulty } from '../engine';
 import { useGame, useS, type Tab } from './store';
 import { SahaView } from './views/Saha';
 import { GaleriView } from './views/Galeri';
@@ -31,25 +31,48 @@ function useTicker() {
 function Intro() {
   const { newGame, loadSave, hasSave } = useGame();
   const can = hasSave();
+  const [pick, setPick] = useState(false);
+  const [d, setD] = useState<Difficulty>('normal');
   return (
     <div className="intro">
       <div className="intro-badge">ESNAF</div>
       <h1>Galeri & Halı Saha</h1>
       <p className="intro-sub">Nakit dar, senet yakın. Günü kurtar.</p>
-      <div className="intro-story">
-        {SCENARIO_INTRO.map((p, i) => (
-          <p key={i}>{p}</p>
-        ))}
-      </div>
+      {!pick ? (
+        <div className="intro-story">
+          {SCENARIO_INTRO.map((p, i) => (
+            <p key={i}>{p}</p>
+          ))}
+        </div>
+      ) : (
+        <div className="diffs">
+          {(Object.keys(DIFFICULTY) as Difficulty[]).map((k) => (
+            <button key={k} className={`diff ${d === k ? 'on' : ''}`} onClick={() => setD(k)}>
+              <b>{DIFFICULTY[k].label}</b>
+              <small>{DIFFICULTY[k].desc}</small>
+              <span>Kasa {money(DIFFICULTY[k].startCash)} · senetler %{Math.round(DIFFICULTY[k].debtMul * 100)}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <div className="intro-actions">
-        {can && (
+        {!pick && can && (
           <button className="btn primary big" onClick={() => loadSave()}>
             Kaldığın yerden devam
           </button>
         )}
-        <button className={`btn big ${can ? '' : 'primary'}`} onClick={() => newGame()}>
-          {can ? 'Yeni oyun (kayıt silinir)' : 'Kepengi aç'}
-        </button>
+        {!pick ? (
+          <button className={`btn big ${can ? '' : 'primary'}`} onClick={() => setPick(true)}>
+            {can ? 'Yeni oyun (kayıt silinir)' : 'Kepengi aç'}
+          </button>
+        ) : (
+          <>
+            <button className="btn primary big" onClick={() => newGame(d)}>
+              {DIFFICULTY[d].label} başla
+            </button>
+            <button className="btn ghost" onClick={() => setPick(false)}>Geri</button>
+          </>
+        )}
       </div>
     </div>
   );
@@ -67,7 +90,7 @@ function TopBar() {
       <div className="tb-row">
         <button className="tb-day" onClick={() => confirm('Ana menüye dön? (Oyun kayıtlı)') && quit()}>
           <b>Gün {s.day}</b>
-          <span>/{MAX_DAY} · {WEEKDAYS[weekday(s.day)]}</span>
+          <span>/{MAX_DAY} · {WEEKDAYS[weekday(s.day)]} · {DIFFICULTY[s.difficulty ?? 'normal'].label}</span>
         </button>
         <div className="tb-clock">{clock(s.minute)}</div>
         <div className="tb-speed">

@@ -345,3 +345,12 @@ h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; color: v
 .cand .btn { width: 100%; }
 .defect-a { display: flex; gap: 6px; flex-shrink: 0; }
 .chip.tag-ekip { background: #b48cff22; color: #c7a8ff; }
+
+/* ---- zorluk seçimi ---- */
+.diffs { margin: 24px 0; display: flex; flex-direction: column; gap: 10px; }
+.diff { text-align: left; background: var(--panel); border: 1.5px solid var(--line); border-radius: 14px; padding: 14px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; }
+.diff.on { border-color: var(--accent); background: #f5b83d12; }
+.diff b { font-size: 16px; }
+.diff small { color: #c5cfdd; font-size: 13px; line-height: 1.4; }
+.diff span { color: var(--muted); font-size: 12px; }
+.tb-day span { white-space: nowrap; }

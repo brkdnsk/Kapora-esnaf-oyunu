@@ -12,6 +12,8 @@ import { goldSellPrice, sellGold } from '../systems/market';
 import { bookSlot, demand, freeSlot, randomTeam, slotAt, teamOf } from '../systems/pitch';
 
 const H = (h: number) => h * 60;
+/** Tefecinin bir oyuncuya açık tutacağı en fazla borç */
+export const TEFECI_LIMIT = 120000;
 const noteOf = (s: GameState, id: string) => s.ledger.notes.find((n) => n.id === id)!;
 
 export const EVENT_DEFS: EventDef[] = [
@@ -812,6 +814,12 @@ export const EVENT_DEFS: EventDef[] = [
       out.push({
         label: `Tefeciden al (${money(short)}, %25 faiz, 7 gün)`,
         hint: 'Bugünü kurtarır, haftaya daha büyük dert.',
+        disabled: (() => {
+          const open = s.ledger.notes.filter((x) => x.status === 'acik' && x.counterparty === 'Tefeci Kâzım').reduce((a, x) => a + x.amount, 0);
+          if (open + short > TEFECI_LIMIT) return `Kâzım: "Önce eski borcu kapat." (açık ${money(open)})`;
+          if (s.trust < 15) return 'Kâzım bile yüzüne bakmıyor';
+          return null;
+        })(),
         apply: (s) => {
           addCash(s, short, 'borc_alim', 'Tefeci Kâzım');
           addNote(s, { direction: 'borc', amount: short * 1.25, dueDay: s.day + 7, counterparty: 'Tefeci Kâzım', reason: '%25 faizli borç' });

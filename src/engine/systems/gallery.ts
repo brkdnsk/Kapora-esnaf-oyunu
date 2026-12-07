@@ -4,6 +4,7 @@ import { addCash, adjTrust, log, queueEvent } from '../helpers';
 import { chance, gauss, pick, randRange } from '../rng';
 import type { CarOffer, GameState, Vehicle } from '../types';
 import { generateOffer, generateVehicle } from '../content/cars';
+import { diff } from '../difficulty';
 
 const BUYERS = ['Kadir Bey', 'Recep Usta', 'Nurcan Hanım', 'Tarık', 'Hilmi Amca', 'Seda Hanım', 'Ercan', 'Yusuf Hoca', 'Melih', 'İsmail Abi', 'Cengiz', 'Derya Hanım'];
 export const ARCHETYPES = {
@@ -154,7 +155,7 @@ export function galleryHourly(s: GameState, H: number) {
     }
     if (v.status === 'stokta' && v.listPrice && (H === 11 || H === 14 || H === 17)) {
       const ratio = v.listPrice / carVisibleValue(v);
-      const p = 0.3 * Math.max(0.05, Math.min(1.4, (1.12 - ratio) * 5));
+      const p = 0.3 * diff(s).buyerMul * Math.max(0.05, Math.min(1.4, (1.12 - ratio) * 5));
       if (chance(s, p)) {
         const arch = pick(s, Object.keys(ARCHETYPES) as Archetype[]);
         const a = ARCHETYPES[arch];

@@ -12,8 +12,8 @@ it('al-sat marjı (ilan tabanında alıp gerçek değerin ~%95i ile satarsa)', (
     const hit = o.vehicle.hidden.reduce((a, d) => a + d.valueHit, 0);
     const sale = carTrueValue(o.vehicle) * 0.95;
     b.n++;
-    b.blind += (sale - o.reservation) / o.reservation; // ekspertizsiz al
-    b.inspected += (sale - (o.reservation - hit * 0.75) - 2500) / o.reservation; // ekspertizli
+    b.blind += (sale - o.reservation) / o.reservation;
+    b.inspected += (sale - (o.reservation - hit * 0.75) - 2500) / o.reservation;
     if (sale < o.reservation) b.bad++;
   }
   for (const [k, b] of Object.entries(by))

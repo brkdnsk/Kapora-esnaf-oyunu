@@ -7,8 +7,8 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run",
-    "sim": "vitest run src/engine/sim"
+    "test": "vitest run --exclude 'src/engine/sim/**'",
+    "sim": "SIM_DIFF=kolay,normal,zor vitest run src/engine/sim/balance.test.ts"
   },
   "dependencies": {
     "react": "18.3.1",

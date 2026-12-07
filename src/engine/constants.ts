@@ -9,11 +9,11 @@ export const START_WEEKDAY = 3; // 1. gün Perşembe
 
 export const BAL = {
   rent: 1500,
-  lightCostPerMatch: 380,
+  lightCostPerMatch: 250,
   kantinPerMatch: [0, 650, 1000, 1400], // seviye -> ortalama brüt ciro
   kantinCostRatio: 0.45,
   depositAmount: 500,
-  bookingBaseChance: 0.07,
+  bookingBaseChance: 0.085,
   quickSellRatio: 0.82,
   expertiseCost: 2500,
   expertiseMinutes: 120,

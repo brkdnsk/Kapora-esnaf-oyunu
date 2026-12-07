@@ -1,4 +1,4 @@
-import { BAL } from './constants';
+import { diff } from './difficulty';
 import { log, pullQueue } from './helpers';
 import { chance, weightedPick } from './rng';
 import type { GameState } from './types';
@@ -72,7 +72,7 @@ export function resolveEvent(s: GameState, index: number): number {
 const RANDOM_POOL = EVENT_DEFS.filter((d) => d.random);
 
 export function rollRandomEvents(s: GameState) {
-  if (!chance(s, BAL.randomEventChance)) return;
+  if (!chance(s, diff(s).eventChance)) return;
   const candidates = RANDOM_POOL.filter((d) => {
     const r = d.random!;
     if (s.minute < r.from || s.minute > r.to) return false;

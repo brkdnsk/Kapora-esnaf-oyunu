@@ -1,5 +1,7 @@
 import { DAY_START, MATCH_HOURS } from './constants';
 import { log } from './helpers';
+import { money } from './format';
+import { DIFFICULTY, type Difficulty } from './difficulty';
 import type { GameState, Team } from './types';
 import { emptySlot, generateSlots } from './systems/pitch';
 import { addNote } from './systems/finance';
@@ -10,7 +12,7 @@ import { makeStaff } from './systems/staff';
 export const SCENARIO_INTRO = [
   'Dayından devraldığın küçük oto galeri ve yanındaki tek sahalı halı saha artık senin.',
   'Ama mirasın yanında senetleri de geldi: dayın son aldığı aracın senetleri, kooperatif taksiti ve lastikçiye borç. Galeride ilanı haftalardır duran bir sedan var; saha zemini yorgun, sahacı Cemil huysuz.',
-  'Kasada 24 bin lira var. 30 gün boyunca senetleri çevir, protestoya düşme, esnaf içinde adını koru.',
+  'Kasada üç kuruş var. 30 gün boyunca senetleri çevir, protestoya düşme, esnaf içinde adını koru.',
 ];
 
 function regularTeams(): Team[] {
@@ -26,15 +28,17 @@ function regularTeams(): Team[] {
   ];
 }
 
-export function newGame(seed = Math.floor(Math.random() * 1e9)): GameState {
+export function newGame(seed = Math.floor(Math.random() * 1e9), difficulty: Difficulty = 'normal'): GameState {
+  const D = DIFFICULTY[difficulty];
   const s: GameState = {
     version: 3,
+    difficulty,
     seed,
     rng: seed | 0,
     day: 1,
     minute: DAY_START,
-    cash: 24000,
-    trust: 42,
+    cash: D.startCash,
+    trust: D.trust,
     satisfaction: 48,
     protests: 0,
     pitch: {
@@ -92,17 +96,17 @@ export function newGame(seed = Math.floor(Math.random() * 1e9)): GameState {
     log: [],
     phase: 'playing',
     closing: false,
-    dayStartCash: 24000,
+    dayStartCash: D.startCash,
     report: null,
     outcome: null,
     uidCounter: 0,
   };
 
-  addNote(s, { direction: 'borc', amount: 35000, dueDay: 3, counterparty: 'Lastikçi Rıza', reason: 'Geçen ayın lastik senedi' });
-  addNote(s, { direction: 'borc', amount: 80000, dueDay: 6, counterparty: 'Oto pazarı Cevdet', reason: 'Sedan senedi 1/3' });
-  addNote(s, { direction: 'borc', amount: 140000, dueDay: 11, counterparty: 'Oto pazarı Cevdet', reason: 'Sedan senedi 2/3' });
-  addNote(s, { direction: 'borc', amount: 160000, dueDay: 17, counterparty: 'Oto pazarı Cevdet', reason: 'Sedan senedi 3/3' });
-  addNote(s, { direction: 'borc', amount: 120000, dueDay: 24, counterparty: 'Esnaf Kooperatifi', reason: 'Kredi taksiti' });
+  addNote(s, { direction: 'borc', amount: 35000 * D.debtMul, dueDay: 3, counterparty: 'Lastikçi Rıza', reason: 'Geçen ayın lastik senedi' });
+  addNote(s, { direction: 'borc', amount: 80000 * D.debtMul, dueDay: 6, counterparty: 'Oto pazarı Cevdet', reason: 'Sedan senedi 1/3' });
+  addNote(s, { direction: 'borc', amount: 140000 * D.debtMul, dueDay: 11, counterparty: 'Oto pazarı Cevdet', reason: 'Sedan senedi 2/3' });
+  addNote(s, { direction: 'borc', amount: 160000 * D.debtMul, dueDay: 17, counterparty: 'Oto pazarı Cevdet', reason: 'Sedan senedi 3/3' });
+  addNote(s, { direction: 'borc', amount: 120000 * D.debtMul, dueDay: 24, counterparty: 'Esnaf Kooperatifi', reason: 'Kredi taksiti' });
   addNote(s, { direction: 'alacak', amount: 5000, dueDay: 5, counterparty: 'Taksiciler Gücü', reason: '2 maçlık veresiye', defaultRisk: 0.3 });
 
   s.staff.push({
@@ -117,6 +121,6 @@ export function newGame(seed = Math.floor(Math.random() * 1e9)): GameState {
   generateSlots(s);
   galleryMorning(s);
   log(s, 'Dükkanın kepengini açtın. Kolay gelsin.', 'info');
-  log(s, 'İlk senet 3. gün: Lastikçi Rıza, 35.000 ₺.', 'warn');
+  log(s, `İlk senet 3. gün: Lastikçi Rıza, ${money(s.ledger.notes[0].amount)}.`, 'warn');
   return s;
 }

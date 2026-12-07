@@ -2,6 +2,7 @@ import { BAL, DAY_END, HOUR_DEMAND, MAINTENANCE, MATCH_HOURS, UPGRADES, WEEKDAY_
 import { hourLabel, money, round } from '../format';
 import { addCash, adjSat, clamp, log, queueEvent, weekday } from '../helpers';
 import { kantinFactor, wearFactor } from './staff';
+import { diff } from '../difficulty';
 import { chance, pick, rand, randRange } from '../rng';
 import type { FacilityKey, GameState, PitchSlot, Team } from '../types';
 
@@ -38,7 +39,7 @@ export function quality(s: GameState) {
 
 export function demand(s: GameState, hour: number) {
   const priceF = Math.pow(2500 / s.pitch.basePrice, 1.6);
-  const qualityF = 0.55 + (quality(s) / 100) * 0.6 + (s.satisfaction - 50) / 250;
+  const qualityF = 0.45 + (quality(s) / 100) * 0.8 + (s.satisfaction - 50) / 200;
   return WEEKDAY_DEMAND[weekday(s.day)] * (HOUR_DEMAND[hour] ?? 1) * priceF * Math.max(0.2, qualityF);
 }
 
@@ -155,7 +156,7 @@ export function pitchHalfHourly(s: GameState) {
   if (s.minute < 9 * 60 || s.minute > 21 * 60) return;
   for (const slot of s.pitch.slots) {
     if (slot.status !== 'bos' || slot.callPending || slot.hour * 60 < s.minute + 60) continue;
-    if (!chance(s, BAL.bookingBaseChance * demand(s, slot.hour))) continue;
+    if (!chance(s, BAL.bookingBaseChance * diff(s).bookingMul * demand(s, slot.hour))) continue;
     const t = randomTeam(s);
     if (rand(s) < 0.5) {
       bookSlot(s, slot.hour, { ...t, price: s.pitch.basePrice });

@@ -1,4 +1,4 @@
-import { finance, getEventView, money, signedMoney, type TxCategory } from '../engine';
+import { DIFFICULTY, finance, getEventView, money, signedMoney, type TxCategory } from '../engine';
 import { Btn } from './common';
 import { useGame, useS } from './store';
 
@@ -102,6 +102,7 @@ export function EndScreen() {
           <div><small>Kasa</small><b>{money(s.cash)}</b></div>
           <div><small>Net durum</small><b className={o.netWorth >= 0 ? 'good' : 'bad'}>{money(o.netWorth)}</b></div>
           <div><small>Protesto</small><b>{s.protests}</b></div>
+          <div><small>Zorluk</small><b>{DIFFICULTY[s.difficulty ?? 'normal'].label}</b></div>
         </div>
         <Btn kind="primary big" onClick={() => newGame()}>Yeniden başla</Btn>
         <Btn kind="ghost" onClick={() => quit()}>Ana menü</Btn>

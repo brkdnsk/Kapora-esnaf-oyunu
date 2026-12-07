@@ -41,3 +41,15 @@ describe('motor', () => {
     }
   });
 });
+
+describe('zorluk', () => {
+  it('zorluk başlangıç kasasını ve senetleri değiştirir', async () => {
+    const { newGame: ng } = await import('./index');
+    const k = ng(1, 'kolay');
+    const z = ng(1, 'zor');
+    expect(k.cash).toBeGreaterThan(z.cash);
+    const debt = (s: typeof k) => s.ledger.notes.filter((n) => n.direction === 'borc').reduce((a, n) => a + n.amount, 0);
+    expect(debt(k)).toBeLessThan(debt(z));
+    expect(z.difficulty).toBe('zor');
+  });
+});
