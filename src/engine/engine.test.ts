@@ -53,3 +53,28 @@ describe('zorluk', () => {
     expect(z.difficulty).toBe('zor');
   });
 });
+
+describe('emanet araç', () => {
+  it('satılınca sahibine öder, toptancıya verilmez, süre dolunca geri alınır', async () => {
+    const { newGame: ng, gallery: g } = await import('./index');
+    const s = ng(3);
+    const v = structuredClone(s.gallery.vehicles[0]);
+    v.id = 'emanet1';
+    v.consign = { owner: 'Halil Bey', payout: 100000, untilDay: s.day + 7 };
+    v.boughtFor = 100000;
+    s.gallery.vehicles.push(v);
+    expect(g.canQuickSell(s, v)).toBeTruthy();
+    const before = s.cash;
+    g.sellCar(s, v, 130000, 'Alıcı');
+    expect(s.cash - before).toBe(30000);
+    expect(v.consign).toBeNull();
+
+    const w = structuredClone(s.gallery.vehicles[0]);
+    w.id = 'emanet2';
+    w.status = 'stokta';
+    w.consign = { owner: 'Sibel Hanım', payout: 90000, untilDay: s.day };
+    s.gallery.vehicles.push(w);
+    g.galleryDailyClose(s);
+    expect(s.gallery.vehicles.find((x) => x.id === 'emanet2')).toBeUndefined();
+  });
+});

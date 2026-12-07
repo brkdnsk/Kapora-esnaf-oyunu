@@ -10,6 +10,7 @@ export const CAR_TEMPLATES = [
   { title: 'Dizel Sedan', segment: 'Orta', base: 820000, years: [2011, 2021], fuels: ['Dizel · Manuel', 'Dizel · Otomatik'] },
   { title: 'Hafif Ticari Kombi', segment: 'Ticari', base: 760000, years: [2011, 2021], fuels: ['Dizel · Manuel'] },
   { title: 'Eski Kasa Sedan', segment: 'Ekonomik', base: 640000, years: [2006, 2012], fuels: ['Benzin+LPG · Manuel', 'Dizel · Manuel'] },
+  { title: 'Emektar Hatchback', segment: 'Ucuz', base: 470000, years: [2004, 2011], fuels: ['Benzin+LPG · Manuel', 'Benzin · Manuel'] },
   { title: 'Kompakt SUV', segment: 'Üst', base: 1250000, years: [2015, 2022], fuels: ['Dizel · Otomatik', 'Benzin · Otomatik', 'Hibrit · Otomatik'] },
 ] as const;
 
@@ -36,7 +37,8 @@ const DEFECTS: DefectGen[] = [
 
 export function generateVehicle(s: GameState, opts: { defectChance: number; maxBase?: number; noKm?: boolean }): Vehicle {
   const pool = CAR_TEMPLATES.filter((t) => !opts.maxBase || t.base <= opts.maxBase);
-  const tpl = pick(s, pool);
+  // ucuz emektarlar pazarda daha sık: sermayesi az esnafın ekmeği
+  const tpl = weightedPick(s, [...pool], (t) => (t.segment === 'Ucuz' ? 2.2 : 1))!;
   const year = randInt(s, tpl.years[0], tpl.years[1]);
   const km = round((2026 - year) * randRange(s, 9000, 19000), 1000);
   const value = carValue(tpl.base, year, km, s.gallery.index);
@@ -85,9 +87,9 @@ export const SELLER_LABEL: Record<SellerType, string> = { sahibinden: 'Sahibinde
 export function generateOffer(s: GameState): CarOffer {
   const type = weightedPick(s, ['sahibinden', 'galerici', 'acil'] as SellerType[], (t) => ({ sahibinden: 0.45, galerici: 0.35, acil: 0.2 })[t])!;
   const cfg = {
-    sahibinden: { defect: 0.4, ask: [1.04, 1.12], res: [0.88, 0.95], patience: 4, senet: 0.2 },
+    sahibinden: { defect: 0.4, ask: [1.03, 1.1], res: [0.85, 0.92], patience: 4, senet: 0.35 },
     galerici: { defect: 0.5, ask: [1.06, 1.12], res: [0.93, 0.98], patience: 3, senet: 1 },
-    acil: { defect: 0.55, ask: [0.94, 1.0], res: [0.8, 0.88], patience: 5, senet: 0 },
+    acil: { defect: 0.55, ask: [0.9, 0.98], res: [0.76, 0.85], patience: 5, senet: 0 },
   }[type];
   const v = generateVehicle(s, { defectChance: cfg.defect, noKm: type === 'galerici' });
   const visible = v.marketValue - v.revealed.reduce((a, d) => a + d.valueHit, 0);

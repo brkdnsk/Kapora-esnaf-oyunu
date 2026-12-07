@@ -71,6 +71,8 @@ export interface Vehicle {
   peeked?: boolean;
   deposit: { amount: Money; price: Money; buyer: string; dueDay: number } | null;
   soldFor: Money | null;
+  /** Emanet (konsinye) araç: satılınca sahibine payout ödenir, satılmazsa geri alır */
+  consign?: { owner: string; payout: Money; untilDay: number } | null;
 }
 
 export type SellerType = 'sahibinden' | 'galerici' | 'acil';

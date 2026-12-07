@@ -4,7 +4,7 @@ import { chance, pick } from '../rng';
 import type { GameState, Negotiation, PayMode, Vehicle } from '../types';
 import { SELLER_LABEL } from '../content/cars';
 import { addNote } from './finance';
-import { ARCHETYPES, carById, stockCount, type Archetype } from './gallery';
+import { ARCHETYPES, carById, payConsignor, stockCount, type Archetype } from './gallery';
 import { peek } from './staff';
 
 /** Ödeme şekline göre fiyat farkı. Fiyatlar nakit bazında tutulur, ekranda bu çarpanla gösterilir. */
@@ -263,6 +263,7 @@ function executeBuy(s: GameState, n: Negotiation, price: number) {
 }
 
 function finishSale(s: GameState, v: Vehicle, price: number, buyer: string) {
+  payConsignor(s, v);
   v.status = 'satildi';
   v.soldFor = price;
   v.listPrice = null;

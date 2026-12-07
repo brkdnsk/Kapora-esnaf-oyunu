@@ -6,7 +6,7 @@ import { adjMood, isTemperamental, onDuty, quit, ROLE_LABEL, staffById } from '.
 import { chance, pick, randInt, randRange } from '../rng';
 import type { GameState } from '../types';
 import { addNote, payNote } from '../systems/finance';
-import { ARCHETYPES, carById, revealAll, sellCar } from '../systems/gallery';
+import { ARCHETYPES, carById, carVisibleValue, payConsignor, revealAll, sellCar, stockCount } from '../systems/gallery';
 import { startSell, type SellCtx } from '../systems/negotiation';
 import { goldSellPrice, sellGold } from '../systems/market';
 import { bookSlot, demand, freeSlot, randomTeam, slotAt, teamOf } from '../systems/pitch';
@@ -651,6 +651,32 @@ export const EVENT_DEFS: EventDef[] = [
 
   // ───────────────────────── GALERİ ─────────────────────────
   {
+    id: 'emanet_teklifi',
+    tag: 'galeri',
+    icon: '🤝',
+    title: () => 'Emanet araç teklifi',
+    text: (c) =>
+      `${c.owner}: "${c.vehicle.title} var elimde, uğraşamıyorum. Galerine koy, sat. Bana ${money(c.payout)} ver, üstü senin. Bir haftada satamazsan geri alırım."`,
+    choices: (c, s) => [
+      {
+        label: 'Anlaştık, galeriye koy',
+        hint: `Para ödemezsin. Satınca ${money(c.payout)} sahibine gider, üstü kâr.`,
+        disabled: stockCount(s) >= s.gallery.capacity ? 'Galeride yer yok' : null,
+        apply: (s) => {
+          const v = structuredClone(c.vehicle);
+          v.boughtFor = c.payout;
+          v.daysInStock = 0;
+          v.consign = { owner: c.owner, payout: c.payout, untilDay: s.day + 7 };
+          v.listPrice = Math.round((carVisibleValue(v) * 1.03) / 1000) * 1000;
+          s.gallery.vehicles.push(v);
+          log(s, `${v.title} emanete alındı, ilana ${money(v.listPrice)}'den kondu.`, 'good');
+          return 20;
+        },
+      },
+      { label: '"Yerim yok abi"', apply: (s) => log(s, `${c.owner} başka galeriye gitti.`, 'info') },
+    ],
+  },
+  {
     id: 'arac_alicisi',
     tag: 'galeri',
     icon: '🚗',
@@ -720,6 +746,7 @@ export const EVENT_DEFS: EventDef[] = [
           }
           if (chance(s, 0.85)) {
             addCash(s, d.price - d.amount, 'arac', `${v.title} kalan ödeme`);
+            payConsignor(s, v);
             v.status = 'satildi';
             v.soldFor = d.price;
             v.deposit = null;

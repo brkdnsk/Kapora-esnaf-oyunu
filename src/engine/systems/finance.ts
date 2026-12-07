@@ -33,7 +33,9 @@ export const totalDebt = (s: GameState) => openNotes(s, 'borc').reduce((a, n) =>
 export const totalReceivable = (s: GameState) => openNotes(s, 'alacak').reduce((a, n) => a + n.amount, 0);
 
 export function netWorth(s: GameState) {
-  const cars = s.gallery.vehicles.filter((v) => v.status !== 'satildi').reduce((a, v) => a + carVisibleValue(v) * 0.9, 0);
+  const cars = s.gallery.vehicles
+    .filter((v) => v.status !== 'satildi')
+    .reduce((a, v) => a + (v.consign ? Math.max(0, carVisibleValue(v) * 0.9 - v.consign.payout) : carVisibleValue(v) * 0.9), 0);
   const pending = s.market.pending.reduce((a, p) => a + p.amount, 0);
   return s.cash + cars + portfolioValue(s) + pending + totalReceivable(s) * 0.7 - totalDebt(s);
 }

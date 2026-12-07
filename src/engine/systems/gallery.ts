@@ -6,11 +6,12 @@ import type { CarOffer, GameState, Vehicle } from '../types';
 import { generateOffer, generateVehicle } from '../content/cars';
 import { diff } from '../difficulty';
 
+const CONSIGNORS = ['Halil Bey', 'Sibel Hanım', 'Orhan Amca', 'Ferda Hanım', 'Kenan', 'Zeki Usta'];
 const BUYERS = ['Kadir Bey', 'Recep Usta', 'Nurcan Hanım', 'Tarık', 'Hilmi Amca', 'Seda Hanım', 'Ercan', 'Yusuf Hoca', 'Melih', 'İsmail Abi', 'Cengiz', 'Derya Hanım'];
 export const ARCHETYPES = {
-  pazarlikci: { label: 'Pazarlıkçı', offer: [0.84, 0.9], max: [0.93, 0.97], patience: 5, mood: 4, concession: 0.25 },
+  pazarlikci: { label: 'Pazarlıkçı', offer: [0.85, 0.9], max: [0.94, 0.98], patience: 5, mood: 4, concession: 0.25 },
   aceleci: { label: 'Aceleci', offer: [0.9, 0.95], max: [0.96, 1.0], patience: 2, mood: 2, concession: 0.5 },
-  supheci: { label: 'Şüpheci', offer: [0.86, 0.92], max: [0.94, 0.98], patience: 3, mood: 2, concession: 0.35 },
+  supheci: { label: 'Şüpheci', offer: [0.87, 0.92], max: [0.95, 0.99], patience: 3, mood: 2, concession: 0.35 },
   takasci: { label: 'Takasçı', offer: [0.9, 0.95], max: [0.97, 1.02], patience: 4, mood: 3, concession: 0.35 },
 } as const;
 export type Archetype = keyof typeof ARCHETYPES;
@@ -31,8 +32,17 @@ export function revealAll(s: GameState, v: Vehicle) {
   }
 }
 
+/** Emanet araç satıldıysa sahibine parasını ver */
+export function payConsignor(s: GameState, v: Vehicle) {
+  if (!v.consign) return;
+  addCash(s, -v.consign.payout, 'arac', `${v.title} emanet bedeli (${v.consign.owner})`);
+  log(s, `${v.consign.owner}'e emanet aracının parası ödendi: ${money(v.consign.payout)}.`, 'info');
+  v.consign = null;
+}
+
 export function sellCar(s: GameState, v: Vehicle, price: number, buyer: string) {
   addCash(s, price, 'arac', `${v.title} satışı (${buyer})`);
+  payConsignor(s, v);
   v.status = 'satildi';
   v.soldFor = price;
   v.listPrice = null;
@@ -91,6 +101,7 @@ export function doList(s: GameState, v: Vehicle, price: number) {
 export const quickSellPrice = (v: Vehicle) => round(carTrueValue(v) * BAL.quickSellRatio, 1000);
 export function canQuickSell(s: GameState, v: Vehicle): string | null {
   if (v.status !== 'stokta') return 'Araç müsait değil';
+  if (v.consign) return 'Emanet araç toptancıya verilmez';
   return null;
 }
 export function doQuickSell(s: GameState, v: Vehicle) {
@@ -134,6 +145,13 @@ export function galleryMorning(s: GameState) {
   s.gallery.offers = s.gallery.offers.filter((o) => o.expiresDay >= s.day);
   const want = Math.min(4, s.gallery.offers.length + (chance(s, 0.5) ? 3 : 2));
   while (s.gallery.offers.length < want) s.gallery.offers.push(generateOffer(s));
+  // emanet teklifi: sermayesiz kazanç kapısı
+  const hasConsign = s.gallery.vehicles.some((v) => v.consign && v.status !== 'satildi');
+  if (!hasConsign && stockCount(s) < s.gallery.capacity && s.day >= 2 && s.day <= 26 && chance(s, 0.2)) {
+    const v = generateVehicle(s, { defectChance: 0.35, noKm: true });
+    const vis = carVisibleValue(v);
+    queueEvent(s, 'emanet_teklifi', { vehicle: v, owner: pick(s, CONSIGNORS), payout: round(vis * randRange(s, 0.91, 0.95), 1000) });
+  }
   if (chance(s, 0.15)) {
     const n = pick(s, GALLERY_NEWS);
     s.gallery.indexShock = n.shock;
@@ -155,7 +173,7 @@ export function galleryHourly(s: GameState, H: number) {
     }
     if (v.status === 'stokta' && v.listPrice && (H === 11 || H === 14 || H === 17)) {
       const ratio = v.listPrice / carVisibleValue(v);
-      const p = 0.3 * diff(s).buyerMul * Math.max(0.05, Math.min(1.4, (1.12 - ratio) * 5));
+      const p = 0.33 * diff(s).buyerMul * Math.max(0.05, Math.min(1.4, (1.12 - ratio) * 5));
       if (chance(s, p)) {
         const arch = pick(s, Object.keys(ARCHETYPES) as Archetype[]);
         const a = ARCHETYPES[arch];
@@ -181,6 +199,17 @@ export function galleryHourly(s: GameState, H: number) {
 
 export function galleryDailyClose(s: GameState) {
   const g = s.gallery;
+  for (const v of g.vehicles) {
+    if (v.consign && v.status === 'stokta' && s.day >= v.consign.untilDay) {
+      log(s, `${v.consign.owner} "Satamadın, arabamı geri alıyorum" dedi, ${v.title}'i çekip götürdü.`, 'warn');
+      v.status = 'satildi';
+      v.soldFor = null;
+      v.consign = null;
+      v.boughtFor = 0;
+      (v as Vehicle & { reclaimed?: boolean }).reclaimed = true;
+    }
+  }
+  g.vehicles = g.vehicles.filter((v) => !(v as Vehicle & { reclaimed?: boolean }).reclaimed);
   for (const v of g.vehicles) {
     if (v.status === 'satildi') continue;
     v.daysInStock++;

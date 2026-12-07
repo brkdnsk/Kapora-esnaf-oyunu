@@ -57,7 +57,7 @@ function StockCar({ v }: { v: Vehicle }) {
         <div>
           <b>{v.title}</b>
           <small>
-            {v.km.toLocaleString('tr-TR')} km · {v.listPrice ? `İlanda ${money(v.listPrice)}` : 'İlanda değil'}
+            {v.consign && <span className="chip warn">Emanet · {v.consign.untilDay - s.day} gün</span>} {v.km.toLocaleString('tr-TR')} km · {v.listPrice ? `İlanda ${money(v.listPrice)}` : 'İlanda değil'}
           </small>
         </div>
         <div className="car-sum-r">
@@ -71,7 +71,11 @@ function StockCar({ v }: { v: Vehicle }) {
           <dl className="specs">
             <div><dt>Yakıt</dt><dd>{v.fuel}</dd></div>
             <div><dt>Renk</dt><dd>{v.color}</dd></div>
-            <div><dt>Alış</dt><dd>{money(v.boughtFor)}</dd></div>
+            {v.consign ? (
+              <div><dt>Sahibine ({v.consign.owner})</dt><dd>{money(v.consign.payout)} · satınca</dd></div>
+            ) : (
+              <div><dt>Alış</dt><dd>{money(v.boughtFor)}</dd></div>
+            )}
             <div><dt>Elde</dt><dd>{v.daysInStock} gün · {money(BAL.carHoldingCost)}/gün</dd></div>
             <div><dt>Piyasa (temiz)</dt><dd>{money(v.marketValue)}</dd></div>
             <div><dt>Bildiğin değer</dt><dd><b>{money(visible)}</b></dd></div>
@@ -114,7 +118,7 @@ function StockCar({ v }: { v: Vehicle }) {
             </>
           )}
 
-          {v.status === 'stokta' && (
+          {v.status === 'stokta' && !v.consign && (
             <div className="quick">
               {!confirmQuick ? (
                 <Btn kind="danger ghost wide" onClick={() => setConfirmQuick(true)}>Toptancıya bas (anında nakit)</Btn>
