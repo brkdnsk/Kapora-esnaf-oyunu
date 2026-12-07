@@ -615,6 +615,7 @@ export const EVENT_DEFS: EventDef[] = [
         return { ticker: st.ticker, name: st.name, dir };
       },
     },
+    news: true,
     title: () => 'Kahvede borsa tüyosu',
     text: (c) =>
       c.dir > 0

@@ -16,6 +16,7 @@ export type Action =
   | { type: 'RESOLVE'; choice: number }
   | { type: 'START_NEXT_DAY' }
   | { type: 'SET_PRICE'; price: number }
+  | { type: 'SET_BOOKING_POLICY'; policy: 'sor' | 'yaz' | 'kapora' }
   | { type: 'MAINTAIN'; key: FacilityKey }
   | { type: 'UPGRADE'; key: FacilityKey }
   | { type: 'CAR_EXPERTISE'; id: string }
@@ -117,6 +118,9 @@ export function step(prev: GameState, action: Action): GameState {
     case 'SET_PRICE':
       s.pitch.basePrice = Math.max(PRICE_MIN, Math.min(PRICE_MAX, Math.round(action.price / 100) * 100));
       for (const sl of s.pitch.slots) if (sl.status === 'bos') sl.price = s.pitch.basePrice;
+      break;
+    case 'SET_BOOKING_POLICY':
+      s.pitch.bookingPolicy = action.policy;
       break;
     case 'MAINTAIN':
       if (canMaintain(s, action.key)) return prev;

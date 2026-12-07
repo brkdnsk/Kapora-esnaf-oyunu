@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { clock, DAY_END, DIFFICULTY, finance, MAX_DAY, money, moneyShort, SCENARIO_INTRO, WEEKDAYS, weekday, type Difficulty } from '../engine';
 import { useGame, useS, type Tab } from './store';
 import { SahaView } from './views/Saha';
@@ -81,16 +81,16 @@ function Intro() {
 function TopBar() {
   const s = useS();
   const { speed, setSpeed, quit } = useGame();
-  const debt = finance.totalDebt(s);
   const next = finance.openNotes(s, 'borc')[0];
   const dueIn = next ? next.dueDay - s.day : null;
+  const nextAmt = next ? finance.openNotes(s, 'borc').filter((n) => n.dueDay === next.dueDay).reduce((a, n) => a + n.amount, 0) : 0;
   const progress = (s.minute - 480) / (DAY_END - 480);
   return (
     <header className="topbar">
       <div className="tb-row">
         <button className="tb-day" onClick={() => confirm('Ana menüye dön? (Oyun kayıtlı)') && quit()}>
-          <b>Gün {s.day}</b>
-          <span>/{MAX_DAY} · {WEEKDAYS[weekday(s.day)]} · {DIFFICULTY[s.difficulty ?? 'normal'].label}</span>
+          <b>Gün {s.day}<small>/{MAX_DAY}</small></b>
+          <span>{WEEKDAYS[weekday(s.day)]} · {DIFFICULTY[s.difficulty ?? 'normal'].label}</span>
         </button>
         <div className="tb-clock">{clock(s.minute)}</div>
         <div className="tb-speed">
@@ -108,15 +108,48 @@ function TopBar() {
         <div className={`stat ${s.cash < 0 ? 'bad' : ''}`}>
           <small>Kasa</small>
           <b>{moneyShort(s.cash)}</b>
+          <CashDelta cash={s.cash} />
         </div>
         <div className={`stat ${dueIn !== null && dueIn <= 1 ? 'warn' : ''}`}>
-          <small>Borç{dueIn !== null ? ` · ${dueIn === 0 ? 'bugün!' : `${dueIn}g`}` : ''}</small>
-          <b>{moneyShort(debt)}</b>
+          <small>{next ? `Senet · ${dueIn === 0 ? 'bugün!' : `${dueIn} gün`}` : 'Senet yok'}</small>
+          <b>{next ? moneyShort(nextAmt) : '—'}</b>
         </div>
         <Meter label="Güven" v={s.trust} />
         <Meter label="Memnun." v={s.satisfaction} />
       </div>
     </header>
+  );
+}
+
+function Toasts() {
+  const { toasts, dropToast } = useGame();
+  useEffect(() => {
+    if (!toasts.length) return;
+    const t = setTimeout(() => dropToast(toasts[0].id), 2800);
+    return () => clearTimeout(t);
+  }, [toasts, dropToast]);
+  return (
+    <div className="toasts" aria-live="polite">
+      {toasts.map((t) => (
+        <div key={t.id} className={`toast ${t.tone}`}>{t.text}</div>
+      ))}
+    </div>
+  );
+}
+
+function CashDelta({ cash }: { cash: number }) {
+  const prev = useRef(cash);
+  const [d, setD] = useState<{ v: number; k: number } | null>(null);
+  useEffect(() => {
+    const diff = cash - prev.current;
+    prev.current = cash;
+    if (Math.abs(diff) >= 100) setD({ v: diff, k: Date.now() });
+  }, [cash]);
+  if (!d) return null;
+  return (
+    <span key={d.k} className={`cash-delta ${d.v > 0 ? 'good' : 'bad'}`} onAnimationEnd={() => setD(null)}>
+      {d.v > 0 ? '+' : '−'}{moneyShort(Math.abs(d.v))}
+    </span>
   );
 }
 
@@ -148,12 +181,12 @@ function BottomNav() {
   return (
     <nav className="bottomnav">
       {TABS.map((t) => (
-        <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>
+        <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)} aria-label={t.label}>
           <span>{t.icon}</span>
           <small>{t.label}</small>
         </button>
       ))}
-      <button className={`endday ${ff ? 'on' : ''} ${evening ? 'pulse' : ''}`} onClick={() => setFF(!ff)}>
+      <button className={`endday ${ff ? 'on' : ''} ${evening ? 'pulse' : ''}`} onClick={() => setFF(!ff)} aria-label={ff ? 'Durdur' : 'Günü bitir'}>
         <span>{ff ? '⏸' : '🌙'}</span>
         <small>{ff ? 'Durdur' : 'Günü bitir'}</small>
       </button>
@@ -176,6 +209,7 @@ function Game() {
         {tab === 'ekip' && <EkipView />}
       </main>
       <BottomNav />
+      <Toasts />
       {s.negotiation && <NegotiationSheet />}
       {s.activeEvent && !s.negotiation && <EventSheet />}
       {s.phase === 'dayEnd' && <DayReportSheet />}

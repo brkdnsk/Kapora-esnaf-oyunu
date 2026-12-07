@@ -158,9 +158,15 @@ export function pitchHalfHourly(s: GameState) {
     if (slot.status !== 'bos' || slot.callPending || slot.hour * 60 < s.minute + 60) continue;
     if (!chance(s, BAL.bookingBaseChance * diff(s).bookingMul * demand(s, slot.hour))) continue;
     const t = randomTeam(s);
-    if (rand(s) < 0.5) {
+    const policy = s.pitch.bookingPolicy ?? 'yaz';
+    if (rand(s) < 0.5 || policy === 'yaz') {
       bookSlot(s, slot.hour, { ...t, price: s.pitch.basePrice });
-      log(s, `WhatsApp'tan rezervasyon: ${t.name} → ${hourLabel(slot.hour)}`, 'good');
+      log(s, `📞 Rezervasyon: ${t.name} → ${hourLabel(slot.hour)}`, 'good');
+    } else if (policy === 'kapora') {
+      if (chance(s, 0.72)) {
+        bookSlot(s, slot.hour, { ...t, price: s.pitch.basePrice, deposit: BAL.depositAmount, reliability: Math.min(0.97, t.reliability + 0.08) });
+        log(s, `📞 ${t.name} kaporayı attı, ${hourLabel(slot.hour)} kesin.`, 'good');
+      } else log(s, `📞 ${t.name} kapora deyince vazgeçti.`, 'warn');
     } else {
       slot.callPending = true;
       queueEvent(s, 'rezervasyon_talebi', { hour: slot.hour, team: t.name, captain: t.captain, rel: t.reliability, price: s.pitch.basePrice });

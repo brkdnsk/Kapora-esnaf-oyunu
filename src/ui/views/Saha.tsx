@@ -90,6 +90,27 @@ function PriceControl() {
         </div>
         <Btn onClick={() => set(p + 100)} disabled={p >= pitch.PRICE_MAX}>+100</Btn>
       </div>
+      <h4 className="mini-h">Telefonla gelen rezervasyonlar</h4>
+      <div className="seg">
+        {(
+          [
+            ['yaz', 'Hepsini yaz'],
+            ['kapora', 'Kapora iste'],
+            ['sor', 'Bana sor'],
+          ] as const
+        ).map(([k, l]) => (
+          <button key={k} className={(s.pitch.bookingPolicy ?? 'yaz') === k ? 'on' : ''} onClick={() => dispatch({ type: 'SET_BOOKING_POLICY', policy: k })}>
+            {l}
+          </button>
+        ))}
+      </div>
+      <p className="note">
+        {(s.pitch.bookingPolicy ?? 'yaz') === 'yaz'
+          ? 'Arayan herkes yazılır, oyun durmaz.'
+          : (s.pitch.bookingPolicy ?? 'yaz') === 'kapora'
+            ? 'Kapora isteyince bazıları vazgeçer ama gelenler kesin gelir.'
+            : 'Her arayanda kart açılır; akşam saatine zam isteyebilirsin.'}
+      </p>
     </Card>
   );
 }

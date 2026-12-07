@@ -31,6 +31,8 @@ export interface EventDef {
   title: (ctx: any, s: GameState) => string;
   text: (ctx: any, s: GameState) => string;
   choices: (ctx: any, s: GameState) => Choice[];
+  /** Karar gerektirmeyen haber: oyunu durdurmaz, akışa düşer */
+  news?: boolean;
 }
 
 export const DEFS: Record<string, EventDef> = Object.fromEntries(EVENT_DEFS.map((d) => [d.id, d]));
@@ -87,6 +89,11 @@ export function rollRandomEvents(s: GameState) {
   const ctx = def.random!.prepare ? def.random!.prepare(s) : {};
   if (ctx === null) return;
   s.cooldowns[def.id] = s.day + def.random!.cooldown;
+  if (def.news) {
+    log(s, `${def.icon} ${def.text(ctx, s)}`, 'info');
+    def.choices(ctx, s)[0]?.apply(s);
+    return;
+  }
   s.eventQueue.push({ uid: `ev${++s.uidCounter}`, defId: def.id, ctx });
 }
 

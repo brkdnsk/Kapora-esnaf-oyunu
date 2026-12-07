@@ -42,6 +42,8 @@ export interface Pitch {
   slots: PitchSlot[];
   teams: Team[];
   kantinBoostDays: number;
+  /** Telefonla gelen rezervasyon: sor = kart aç, yaz = direkt yaz, kapora = kapora iste */
+  bookingPolicy?: 'sor' | 'yaz' | 'kapora';
   curfewTonight: boolean;
   rainTonight: boolean;
 }

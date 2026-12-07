@@ -354,3 +354,24 @@ h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; color: v
 .diff small { color: #c5cfdd; font-size: 13px; line-height: 1.4; }
 .diff span { color: var(--muted); font-size: 12px; }
 .tb-day span { white-space: nowrap; }
+.mini-h { margin: 14px 0 0; font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+
+/* ---- üst çubuk: gün iki satır ---- */
+.tb-day { display: flex; flex-direction: column; line-height: 1.15; }
+.tb-day b small { color: var(--muted); font-weight: 600; font-size: 12px; }
+.tb-day span { margin-left: 0; font-size: 11px; }
+
+/* ---- kasa değişimi ---- */
+.stat { position: relative; }
+.cash-delta { position: absolute; right: 6px; top: -4px; font-size: 11px; font-weight: 800; pointer-events: none; animation: floatUp 1.6s ease-out forwards; }
+.cash-delta.good { color: var(--good); }
+.cash-delta.bad { color: var(--bad); }
+@keyframes floatUp { 0% { opacity: 0; transform: translateY(6px); } 15% { opacity: 1; transform: translateY(0); } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
+
+/* ---- toast ---- */
+.toasts { position: absolute; left: 12px; right: 12px; top: 118px; z-index: 40; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+.toast { background: #182233f2; border: 1px solid var(--line); border-left: 4px solid var(--info); border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.35; box-shadow: 0 8px 24px #0008; animation: toastIn 0.25s ease-out; }
+.toast.good { border-left-color: var(--good); }
+.toast.bad { border-left-color: var(--bad); }
+.toast.warn { border-left-color: var(--warn); }
+@keyframes toastIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
