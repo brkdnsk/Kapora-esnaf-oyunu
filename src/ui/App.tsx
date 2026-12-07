@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { clock, DAY_END, DIFFICULTY, finance, MAX_DAY, money, moneyShort, SCENARIO_INTRO, WEEKDAYS, weekday, type Difficulty } from '../engine';
+import { clock, DAY_END, DIFFICULTY, finance, money, moneyShort, SCENARIO_INTRO, WEEKDAYS, weekday, type Difficulty } from '../engine';
 import { useGame, useS, type Tab } from './store';
 import { isMuted, setMuted } from './sfx';
 import { SahaView } from './views/Saha';
 import { GaleriView } from './views/Galeri';
 import { KasaView } from './views/Kasa';
-import { YatirimView } from './views/Yatirim';
+import { IslerView } from './views/Isler';
 import { EkipView } from './views/Ekip';
 import { DayReportSheet, EndScreen, EventSheet } from './Sheets';
 import { NegotiationSheet } from './Negotiation';
@@ -99,8 +99,8 @@ function TopBar() {
     <header className="topbar">
       <div className="tb-row">
         <button className="tb-day" onClick={() => confirm('Ana menüye dön? (Oyun kayıtlı)') && quit()}>
-          <b>Gün {s.day}<small>/{MAX_DAY}</small></b>
-          <span>{WEEKDAYS[weekday(s.day)]} · {DIFFICULTY[s.difficulty ?? 'normal'].label}</span>
+          <b>Gün {s.day}<small>/{finance.seasonEnd(s)}</small></b>
+          <span>{WEEKDAYS[weekday(s.day)]} · {finance.season(s) > 1 ? `S${finance.season(s)} · ` : ''}{DIFFICULTY[s.difficulty ?? 'normal'].label}</span>
         </button>
         <div className="tb-clock">{clock(s.minute)}</div>
         <MuteBtn />
@@ -198,7 +198,7 @@ const TABS: { id: Tab; icon: string; label: string }[] = [
   { id: 'saha', icon: '⚽', label: 'Saha' },
   { id: 'galeri', icon: '🚗', label: 'Galeri' },
   { id: 'kasa', icon: '🧾', label: 'Kasa' },
-  { id: 'yatirim', icon: '📈', label: 'Yatırım' },
+  { id: 'yatirim', icon: '🏪', label: 'İşler' },
   { id: 'ekip', icon: '👷', label: 'Ekip' },
 ];
 
@@ -233,7 +233,7 @@ function Game() {
         {tab === 'saha' && <SahaView />}
         {tab === 'galeri' && <GaleriView />}
         {tab === 'kasa' && <KasaView />}
-        {tab === 'yatirim' && <YatirimView />}
+        {tab === 'yatirim' && <IslerView />}
         {tab === 'ekip' && <EkipView />}
       </main>
       <BottomNav />

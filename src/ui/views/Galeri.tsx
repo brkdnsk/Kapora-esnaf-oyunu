@@ -30,7 +30,7 @@ function DefectList({ v, repair }: { v: Vehicle; repair?: boolean }) {
                 </Btn>
               )}
               <Btn kind="sm" onClick={() => dispatch({ type: 'CAR_REPAIR', id: v.id, defectId: d.id })} disabled={gallery.canRepair(s, v, d.id)}>
-                Sanayi {money(d.repairCost)}
+                Sanayi {money(gallery.repairPrice(s, d))}
               </Btn>
             </div>
           )}
@@ -88,7 +88,7 @@ function StockCar({ v }: { v: Vehicle }) {
                 <Btn kind="sm grow" onClick={() => dispatch({ type: 'CAR_PEEK', id: v.id })} disabled={staff.canPeek(s, v)}>🔧 Usta baksın (1 sa)</Btn>
               )}
               <Btn kind="sm grow" onClick={() => dispatch({ type: 'CAR_EXPERTISE', id: v.id })} disabled={gallery.canExpertise(s, v)}>
-                🔍 Ekspertiz {money(BAL.expertiseCost)} · 2 sa
+                🔍 Ekspertiz {money(gallery.expertisePrice(s))} · 2 sa
               </Btn>
             </div>
           )}
@@ -173,7 +173,7 @@ function OfferCard({ o }: { o: CarOffer }) {
         )}
         {!v.expertiseDone && (
           <Btn kind="sm" onClick={() => dispatch({ type: 'OFFER_EXPERTISE', id: o.id })} disabled={gallery.canOfferExpertise(s, o)}>
-            🔍 Ekspertiz {money(BAL.expertiseCost)}
+            🔍 Ekspertiz {money(gallery.expertisePrice(s))}
           </Btn>
         )}
         <Btn kind="sm primary grow" onClick={() => dispatch({ type: 'NEG_START_BUY', id: o.id })} disabled={negotiation.canStartBuy(s, o.id)}>

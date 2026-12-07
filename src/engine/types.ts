@@ -5,7 +5,18 @@ export type SlotStatus = 'bos' | 'rezerve' | 'oynaniyor' | 'oynandi' | 'iptal' |
 export type TxCategory =
   | 'saha' | 'kantin' | 'arac' | 'tamir' | 'bakim' | 'yatirim_tesis'
   | 'maas' | 'kira' | 'fatura' | 'senet' | 'alacak' | 'borc_alim'
-  | 'borsa' | 'altin' | 'yan_gelir' | 'ceza' | 'diger';
+  | 'borsa' | 'altin' | 'yan_gelir' | 'ceza' | 'diger' | 'isletme';
+
+export type BizId = 'kahvehane' | 'yikama' | 'lastikci';
+export interface BizState {
+  level: number;
+  condition: number; // 0..100
+  openedDay: number;
+  todayCustomers: number;
+  todayIncome: Money;
+  lastDayIncome: Money; // dünkü net
+  boostDays: number;
+}
 
 export interface Facility { level: number; condition: number }
 
@@ -224,4 +235,10 @@ export interface GameState {
   report: DayReport | null;
   outcome: Outcome | null;
   uidCounter: number;
+  /** Açılmış yeni işletmeler (eski kayıtlarda yok) */
+  biz?: Partial<Record<BizId, BizState>>;
+  /** Sezon: 1. sezon 30 gün; kazanınca devam edilebilir */
+  season?: number;
+  seasonEnd?: number;
+  seasonTarget?: number;
 }

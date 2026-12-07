@@ -4,6 +4,7 @@ import { carVisibleValue } from '../systems/gallery';
 import { openNotes, netWorth } from '../systems/finance';
 import { MAINTENANCE } from '../constants';
 import type { Difficulty } from '../difficulty';
+import { BIZ, BIZ_IDS, lockedReason } from '../systems/business';
 
 /**
  * pasif: olaylarda ilk seçeneği seçer, başka hiçbir şey yapmaz (alt sınır).
@@ -20,6 +21,7 @@ export interface GameStats {
   firstSaleDay: number | null;
   flips: number;
   flipProfit: number;
+  biz: number;
   minCash: number;
   crisisNights: number;
   over: boolean;
@@ -78,6 +80,16 @@ function plan(s: GameState): Action[] {
     const lim = k === 'kantin' ? 40 : 50;
     if (s.pitch.facilities[k].condition < lim && free > MAINTENANCE[k].cost + 5000) out.push({ type: 'MAINTAIN', key: k });
   }
+  // işletmeler: bakım ve (borçlar karşılanıyorsa) yeni dükkân
+  for (const id of BIZ_IDS) {
+    const b = s.biz?.[id];
+    if (b && b.condition < 50 && free > BIZ[id].maintCost + 8000) out.push({ type: 'BIZ_MAINTAIN', id });
+  }
+  if (s.minute < 12 * 60) {
+    const spare = s.cash - debtWithin(s, 7) - 30000;
+    const id = BIZ_IDS.find((x) => !lockedReason(s, x));
+    if (!process.env.NOBIZ && id && spare > BIZ[id].cost) out.push({ type: 'BIZ_OPEN', id, senet: false });
+  }
   // stok: ekspertiz, tamir, ilan
   for (const v of s.gallery.vehicles) {
     if (v.status !== 'stokta') continue;
@@ -112,10 +124,15 @@ function plan(s: GameState): Action[] {
 export interface Tracker { minCash: number; crisisNights: number; firstSaleDay: number | null; seen: Set<string>; cats: Record<string, number> }
 export const newTracker = (): Tracker => ({ minCash: Infinity, crisisNights: 0, firstSaleDay: null, seen: new Set(), cats: {} });
 
-export function playGame(seed: number, policy: Policy = 'usta', difficulty: Difficulty = 'normal', track: Tracker = newTracker(), maxSteps = 30000): GameState {
+export function playGame(seed: number, policy: Policy = 'usta', difficulty: Difficulty = 'normal', track: Tracker = newTracker(), maxSteps = 30000, seasons = 1): GameState {
   let s = newGame(seed, difficulty);
+  maxSteps *= seasons;
   const done = new Set<string>();
-  for (let i = 0; i < maxSteps && s.phase !== 'over'; i++) {
+  for (let i = 0; i < maxSteps; i++) {
+    if (s.phase === 'over') {
+      if (s.outcome?.won && (s.season ?? 1) < seasons) { s = step(s, { type: 'CONTINUE_SEASON' }); continue; }
+      break;
+    }
     track.minCash = Math.min(track.minCash, s.cash);
     if (track.firstSaleDay === null && s.gallery.vehicles[0].status === 'satildi') track.firstSaleDay = s.day;
     if (s.activeEvent?.defId === 'senet_odenemedi' && !track.seen.has(s.activeEvent.ctx.noteId + s.day)) {
@@ -169,6 +186,7 @@ export function statsOf(s: GameState, track: Tracker): GameStats {
     firstSaleDay: track.firstSaleDay,
     flips: bought.length,
     flipProfit: bought.reduce((a, v) => a + (v.soldFor ?? 0) - v.boughtFor, 0),
+    biz: Object.keys(s.biz ?? {}).length,
     minCash: track.minCash,
     crisisNights: track.crisisNights,
     over: s.phase === 'over',
@@ -196,11 +214,12 @@ export function simulate(policy: Policy, difficulty: Difficulty, n: number, seed
     saleDay: avg((g) => g.firstSaleDay ?? 31),
     flips: avg((g) => g.flips),
     flipProfit: avg((g) => g.flipProfit),
+    biz: avg((g) => g.biz),
     stuck: pct((g) => !g.over),
   };
 }
 
 export function fmtReport(r: ReturnType<typeof simulate>) {
   const k = (x: number) => `${Math.round(x / 1000)}B`;
-  return `[${r.difficulty}/${r.policy}] kazanma %${r.winPct} · icra %${r.icraPct} · tefeci %${r.tefeciPct} · kriz gecesi ${r.crisisAvg.toFixed(1)} · net medyan ${k(r.medianNet)} (p10 ${k(r.p10Net)}, p90 ${k(r.p90Net)}) · sedan satış günü ${r.saleDay.toFixed(1)} · al-sat ${r.flips.toFixed(1)} adet / ${k(r.flipProfit)} · takılan %${r.stuck}`;
+  return `[${r.difficulty}/${r.policy}] kazanma %${r.winPct} · icra %${r.icraPct} · tefeci %${r.tefeciPct} · kriz gecesi ${r.crisisAvg.toFixed(1)} · net medyan ${k(r.medianNet)} (p10 ${k(r.p10Net)}, p90 ${k(r.p90Net)}) · sedan satış günü ${r.saleDay.toFixed(1)} · al-sat ${r.flips.toFixed(1)} adet / ${k(r.flipProfit)} · dükkân ${r.biz.toFixed(1)} · takılan %${r.stuck}`;
 }

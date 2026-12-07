@@ -6,7 +6,7 @@ import { FirstHint } from './Tutorial';
 const CAT: Record<TxCategory, string> = {
   saha: 'Saha kirası', kantin: 'Kantin', arac: 'Galeri', tamir: 'Tamir', bakim: 'Bakım', yatirim_tesis: 'Tesis yatırımı',
   maas: 'Maaş', kira: 'Kira', fatura: 'Fatura / elektrik', senet: 'Senet ödemesi', alacak: 'Tahsilat', borc_alim: 'Borç alındı',
-  borsa: 'Borsa', altin: 'Altın', yan_gelir: 'Yan gelir', ceza: 'Ceza', diger: 'Diğer',
+  borsa: 'Borsa', altin: 'Altın', yan_gelir: 'Yan gelir', ceza: 'Ceza', diger: 'Diğer', isletme: 'İşletmeler',
 };
 const TAG: Record<string, string> = { saha: 'Halı saha', galeri: 'Galeri', kasa: 'Kasa', yan: 'Yan iş', ekip: 'Ekip', genel: 'Genel' };
 
@@ -91,8 +91,9 @@ export function DayReportSheet() {
 
 export function EndScreen() {
   const s = useS();
-  const { newGame, quit } = useGame();
+  const { newGame, quit, dispatch } = useGame();
   const o = s.outcome!;
+  const nextSn = finance.season(s) + 1;
   return (
     <div className="overlay">
       <div className={`sheet end ${o.won ? 'won' : 'lost'}`}>
@@ -106,7 +107,13 @@ export function EndScreen() {
           <div><small>Protesto</small><b>{s.protests}</b></div>
           <div><small>Zorluk</small><b>{DIFFICULTY[s.difficulty ?? 'normal'].label}</b></div>
         </div>
-        <Btn kind="primary big" onClick={() => newGame()}>Yeniden başla</Btn>
+        {o.won && (
+          <>
+            <Btn kind="primary big" onClick={() => dispatch({ type: 'CONTINUE_SEASON' })}>{nextSn}. sezona devam →</Btn>
+            <p className="note center">Dükkânların ve paran seninle. Yeni senetler gelir, kira zamlanır; hedef 30 günde net {money(finance.seasonTarget(nextSn))}.</p>
+          </>
+        )}
+        <Btn kind={o.won ? 'ghost' : 'primary big'} onClick={() => newGame()}>Yeniden başla</Btn>
         <Btn kind="ghost" onClick={() => quit()}>Ana menü</Btn>
       </div>
     </div>

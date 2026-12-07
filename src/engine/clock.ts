@@ -8,6 +8,7 @@ import { marketDailyClose, morningNews } from './systems/market';
 import { generateSlots, pitchDailyClose, pitchHalfHourly, pitchHourly } from './systems/pitch';
 import { money } from './format';
 import { staffDailyClose, staffMorning } from './systems/staff';
+import { bizDailyClose, bizHourly } from './systems/business';
 
 function onBoundary(s: GameState) {
   const m = s.minute;
@@ -15,6 +16,7 @@ function onBoundary(s: GameState) {
     const H = m / 60;
     pitchHourly(s, H);
     galleryHourly(s, H);
+    bizHourly(s, H);
   }
   if (m < DAY_END) {
     pitchHalfHourly(s);
@@ -48,6 +50,7 @@ export function maybeFinalize(s: GameState) {
   galleryDailyClose(s);
   pitchDailyClose(s);
   marketDailyClose(s);
+  bizDailyClose(s);
   finishReport(s, hl);
   if (!checkEnd(s)) s.phase = 'dayEnd';
 }

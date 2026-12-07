@@ -1,0 +1,193 @@
+import { WEEKDAY_DEMAND } from '../constants';
+import { money, round } from '../format';
+import { addCash, adjTrust, clamp, log, weekday } from '../helpers';
+import { chance, randRange } from '../rng';
+import type { BizId, BizState, GameState } from '../types';
+import { addNote } from './finance';
+
+/**
+ * Açılabilen yeni işletmeler. Her biri gün içinde saat saat müşteri alır,
+ * yıpranır, bakım ister, büyütülebilir ve galeri/sahaya bir katkı verir.
+ */
+export interface BizDef {
+  id: BizId;
+  icon: string;
+  name: string;
+  pitch: string; // kısa tanıtım
+  synergy: string; // diğer işlere katkısı
+  cost: number; // kuruluş
+  upgradeCost: number; // seviye 2 ve 3 için
+  unlock: { day: number; trust: number };
+  hours: [number, number]; // açık saatler [başlangıç, bitiş)
+  /** saat başına ortalama müşteri (seviye 1, normal gün, tam bakım) */
+  rate: (H: number) => number;
+  ticket: number; // müşteri başına ortalama ciro
+  dailyCost: number; // malzeme + çırak yevmiyesi
+  wearPerCustomer: number;
+  maintCost: number;
+}
+
+export const BIZ: Record<BizId, BizDef> = {
+  kahvehane: {
+    id: 'kahvehane', icon: '🫖', name: 'Kahvehane',
+    pitch: 'Sahanın yanında çay, okey, maç yayını. Az kazandırır ama hep açık.',
+    synergy: 'Kantin cirosu %20 artar, esnaf güveni her gün biraz yükselir.',
+    cost: 55000, upgradeCost: 40000, unlock: { day: 5, trust: 0 },
+    hours: [9, 24], rate: (H) => (H >= 19 ? 4.2 : H >= 12 ? 2.6 : 1.6), ticket: 75, dailyCost: 1300, wearPerCustomer: 0.12, maintCost: 3500,
+  },
+  yikama: {
+    id: 'yikama', icon: '🧽', name: 'Oto yıkama',
+    pitch: 'Galerinin arkasına köpüklü yıkama. Hafta sonu kuyruk olur.',
+    synergy: 'Galeriye gelen alıcı %20 artar (araçlar pırıl pırıl).',
+    cost: 100000, upgradeCost: 70000, unlock: { day: 10, trust: 40 },
+    hours: [9, 20], rate: (H) => (H >= 11 && H < 17 ? 2.8 : 1.6), ticket: 230, dailyCost: 2200, wearPerCustomer: 0.35, maintCost: 6000,
+  },
+  lastikci: {
+    id: 'lastikci', icon: '🛞', name: 'Lastikçi & servis',
+    pitch: 'Lastik, balans, yağ değişimi. Usta müşterisi düzenli, cirosu yüksek.',
+    synergy: 'Sanayi tamirleri %25 ucuzlar, ekspertiz yarı fiyat.',
+    cost: 160000, upgradeCost: 110000, unlock: { day: 14, trust: 45 },
+    hours: [9, 19], rate: (H) => (H < 12 ? 1.4 : 1.0), ticket: 700, dailyCost: 3500, wearPerCustomer: 0.6, maintCost: 9000,
+  },
+};
+export const BIZ_IDS = Object.keys(BIZ) as BizId[];
+export const MAX_BIZ_LEVEL = 3;
+/** Senetle kurulumda peşinat oranı ve vade */
+export const BIZ_SENET_DOWN = 0.4;
+export const BIZ_SENET_DAYS = 10;
+export const BIZ_SENET_MARKUP = 1.1;
+
+export const bizOf = (s: GameState, id: BizId): BizState | undefined => s.biz?.[id];
+export const owns = (s: GameState, id: BizId) => !!bizOf(s, id);
+
+export function lockedReason(s: GameState, id: BizId): string | null {
+  const d = BIZ[id];
+  if (owns(s, id)) return 'Zaten senin';
+  if (s.day < d.unlock.day) return `${d.unlock.day}. günde açılır`;
+  if (s.trust < d.unlock.trust) return `Esnaf güveni ${d.unlock.trust} olmalı`;
+  return null;
+}
+
+export function canOpen(s: GameState, id: BizId, senet: boolean): string | null {
+  const l = lockedReason(s, id);
+  if (l) return l;
+  const need = senet ? BIZ[id].cost * BIZ_SENET_DOWN : BIZ[id].cost;
+  if (s.cash < need) return senet ? 'Peşinata kasa yetmiyor' : 'Kasada yeterli para yok';
+  if (senet && s.trust < 30) return 'Güven düşük, senet almazlar';
+  return null;
+}
+
+export function openBiz(s: GameState, id: BizId, senet: boolean) {
+  const d = BIZ[id];
+  s.biz ??= {};
+  if (senet) {
+    const down = round(d.cost * BIZ_SENET_DOWN, 1000);
+    addCash(s, -down, 'isletme', `${d.name} kuruluş peşinatı`);
+    addNote(s, { direction: 'borc', amount: (d.cost - down) * BIZ_SENET_MARKUP, dueDay: s.day + BIZ_SENET_DAYS, counterparty: `${d.name} müteahhidi`, reason: 'Kuruluş senedi' });
+  } else addCash(s, -d.cost, 'isletme', `${d.name} kuruluşu`);
+  s.biz[id] = { level: 1, condition: 100, openedDay: s.day, todayCustomers: 0, todayIncome: 0, lastDayIncome: 0, boostDays: 0 };
+  adjTrust(s, 2);
+  log(s, `${d.icon} ${d.name} açıldı! Hayırlı olsun.`, 'good');
+}
+
+export function canUpgradeBiz(s: GameState, id: BizId): string | null {
+  const b = bizOf(s, id);
+  if (!b) return 'Önce aç';
+  if (b.level >= MAX_BIZ_LEVEL) return 'En üst seviye';
+  if (s.cash < BIZ[id].upgradeCost * b.level) return 'Kasada yeterli para yok';
+  return null;
+}
+export function upgradeBiz(s: GameState, id: BizId) {
+  const b = bizOf(s, id)!;
+  const c = BIZ[id].upgradeCost * b.level;
+  addCash(s, -c, 'isletme', `${BIZ[id].name} büyütme`);
+  b.level++;
+  b.condition = 100;
+  log(s, `${BIZ[id].icon} ${BIZ[id].name} ${b.level}. seviyeye büyüdü.`, 'good');
+}
+
+export function canMaintainBiz(s: GameState, id: BizId): string | null {
+  const b = bizOf(s, id);
+  if (!b) return 'Önce aç';
+  if (b.condition >= 95) return 'Zaten iyi durumda';
+  if (s.cash < BIZ[id].maintCost) return 'Kasada yeterli para yok';
+  return null;
+}
+export function maintainBiz(s: GameState, id: BizId) {
+  const b = bizOf(s, id)!;
+  addCash(s, -BIZ[id].maintCost, 'bakim', `${BIZ[id].name} bakımı`);
+  b.condition = clamp(b.condition + 45, 0, 100);
+  log(s, `${BIZ[id].name} bakımı yapıldı.`, 'info');
+  return 45;
+}
+
+const levelMul = (lv: number) => [0, 1, 1.6, 2.1][lv] ?? 1;
+const condMul = (c: number) => 0.45 + 0.55 * (c / 100);
+
+/** Bir saatte beklenen müşteri (UI'da da gösterilir) */
+export function expectedPerHour(s: GameState, id: BizId, H: number) {
+  const b = bizOf(s, id);
+  const d = BIZ[id];
+  if (!b || H < d.hours[0] || H >= d.hours[1]) return 0;
+  const sat = id === 'kahvehane' ? 0.7 + s.satisfaction / 170 : 1;
+  return d.rate(H) * WEEKDAY_DEMAND[weekday(s.day)] * levelMul(b.level) * condMul(b.condition) * sat * (b.boostDays > 0 ? 1.4 : 1);
+}
+
+/** Her tam saatte: bir önceki saatin müşterileri */
+export function bizHourly(s: GameState, H: number) {
+  if (!s.biz) return;
+  for (const id of BIZ_IDS) {
+    const b = s.biz[id];
+    if (!b) continue;
+    const lam = expectedPerHour(s, id, H - 1);
+    if (lam <= 0) continue;
+    const n = Math.ceil(lam * 2) + 1;
+    let k = 0;
+    for (let i = 0; i < n; i++) if (chance(s, lam / n)) k++;
+    if (!k) continue;
+    const gross = Math.round(k * BIZ[id].ticket * randRange(s, 0.85, 1.15));
+    addCash(s, gross, 'isletme', `${BIZ[id].name} · ${k} müşteri`);
+    b.todayCustomers += k;
+    b.todayIncome += gross;
+    b.condition = clamp(b.condition - BIZ[id].wearPerCustomer * k, 0, 100);
+  }
+}
+
+export function bizDailyClose(s: GameState) {
+  if (!s.biz) return;
+  for (const id of BIZ_IDS) {
+    const b = s.biz[id];
+    if (!b) continue;
+    const cost = BIZ[id].dailyCost * (1 + 0.35 * (b.level - 1));
+    addCash(s, -cost, 'isletme', `${BIZ[id].name} malzeme + çırak`);
+    b.lastDayIncome = b.todayIncome - cost;
+    b.todayIncome = 0;
+    b.todayCustomers = 0;
+    if (b.boostDays > 0) b.boostDays--;
+    if (b.condition < 30) log(s, `${BIZ[id].icon} ${BIZ[id].name} bakımsız, müşteri kaçıyor (%${Math.round(b.condition)}).`, 'warn');
+  }
+  if (owns(s, 'kahvehane')) adjTrust(s, 0.3);
+}
+
+/** İşletme değeri (net durum için): kuruluş + büyütmelerin %50'si, bakıma göre */
+export function bizValue(s: GameState) {
+  if (!s.biz) return 0;
+  let v = 0;
+  for (const id of BIZ_IDS) {
+    const b = s.biz[id];
+    if (!b) continue;
+    let spent = BIZ[id].cost;
+    for (let l = 1; l < b.level; l++) spent += BIZ[id].upgradeCost * l;
+    v += spent * 0.5 * (0.7 + 0.3 * (b.condition / 100));
+  }
+  return v;
+}
+
+// ── katkılar (diğer sistemler okur) ──
+export const buyerBoost = (s: GameState) => (owns(s, 'yikama') ? 1.2 : 1);
+export const kantinBoost = (s: GameState) => (owns(s, 'kahvehane') ? 1.2 : 1);
+export const repairDiscount = (s: GameState) => (owns(s, 'lastikci') ? 0.75 : 1);
+export const expertiseDiscount = (s: GameState) => (owns(s, 'lastikci') ? 0.5 : 1);
+
+export const bizSummary = (s: GameState) =>
+  BIZ_IDS.filter((id) => owns(s, id)).map((id) => `${BIZ[id].name} ${money(s.biz![id]!.lastDayIncome)}`).join(', ');

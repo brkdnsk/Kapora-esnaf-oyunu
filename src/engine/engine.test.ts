@@ -78,3 +78,50 @@ describe('emanet araç', () => {
     expect(s.gallery.vehicles.find((x) => x.id === 'emanet2')).toBeUndefined();
   });
 });
+
+describe('işletmeler ve sezon', () => {
+  it('kahvehane açılır, saat saat müşteri alır, gün sonunda gider düşer', async () => {
+    const { newGame: ng, step: st, biz: B } = await import('./index');
+    let s = ng(7);
+    s.day = 5;
+    s.cash = 200000;
+    s = st(s, { type: 'BIZ_OPEN', id: 'kahvehane', senet: false });
+    expect(s.biz?.kahvehane?.level).toBe(1);
+    expect(s.cash).toBe(200000 - B.BIZ.kahvehane.cost);
+    for (let H = 10; H <= 18; H++) B.bizHourly(s, H);
+    expect(s.biz!.kahvehane!.todayCustomers).toBeGreaterThan(0);
+    const before = s.cash;
+    B.bizDailyClose(s);
+    expect(s.cash).toBe(before - B.BIZ.kahvehane.dailyCost);
+    expect(B.canOpen(s, 'lastikci', false)).toBeTruthy(); // 14. günden önce kilitli
+  });
+
+  it('senetle kurulum peşinat alır ve borç senedi yazar', async () => {
+    const { newGame: ng, step: st, biz: B, finance: F } = await import('./index');
+    let s = ng(8);
+    s.day = 10;
+    s.trust = 50;
+    s.cash = 60000;
+    const debt0 = F.totalDebt(s);
+    s = st(s, { type: 'BIZ_OPEN', id: 'yikama', senet: true });
+    expect(s.cash).toBe(60000 - B.BIZ.yikama.cost * B.BIZ_SENET_DOWN);
+    expect(F.totalDebt(s)).toBeGreaterThan(debt0);
+  });
+
+  it('kazanılan sezondan sonra 2. sezon başlar', async () => {
+    const { newGame: ng, step: st, finance: F } = await import('./index');
+    const s = ng(9);
+    s.phase = 'over';
+    s.outcome = { won: true, title: '', text: '', netWorth: 1 };
+    const t = st(s, { type: 'CONTINUE_SEASON' });
+    expect(t.phase).toBe('playing');
+    expect(F.season(t)).toBe(2);
+    expect(F.seasonEnd(t)).toBe(s.day + 30);
+    expect(t.seasonTarget).toBe(120000);
+    // kaybedilen oyunda devam yok
+    const l = ng(9);
+    l.phase = 'over';
+    l.outcome = { won: false, title: '', text: '', netWorth: -1 };
+    expect(st(l, { type: 'CONTINUE_SEASON' })).toBe(l);
+  });
+});

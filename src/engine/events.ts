@@ -4,8 +4,9 @@ import { chance, weightedPick } from './rng';
 import type { GameState } from './types';
 import { EVENT_DEFS as BASE_DEFS } from './content/events';
 import { MORE_EVENTS } from './content/events2';
+import { BIZ_EVENTS } from './content/events3';
 
-const EVENT_DEFS = [...BASE_DEFS, ...MORE_EVENTS];
+const EVENT_DEFS = [...BASE_DEFS, ...MORE_EVENTS, ...BIZ_EVENTS];
 
 export type EventTag = 'saha' | 'galeri' | 'kasa' | 'yan' | 'ekip' | 'genel';
 

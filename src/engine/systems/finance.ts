@@ -5,6 +5,7 @@ import { chance } from '../rng';
 import type { DayReport, GameState, Note, TxCategory } from '../types';
 import { carVisibleValue } from './gallery';
 import { portfolioValue } from './market';
+import { bizValue } from './business';
 
 export function addNote(
   s: GameState,
@@ -37,7 +38,7 @@ export function netWorth(s: GameState) {
     .filter((v) => v.status !== 'satildi')
     .reduce((a, v) => a + (v.consign ? Math.max(0, carVisibleValue(v) * 0.9 - v.consign.payout) : carVisibleValue(v) * 0.9), 0);
   const pending = s.market.pending.reduce((a, p) => a + p.amount, 0);
-  return s.cash + cars + portfolioValue(s) + pending + totalReceivable(s) * 0.7 - totalDebt(s);
+  return s.cash + cars + portfolioValue(s) + pending + totalReceivable(s) * 0.7 + bizValue(s) - totalDebt(s);
 }
 
 export function payNote(s: GameState, note: Note) {
@@ -107,7 +108,7 @@ function buildReport(s: GameState, highlights: string[]): DayReport {
 
 export function financeDailyClose(s: GameState): string[] {
   const hl: string[] = [];
-  addCash(s, -BAL.rent, 'kira', 'Günlük kira payı');
+  addCash(s, -BAL.rent * (1 + 0.25 * (season(s) - 1)), 'kira', 'Günlük kira payı');
   resolveReceivables(s);
   return hl;
 }
@@ -134,21 +135,48 @@ export function checkEnd(s: GameState) {
     s.outcome = { won: false, title: 'Kimse yüzüne bakmıyor', text: 'Esnaf güvenin sıfırlandı. Ne veresiye ne senet; kepenk indi.', netWorth: netWorth(s) };
     return true;
   }
-  if (s.day >= MAX_DAY) {
+  if (s.day >= seasonEnd(s)) {
     const nw = netWorth(s);
-    const won = nw >= 0;
+    const target = s.seasonTarget ?? 0;
+    const won = nw >= target;
+    const sn = season(s);
     s.phase = 'over';
     s.outcome = {
       won,
-      title: won ? (nw > 150000 ? 'Çarşının yeni abisi' : 'Günü kurtardın') : 'Ayaktasın ama batıksın',
+      title: won ? (sn > 1 ? `${sn}. sezon tamam!` : nw > 150000 ? 'Çarşının yeni abisi' : 'Günü kurtardın') : sn > 1 ? 'Hedef tutmadı' : 'Ayaktasın ama batıksın',
       text: won
-        ? `30 günü protestosuz kapattın. Net durumun ${money(nw)}. Artık büyüme zamanı.`
-        : `30 gün bitti, kepenk açık ama net durumun ${money(nw)}. Borç hâlâ boğazında.`,
+        ? `${sn}. sezonu kapattın. Net durumun ${money(nw)}. ${sn === 1 ? 'Artık büyüme zamanı: yeni işler açılır, hedefler büyür.' : 'Çarşıda adın ağır abiler arasında.'}`
+        : target > 0
+          ? `Sezon bitti; hedef ${money(target)} net değerdi, sende ${money(nw)} var.`
+          : `30 gün bitti, kepenk açık ama net durumun ${money(nw)}. Borç hâlâ boğazında.`,
       netWorth: nw,
     };
     return true;
   }
   return false;
+}
+
+export const season = (s: GameState) => s.season ?? 1;
+export const seasonEnd = (s: GameState) => s.seasonEnd ?? MAX_DAY;
+export const seasonTarget = (sn: number) => 120000 * (sn - 1);
+
+/** Kazanılan sezonun ardından yeni sezon: daha büyük senetler, daha yüksek hedef */
+export function canContinueSeason(s: GameState) {
+  return s.phase === 'over' && !!s.outcome?.won;
+}
+export function continueSeason(s: GameState, debtMul: number) {
+  const sn = season(s) + 1;
+  s.season = sn;
+  s.seasonEnd = s.day + 30;
+  s.seasonTarget = seasonTarget(sn);
+  s.outcome = null;
+  const m = debtMul * (1 + 0.3 * (sn - 2));
+  const d0 = s.day;
+  addNote(s, { direction: 'borc', amount: 50000 * m, dueDay: d0 + 6, counterparty: 'Galeri sahibi', reason: 'Dükkân kirası (yıllık zam farkı)' });
+  addNote(s, { direction: 'borc', amount: 80000 * m, dueDay: d0 + 13, counterparty: 'Esnaf Kooperatifi', reason: 'Yeni dönem kredi taksiti' });
+  addNote(s, { direction: 'borc', amount: 80000 * m, dueDay: d0 + 20, counterparty: 'Oto pazarı Cevdet', reason: 'Toplu araç senedi' });
+  addNote(s, { direction: 'borc', amount: 50000 * m, dueDay: d0 + 27, counterparty: 'Vergi dairesi', reason: 'Vergi ve SGK yapılandırması' });
+  log(s, `🎉 ${sn}. sezon başladı! Hedef: ${s.seasonEnd}. günde net ${money(s.seasonTarget)}. Kira %${25 * (sn - 1)} zamlandı.`, 'good');
 }
 
 /** Kasa eksiye düştüyse sabah kredi kartına yazılır */

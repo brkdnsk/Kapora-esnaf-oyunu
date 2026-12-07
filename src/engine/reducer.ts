@@ -2,10 +2,12 @@ import { advance, maybeFinalize, startNextDay } from './clock';
 import { DAY_END } from './constants';
 import { ensureDefsLoaded, resolveEvent } from './events';
 import { pullQueue } from './helpers';
-import type { FacilityKey, GameState, PayMode } from './types';
+import type { BizId, FacilityKey, GameState, PayMode } from './types';
+import * as biz from './systems/business';
 import * as neg from './systems/negotiation';
 import * as staff from './systems/staff';
-import { canPayNote, payNote } from './systems/finance';
+import { canContinueSeason, canPayNote, continueSeason, payNote } from './systems/finance';
+import { diff } from './difficulty';
 import { canExpertise, canList, canOfferExpertise, canQuickSell, canRepair, carById, doExpertise, doList, doOfferExpertise, doQuickSell, doRepair, offerById } from './systems/gallery';
 import { buyGold, buyStock, canBuyGold, canBuyStock, canSellGold, canSellStock, sellGold, sellStock } from './systems/market';
 import { canMaintain, canUpgrade, doMaintain, doUpgrade, PRICE_MAX, PRICE_MIN } from './systems/pitch';
@@ -15,9 +17,13 @@ export type Action =
   | { type: 'END_DAY' }
   | { type: 'RESOLVE'; choice: number }
   | { type: 'START_NEXT_DAY' }
+  | { type: 'CONTINUE_SEASON' }
   | { type: 'SET_PRICE'; price: number }
   | { type: 'SET_BOOKING_POLICY'; policy: 'sor' | 'yaz' | 'kapora' }
   | { type: 'MAINTAIN'; key: FacilityKey }
+  | { type: 'BIZ_OPEN'; id: BizId; senet: boolean }
+  | { type: 'BIZ_UPGRADE'; id: BizId }
+  | { type: 'BIZ_MAINTAIN'; id: BizId }
   | { type: 'UPGRADE'; key: FacilityKey }
   | { type: 'CAR_EXPERTISE'; id: string }
   | { type: 'CAR_REPAIR'; id: string; defectId: string }
@@ -47,7 +53,13 @@ export type Action =
   | { type: 'OFFER_PEEK'; id: string };
 
 export function step(prev: GameState, action: Action): GameState {
-  if (prev.phase === 'over') return prev;
+  if (prev.phase === 'over') {
+    if (action.type !== 'CONTINUE_SEASON' || !canContinueSeason(prev)) return prev;
+    const s: GameState = structuredClone(prev);
+    continueSeason(s, diff(s).debtMul);
+    startNextDay(s);
+    return s;
+  }
   const s: GameState = structuredClone(prev);
   ensureDefsLoaded(s);
 
@@ -182,6 +194,20 @@ export function step(prev: GameState, action: Action): GameState {
       spend = doOfferExpertise(s, o);
       break;
     }
+    case 'BIZ_OPEN':
+      if (biz.canOpen(s, action.id, action.senet)) return prev;
+      biz.openBiz(s, action.id, action.senet);
+      spend = 30;
+      break;
+    case 'BIZ_UPGRADE':
+      if (biz.canUpgradeBiz(s, action.id)) return prev;
+      biz.upgradeBiz(s, action.id);
+      spend = 30;
+      break;
+    case 'BIZ_MAINTAIN':
+      if (biz.canMaintainBiz(s, action.id)) return prev;
+      spend = biz.maintainBiz(s, action.id);
+      break;
     case 'HIRE':
       if (staff.canHire(s, action.id)) return prev;
       staff.hire(s, action.id);

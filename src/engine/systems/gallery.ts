@@ -5,6 +5,12 @@ import { chance, gauss, pick, randRange } from '../rng';
 import type { CarOffer, GameState, Vehicle } from '../types';
 import { generateOffer, generateVehicle } from '../content/cars';
 import { diff } from '../difficulty';
+import { buyerBoost, expertiseDiscount, repairDiscount } from './business';
+import type { Defect } from '../types';
+
+/** Lastikçi varsa sanayi ve ekspertiz ucuzlar */
+export const expertisePrice = (s: GameState) => round(BAL.expertiseCost * expertiseDiscount(s), 50);
+export const repairPrice = (s: GameState, d: Defect) => round(d.repairCost * repairDiscount(s), 500);
 
 const CONSIGNORS = ['Halil Bey', 'Sibel Hanım', 'Orhan Amca', 'Ferda Hanım', 'Kenan', 'Zeki Usta'];
 const BUYERS = ['Kadir Bey', 'Recep Usta', 'Nurcan Hanım', 'Tarık', 'Hilmi Amca', 'Seda Hanım', 'Ercan', 'Yusuf Hoca', 'Melih', 'İsmail Abi', 'Cengiz', 'Derya Hanım'];
@@ -53,7 +59,7 @@ export function sellCar(s: GameState, v: Vehicle, price: number, buyer: string) 
 
 // ───────────── stoktaki araç aksiyonları ─────────────
 function expertiseBlocked(s: GameState): string | null {
-  if (s.cash < BAL.expertiseCost) return 'Kasada yeterli para yok';
+  if (s.cash < expertisePrice(s)) return 'Kasada yeterli para yok';
   if (s.minute + BAL.expertiseMinutes > 19 * 60) return "Ekspertizler 19:00'da kapanır";
   return null;
 }
@@ -64,7 +70,7 @@ export function canExpertise(s: GameState, v: Vehicle): string | null {
   return expertiseBlocked(s);
 }
 export function doExpertise(s: GameState, v: Vehicle): number {
-  addCash(s, -BAL.expertiseCost, 'arac', `${v.title} ekspertiz`);
+  addCash(s, -expertisePrice(s), 'arac', `${v.title} ekspertiz`);
   v.expertiseDone = true;
   if (v.hidden.length) revealAll(s, v);
   else log(s, `${v.title} ekspertizden temiz çıktı.`, 'good');
@@ -76,12 +82,12 @@ export function canRepair(s: GameState, v: Vehicle, defectId: string): string | 
   if (!d) return 'Kusur yok';
   if (d.repairCost <= 0) return 'Tamir edilemez';
   if (v.status !== 'stokta') return 'Araç müsait değil';
-  if (s.cash < d.repairCost) return 'Kasada yeterli para yok';
+  if (s.cash < repairPrice(s, d)) return 'Kasada yeterli para yok';
   return null;
 }
 export function doRepair(s: GameState, v: Vehicle, defectId: string) {
   const d = v.revealed.find((x) => x.id === defectId)!;
-  addCash(s, -d.repairCost, 'tamir', `${v.title}: ${d.label}`);
+  addCash(s, -repairPrice(s, d), 'tamir', `${v.title}: ${d.label}`);
   v.revealed = v.revealed.filter((x) => x.id !== defectId);
   v.status = 'tamirde';
   v.repairReadyDay = s.day + 1;
@@ -122,7 +128,7 @@ export function canOfferExpertise(s: GameState, o: CarOffer): string | null {
 /** İlandaki aracı satın almadan ekspertize götür. Çıkan kusur pazarlıkta koz olur. */
 export function doOfferExpertise(s: GameState, o: CarOffer): number {
   const v = o.vehicle;
-  addCash(s, -BAL.expertiseCost, 'arac', `${v.title} (ilan) ekspertiz`);
+  addCash(s, -expertisePrice(s), 'arac', `${v.title} (ilan) ekspertiz`);
   v.expertiseDone = true;
   const hit = v.hidden.reduce((a, d) => a + d.valueHit, 0);
   if (v.hidden.length) {
@@ -173,7 +179,7 @@ export function galleryHourly(s: GameState, H: number) {
     }
     if (v.status === 'stokta' && v.listPrice && (H === 11 || H === 14 || H === 17)) {
       const ratio = v.listPrice / carVisibleValue(v);
-      const p = 0.33 * diff(s).buyerMul * Math.max(0.05, Math.min(1.4, (1.12 - ratio) * 5));
+      const p = 0.33 * diff(s).buyerMul * buyerBoost(s) * Math.max(0.05, Math.min(1.4, (1.12 - ratio) * 5));
       if (chance(s, p)) {
         const arch = pick(s, Object.keys(ARCHETYPES) as Archetype[]);
         const a = ARCHETYPES[arch];
