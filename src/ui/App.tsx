@@ -5,6 +5,7 @@ import { SahaView } from './views/Saha';
 import { GaleriView } from './views/Galeri';
 import { KasaView } from './views/Kasa';
 import { YatirimView } from './views/Yatirim';
+import { EkipView } from './views/Ekip';
 import { DayReportSheet, EndScreen, EventSheet } from './Sheets';
 import { NegotiationSheet } from './Negotiation';
 
@@ -114,6 +115,7 @@ const TABS: { id: Tab; icon: string; label: string }[] = [
   { id: 'galeri', icon: '🚗', label: 'Galeri' },
   { id: 'kasa', icon: '🧾', label: 'Kasa' },
   { id: 'yatirim', icon: '📈', label: 'Yatırım' },
+  { id: 'ekip', icon: '👷', label: 'Ekip' },
 ];
 
 function BottomNav() {
@@ -148,6 +150,7 @@ function Game() {
         {tab === 'galeri' && <GaleriView />}
         {tab === 'kasa' && <KasaView />}
         {tab === 'yatirim' && <YatirimView />}
+        {tab === 'ekip' && <EkipView />}
       </main>
       <BottomNav />
       {s.negotiation && <NegotiationSheet />}

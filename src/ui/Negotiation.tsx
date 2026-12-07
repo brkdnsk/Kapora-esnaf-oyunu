@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { gallery, money, negotiation as neg, round, type PayMode, type Vehicle } from '../engine';
+import { gallery, money, negotiation as neg, round, staff, type PayMode, type Vehicle } from '../engine';
 import { Btn } from './common';
 import { useGame, useS } from './store';
 
@@ -80,6 +80,9 @@ export function NegotiationSheet() {
         </div>
 
         {n.trade && n.mode === 'takas' && <TradeCar v={n.trade.vehicle} value={n.trade.value} />}
+        {n.trade && n.mode === 'takas' && !n.result && staff.staffOf(s, 'usta') && !n.trade.vehicle.peeked && (
+          <Btn kind="sm" onClick={() => dispatch({ type: 'NEG_PEEK' })} disabled={staff.canPeek(s, n.trade.vehicle)}>🔧 Takas aracını ustaya göster</Btn>
+        )}
 
         <div className="chat" ref={chatRef}>
           {n.messages.map((m, i) => (

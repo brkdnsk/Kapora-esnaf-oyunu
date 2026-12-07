@@ -143,9 +143,10 @@ export function galleryMorning(s: GameState) {
 // ───────────── zamanla olanlar ─────────────
 export function galleryHourly(s: GameState, H: number) {
   for (const v of s.gallery.vehicles) {
-    if (v.status === 'tamirde' && H === 12 && v.repairReadyDay !== null && v.repairReadyDay <= s.day) {
+    if (v.status === 'tamirde' && v.repairReadyDay !== null && (s.day > v.repairReadyDay || (s.day === v.repairReadyDay && H >= (v.repairReadyHour ?? 12)))) {
       v.status = 'stokta';
       v.repairReadyDay = null;
+      v.repairReadyHour = undefined;
       log(s, `${v.title} sanayiden geldi, pırıl pırıl.`, 'good');
     }
     if (v.status === 'kaporali' && H === 13 && v.deposit && v.deposit.dueDay <= s.day) {

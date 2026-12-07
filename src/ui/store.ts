@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { newGame, step, type Action, type GameState } from '../engine';
 
-export type Tab = 'saha' | 'galeri' | 'kasa' | 'yatirim';
+export type Tab = 'saha' | 'galeri' | 'kasa' | 'yatirim' | 'ekip';
 const SAVE_KEY = 'esnaf-save-v1';
 
 interface Store {
@@ -49,7 +49,7 @@ export const useGame = create<Store>((set, get) => ({
   hasSave: () => {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
-      return !!raw && JSON.parse(raw).version === 2;
+      return !!raw && JSON.parse(raw).version === 3;
     } catch {
       return false;
     }
@@ -59,7 +59,7 @@ export const useGame = create<Store>((set, get) => ({
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return false;
       const s = JSON.parse(raw) as GameState;
-      if (s.version !== 2) return false;
+      if (s.version !== 3) return false;
       set({ state: s, ff: false });
       return true;
     } catch {

@@ -1,7 +1,8 @@
 import type { EventDef } from '../events';
 import { BAL } from '../constants';
 import { hourLabel, money, round } from '../format';
-import { addCash, adjSat, adjStaff, adjTrust, clamp, log, queueEvent, weekday } from '../helpers';
+import { addCash, adjSat, adjTrust, clamp, log, queueEvent, weekday } from '../helpers';
+import { adjMood, isTemperamental, onDuty, quit, ROLE_LABEL, staffById } from '../systems/staff';
 import { chance, pick, randInt, randRange } from '../rng';
 import type { GameState } from '../types';
 import { addNote, payNote } from '../systems/finance';
@@ -149,13 +150,14 @@ export const EVENT_DEFS: EventDef[] = [
     text: (c, s) => `${slotAt(s, c.hour)?.teamName} sahaya çıktı ama bir kişi eksik. Kaptan: "Abi bir adam bulsan, maçı yakmayalım."`,
     choices: (c, s) => [
       {
-        label: `${s.pitch.staffName} girsin`,
+        label: onDuty(s, 'sahaci') ? `${onDuty(s, 'sahaci')!.name} girsin` : 'Sahacı girsin',
         hint: 'Sahacı sever ama yorulur.',
-        disabled: s.pitch.staffMood < 15 ? `${s.pitch.staffName} küs, girmez` : null,
+        disabled: !onDuty(s, 'sahaci') ? 'Bugün sahacı yok' : onDuty(s, 'sahaci')!.mood < 15 ? 'Sahacı küs, girmez' : null,
         apply: (s) => {
-          adjStaff(s, -10);
+          const x = onDuty(s, 'sahaci')!;
+          adjMood(x, -10);
           adjSat(s, 1.5);
-          log(s, `${s.pitch.staffName} kaleye geçti, maç kurtuldu.`, 'good');
+          log(s, `${x.name} kaleye geçti, maç kurtuldu.`, 'good');
         },
       },
       {
@@ -362,24 +364,172 @@ export const EVENT_DEFS: EventDef[] = [
       { label: 'Yapacak bir şey yok', apply: (s) => { s.pitch.rainTonight = true; } },
     ],
   },
+  // ───────────────────────── EKİP ─────────────────────────
   {
-    id: 'sahaci_zam',
-    tag: 'saha',
-    icon: '🧹',
-    random: { weight: 2, from: H(10), to: H(16), cooldown: 10, minDay: 4 },
-    title: (_c, s) => `${s.pitch.staffName} zam istiyor`,
-    text: (_c, s) => `${s.pitch.staffName}: "Abi her şey zamlandı, yevmiye yetmiyor. Günlük 150 lira artırsan..." İşini iyi yapıyor ama bazen kaprisli.`,
-    choices: (_c, s) => [
-      { label: 'Tamam, +150 ₺/gün', apply: (s) => { s.pitch.staffWageBonus += 150; adjStaff(s, 30); } },
-      { label: 'Bayramda bakarız', apply: (s) => { adjStaff(s, -12); } },
-      {
-        label: '"Beğenmiyorsan..."',
-        hint: 'Ucuz çırak bulunur ama riskli.',
-        apply: (s) => {
-          adjStaff(s, -30);
-          if (s.pitch.staffMood < 20) log(s, `${s.pitch.staffName} kapıyı çarpıp çıktı, yarın gelir mi belli değil.`, 'bad');
-        },
+    id: 'zam_talebi',
+    tag: 'ekip',
+    icon: '💸',
+    random: {
+      weight: 3, from: H(10), to: H(16), cooldown: 4, minDay: 3,
+      can: (s) => s.staff.some((x) => !x.absentToday && x.expect > x.wage * 1.06),
+      prepare: (s) => {
+        const x = s.staff.filter((x) => !x.absentToday && x.expect > x.wage * 1.06).sort((a, b) => b.expect / b.wage - a.expect / a.wage)[0];
+        return x ? { id: x.id, ask: round(x.expect - x.wage, 50) } : null;
       },
+    },
+    title: (c, s) => `${staffById(s, c.id)?.name ?? 'Eleman'} zam istiyor`,
+    text: (c, s) => {
+      const x = staffById(s, c.id)!;
+      return `${x.name} (${ROLE_LABEL[x.role]}): "Abi her şey zamlandı, kira, mutfak... Yevmiyeye ${money(c.ask)} eklesen?"${isTemperamental(x) ? ' Sesi biraz yüksek çıkıyor.' : ''}`;
+    },
+    choices: (c, s) => {
+      const x = staffById(s, c.id);
+      const gone = !x ? 'Artık burada çalışmıyor' : null;
+      return [
+        { label: `Tamam, +${money(c.ask)}/gün`, disabled: gone, apply: (s) => { const x = staffById(s, c.id)!; x.wage += c.ask; adjMood(x, 22); } },
+        { label: `Yarısı: +${money(round(c.ask / 2, 50))}/gün`, disabled: gone, apply: (s) => { const x = staffById(s, c.id)!; x.wage += round(c.ask / 2, 50); adjMood(x, isTemperamental(x) ? -2 : 6); } },
+        { label: '"Bayramda bakarız"', disabled: gone, apply: (s) => { const x = staffById(s, c.id)!; adjMood(x, isTemperamental(x) ? -22 : -12); } },
+      ];
+    },
+  },
+  {
+    id: 'personel_gelmedi',
+    tag: 'ekip',
+    icon: '📵',
+    title: (c, s) => `${staffById(s, c.id)?.name ?? 'Eleman'} işe gelmedi`,
+    text: (c, s) => {
+      const x = staffById(s, c.id)!;
+      return x.mood < 25
+        ? `${x.name} telefonu açmıyor. Son günlerde keyfi yoktu, belli ki küstü. ${x.role === 'sahaci' ? 'Akşam saha ve kantin ona emanet.' : 'Atölye bugün kapalı.'}`
+        : `${x.name} mesaj attı: "Abi kusura bakma, çocuk hastalandı, bugün gelemiyorum."`;
+    },
+    choices: (c, s) => {
+      const x = staffById(s, c.id)!;
+      const out: ReturnType<EventDef['choices']> = [];
+      if (x.mood < 25)
+        out.push({
+          label: 'Evine git, gönlünü al (60 dk)',
+          hint: 'Gelebilir de gelmeyebilir de.',
+          apply: (s) => {
+            const x = staffById(s, c.id)!;
+            adjMood(x, 15);
+            if (chance(s, 0.6)) { x.absentToday = false; log(s, `${x.name} söylene söylene işe geldi.`, 'good'); }
+            else log(s, `${x.name}: "Bugün olmaz abi."`, 'warn');
+            return 60;
+          },
+        });
+      if (x.role === 'sahaci')
+        out.push({ label: 'Yevmiyeci çağır (1.500 ₺)', hint: 'Bugünlük sahayı ve kantini idare eder.', apply: (s) => { addCash(s, -1500, 'maas', 'Günlükçü sahacı'); staffById(s, c.id)!.absentToday = false; log(s, 'Günlükçü geldi, akşamı kurtarır.', 'info'); } });
+      out.push({ label: x.mood < 25 ? 'Boş ver, kendim idare ederim' : '"Geçmiş olsun, sen bak çocuğa"', apply: (s) => { const x = staffById(s, c.id)!; if (x.mood >= 25) adjMood(x, 6); } });
+      return out;
+    },
+  },
+  {
+    id: 'istifa',
+    tag: 'ekip',
+    icon: '🚪',
+    title: (c, s) => `${staffById(s, c.id)?.name ?? 'Eleman'} istifa ediyor`,
+    text: (c, s) => {
+      const x = staffById(s, c.id)!;
+      return `${x.name}: "Abi kusura bakma, ben bu şartlarda devam edemem. Yarından itibaren yokum." Önlüğünü masaya bıraktı.`;
+    },
+    choices: (c, s) => {
+      const x = staffById(s, c.id);
+      if (!x) return [{ label: 'Tamam', apply: () => {} }];
+      const big = round(x.wage * 0.25, 50);
+      return [
+        { label: `Kalsın: +${money(big)}/gün zam`, apply: (s) => { const x = staffById(s, c.id)!; x.wage += big; x.expect = Math.max(x.expect, x.wage); adjMood(x, 45); log(s, `${x.name} kalmaya ikna oldu.`, 'good'); } },
+        { label: 'Hakkını helal et, yolun açık olsun', apply: (s) => { quit(s, c.id); adjTrust(s, 1); } },
+      ];
+    },
+  },
+  {
+    id: 'transfer_teklifi',
+    tag: 'ekip',
+    icon: '🕵️',
+    random: {
+      weight: 2, from: H(10), to: H(17), cooldown: 8, minDay: 5,
+      can: (s) => s.staff.some((x) => x.skill >= 75 && !x.absentToday),
+      prepare: (s) => {
+        const x = s.staff.find((x) => x.skill >= 75 && !x.absentToday);
+        return x ? { id: x.id, rival: x.role === 'usta' ? 'Karşıdaki Ozan Oto' : 'Yeni açılan Arena Halı Saha' } : null;
+      },
+    },
+    title: (c, s) => `${staffById(s, c.id)?.name ?? 'Eleman'}'e transfer teklifi`,
+    text: (c, s) => {
+      const x = staffById(s, c.id)!;
+      return `Çarşıda duydun: ${c.rival}, ${x.name}'e %30 fazla yevmiye teklif etmiş. ${x.name} bir şey demedi ama gözü kaymış gibi.`;
+    },
+    choices: (c, s) => {
+      const x = staffById(s, c.id);
+      if (!x) return [{ label: 'Tamam', apply: () => {} }];
+      const match = round(x.wage * 0.3, 50);
+      return [
+        { label: `Eşitle: +${money(match)}/gün`, apply: (s) => { const x = staffById(s, c.id)!; x.wage += match; x.expect = Math.max(x.expect, x.wage); adjMood(x, 25); } },
+        {
+          label: 'Çay söyle, oturup konuş',
+          hint: 'Keyfi yerindeyse kalır.',
+          apply: (s) => {
+            const x = staffById(s, c.id)!;
+            if (chance(s, x.mood / 110)) { adjMood(x, 10); log(s, `${x.name}: "Abi ben ekmek yediğim yere ihanet etmem."`, 'good'); }
+            else { quit(s, c.id); log(s, `${x.name} ${c.rival}'ya geçti.`, 'bad'); }
+            return 30;
+          },
+        },
+        { label: 'Giderse gitsin', apply: (s) => { const x = staffById(s, c.id)!; if (chance(s, 0.6)) { quit(s, c.id); } else adjMood(x, -15); } },
+      ];
+    },
+  },
+  {
+    id: 'cift_rezervasyon',
+    tag: 'ekip',
+    icon: '📒',
+    random: {
+      weight: 3, from: H(17), to: H(18) + 30, cooldown: 4,
+      can: (s) => { const x = onDuty(s, 'sahaci'); return !!x && x.skill < 65 && s.pitch.slots.some((sl) => sl.status === 'rezerve'); },
+      prepare: (s) => {
+        const sl = s.pitch.slots.filter((x) => x.status === 'rezerve');
+        if (!sl.length) return null;
+        const t = randomTeam(s);
+        return { hour: pick(s, sl).hour, team: t.name, captain: t.captain };
+      },
+    },
+    title: () => 'Aynı saate iki takım!',
+    text: (c, s) => {
+      const x = onDuty(s, 'sahaci');
+      return `${x?.name ?? 'Sahacı'} deftere bakarken bembeyaz kesildi: ${hourLabel(c.hour)}'a ${slotAt(s, c.hour)?.teamName} ile ${c.team}'u birlikte yazmış. İkisi de yolda.`;
+    },
+    choices: (c, s) => {
+      const free = s.pitch.slots.find((x) => x.status === 'bos' && x.hour > Math.floor(s.minute / 60));
+      return [
+        {
+          label: free ? `${c.team}'u ${hourLabel(free.hour)}'a kaydır` : 'Başka boş saat yok',
+          disabled: free ? null : 'Akşam dolu',
+          apply: (s) => {
+            const f = s.pitch.slots.find((x) => x.status === 'bos' && x.hour > Math.floor(s.minute / 60))!;
+            if (chance(s, 0.7)) { bookSlot(s, f.hour, { name: c.team, captain: c.captain, reliability: 0.8, price: s.pitch.basePrice }); log(s, `${c.team} söylendi ama ${hourLabel(f.hour)}'a razı oldu.`, 'good'); }
+            else { adjSat(s, -3); log(s, `${c.team}: "Biz o saatte oynayamayız" deyip gitti.`, 'warn'); }
+          },
+        },
+        { label: 'Özür + bir sonraki maç bedava', apply: (s) => { adjSat(s, -1); adjTrust(s, 1); addCash(s, -s.pitch.basePrice, 'saha', 'Telafi maçı'); } },
+        { label: '"Kim önce geldiyse"', apply: (s) => { adjSat(s, -5); } },
+      ];
+    },
+  },
+  {
+    id: 'usta_kavga',
+    tag: 'ekip',
+    icon: '😤',
+    random: {
+      weight: 2, from: H(11), to: H(17), cooldown: 6,
+      can: (s) => { const u = onDuty(s, 'usta'); return !!u && isTemperamental(u) && s.gallery.vehicles.some((v) => v.status === 'stokta'); },
+    },
+    title: () => 'Usta müşteriyle atıştı',
+    text: (_c, s) => `${onDuty(s, 'usta')?.name ?? 'Usta'} araca bakmaya gelen müşteriye "Sen ne anlarsın motordan!" diye çıkıştı. Müşteri kapıda söyleniyor.`,
+    choices: () => [
+      { label: 'Ustayı içeri al, uyar', hint: 'Kaprisli usta bunu sevmez.', apply: (s) => { const u = onDuty(s, 'usta'); if (u) adjMood(u, -12); adjTrust(s, 1); } },
+      { label: 'Müşteriden özür dile, çay ısmarla', apply: (s) => { adjTrust(s, -1); } },
+      { label: 'Görmezden gel', apply: (s) => { adjTrust(s, -3); } },
     ],
   },
   {

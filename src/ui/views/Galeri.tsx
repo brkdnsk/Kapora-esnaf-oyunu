@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BAL, gallery, money, negotiation, pct, round, SELLER_LABEL, type CarOffer, type Vehicle } from '../../engine';
+import { BAL, gallery, money, negotiation, pct, round, SELLER_LABEL, staff, type CarOffer, type Vehicle } from '../../engine';
 import { Btn, Card, Spark } from '../common';
 import { useGame, useS } from '../store';
 
@@ -23,9 +23,16 @@ function DefectList({ v, repair }: { v: Vehicle; repair?: boolean }) {
             <small>Değer kaybı {money(d.valueHit)}{d.repairCost <= 0 ? ' · tamir edilemez' : ''}</small>
           </div>
           {repair && d.repairCost > 0 && (
-            <Btn kind="sm" onClick={() => dispatch({ type: 'CAR_REPAIR', id: v.id, defectId: d.id })} disabled={gallery.canRepair(s, v, d.id)}>
-              Tamir {money(d.repairCost)}
-            </Btn>
+            <div className="defect-a">
+              {staff.staffOf(s, 'usta') && (
+                <Btn kind="sm primary" onClick={() => dispatch({ type: 'CAR_REPAIR_INHOUSE', id: v.id, defectId: d.id })} disabled={staff.canInHouseRepair(s, v, d)}>
+                  Atölye {money(staff.inHouseCost(d))}
+                </Btn>
+              )}
+              <Btn kind="sm" onClick={() => dispatch({ type: 'CAR_REPAIR', id: v.id, defectId: d.id })} disabled={gallery.canRepair(s, v, d.id)}>
+                Sanayi {money(d.repairCost)}
+              </Btn>
+            </div>
           )}
         </div>
       ))}
@@ -72,9 +79,14 @@ function StockCar({ v }: { v: Vehicle }) {
           <h4>Ekspertiz {v.expertiseDone ? '✓' : <span className="muted">(yapılmadı)</span>}</h4>
           <DefectList v={v} repair />
           {!v.expertiseDone && (
-            <Btn kind="wide" onClick={() => dispatch({ type: 'CAR_EXPERTISE', id: v.id })} disabled={gallery.canExpertise(s, v)}>
-              🔍 Ekspertize götür · {money(BAL.expertiseCost)} · 2 saat
-            </Btn>
+            <div className="row">
+              {staff.staffOf(s, 'usta') && (
+                <Btn kind="sm grow" onClick={() => dispatch({ type: 'CAR_PEEK', id: v.id })} disabled={staff.canPeek(s, v)}>🔧 Usta baksın (1 sa)</Btn>
+              )}
+              <Btn kind="sm grow" onClick={() => dispatch({ type: 'CAR_EXPERTISE', id: v.id })} disabled={gallery.canExpertise(s, v)}>
+                🔍 Ekspertiz {money(BAL.expertiseCost)} · 2 sa
+              </Btn>
+            </div>
           )}
 
           {v.status === 'kaporali' && v.deposit && (
@@ -152,6 +164,9 @@ function OfferCard({ o }: { o: CarOffer }) {
         Senin tahminin: <b>{money(visible)}</b> <span className={o.ask <= visible ? 'good' : 'bad'}>({pct(o.ask / visible - 1, 0)} ilan)</span>
       </p>
       <div className="row">
+        {!v.expertiseDone && staff.staffOf(s, 'usta') && !v.peeked && (
+          <Btn kind="sm" onClick={() => dispatch({ type: 'OFFER_PEEK', id: o.id })} disabled={staff.canPeek(s, v)}>🔧 Usta</Btn>
+        )}
         {!v.expertiseDone && (
           <Btn kind="sm" onClick={() => dispatch({ type: 'OFFER_EXPERTISE', id: o.id })} disabled={gallery.canOfferExpertise(s, o)}>
             🔍 Ekspertiz {money(BAL.expertiseCost)}

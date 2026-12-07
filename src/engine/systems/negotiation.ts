@@ -5,6 +5,7 @@ import type { GameState, Negotiation, PayMode, Vehicle } from '../types';
 import { SELLER_LABEL } from '../content/cars';
 import { addNote } from './finance';
 import { ARCHETYPES, carById, stockCount, type Archetype } from './gallery';
+import { peek } from './staff';
 
 /** Ödeme şekline göre fiyat farkı. Fiyatlar nakit bazında tutulur, ekranda bu çarpanla gösterilir. */
 export const MODE_FACTOR: Record<PayMode, number> = { nakit: 1, kapora: 1, senet: 1.07, takas: 1.03 };
@@ -314,4 +315,17 @@ function executeSell(s: GameState, n: Negotiation, price: number) {
       return;
     }
   }
+}
+
+/** Takasa gelen aracı ustaya göster: bulunan kusur takas değerinden düşülür. */
+export function peekTrade(s: GameState) {
+  const n = s.negotiation!;
+  const t = n.trade!;
+  const before = t.vehicle.hidden.reduce((a, d) => a + d.valueHit, 0);
+  peek(s, t.vehicle);
+  const found = before - t.vehicle.hidden.reduce((a, d) => a + d.valueHit, 0);
+  if (found > 0) {
+    t.value = round(t.value - found * 0.6, 1000);
+    say(n, `Usta takas aracında ${money(found)}'lik kusur buldu. ${n.npc} söylene söylene takas değerini ${money(t.value)}'ye indirdi.`, 'sys');
+  } else say(n, 'Usta takas aracına baktı, bir şey bulamadı.', 'sys');
 }

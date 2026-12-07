@@ -17,7 +17,6 @@ export function log(s: GameState, text: string, tone: Tone = 'info') {
 
 export const adjTrust = (s: GameState, d: number) => (s.trust = clamp(s.trust + d, 0, 100));
 export const adjSat = (s: GameState, d: number) => (s.satisfaction = clamp(s.satisfaction + d, 0, 100));
-export const adjStaff = (s: GameState, d: number) => (s.pitch.staffMood = clamp(s.pitch.staffMood + d, 0, 100));
 
 export const uid = (s: GameState, prefix: string) => `${prefix}${++s.uidCounter}`;
 

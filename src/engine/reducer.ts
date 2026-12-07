@@ -4,6 +4,7 @@ import { ensureDefsLoaded, resolveEvent } from './events';
 import { pullQueue } from './helpers';
 import type { FacilityKey, GameState, PayMode } from './types';
 import * as neg from './systems/negotiation';
+import * as staff from './systems/staff';
 import { canPayNote, payNote } from './systems/finance';
 import { canExpertise, canList, canOfferExpertise, canQuickSell, canRepair, carById, doExpertise, doList, doOfferExpertise, doQuickSell, doRepair, offerById } from './systems/gallery';
 import { buyGold, buyStock, canBuyGold, canBuyStock, canSellGold, canSellStock, sellGold, sellStock } from './systems/market';
@@ -34,7 +35,15 @@ export type Action =
   | { type: 'NEG_ACCEPT' }
   | { type: 'NEG_MODE'; mode: PayMode }
   | { type: 'NEG_LEAVE' }
-  | { type: 'NEG_CLOSE' };
+  | { type: 'NEG_CLOSE' }
+  | { type: 'NEG_PEEK' }
+  | { type: 'HIRE'; id: string }
+  | { type: 'FIRE'; id: string }
+  | { type: 'TIP'; id: string }
+  | { type: 'RAISE'; id: string }
+  | { type: 'CAR_REPAIR_INHOUSE'; id: string; defectId: string }
+  | { type: 'CAR_PEEK'; id: string }
+  | { type: 'OFFER_PEEK'; id: string };
 
 export function step(prev: GameState, action: Action): GameState {
   if (prev.phase === 'over') return prev;
@@ -70,6 +79,10 @@ export function step(prev: GameState, action: Action): GameState {
         if (n.result) return prev;
         neg.leave(s);
         break;
+      case 'NEG_PEEK':
+        if (n.result || !n.trade || staff.canPeek(s, n.trade.vehicle)) return prev;
+        neg.peekTrade(s);
+        break;
       case 'NEG_CLOSE':
         if (!n.result) return prev;
         neg.closeNegotiation(s);
@@ -90,7 +103,8 @@ export function step(prev: GameState, action: Action): GameState {
     return s;
   }
   // Karar bekleyen olay varken başka iş yapılamaz.
-  if (s.activeEvent) return prev;
+  // Sabah kuyruğa giren kart burada açılmış olabilir: o durumda yeni state'i döndür.
+  if (s.activeEvent) return prev.activeEvent ? prev : s;
 
   let spend = 0;
   switch (action.type) {
@@ -162,6 +176,41 @@ export function step(prev: GameState, action: Action): GameState {
       const o = offerById(s, action.id);
       if (!o || canOfferExpertise(s, o)) return prev;
       spend = doOfferExpertise(s, o);
+      break;
+    }
+    case 'HIRE':
+      if (staff.canHire(s, action.id)) return prev;
+      staff.hire(s, action.id);
+      break;
+    case 'FIRE':
+      if (staff.canFire(s, action.id)) return prev;
+      staff.fire(s, action.id);
+      break;
+    case 'TIP':
+      if (staff.canTip(s, action.id)) return prev;
+      staff.tip(s, action.id);
+      break;
+    case 'RAISE':
+      if (!staff.staffById(s, action.id)) return prev;
+      staff.raise(s, action.id);
+      break;
+    case 'CAR_REPAIR_INHOUSE': {
+      const v = carById(s, action.id);
+      const d = v?.revealed.find((x) => x.id === action.defectId);
+      if (!v || !d || staff.canInHouseRepair(s, v, d)) return prev;
+      staff.inHouseRepair(s, v, d);
+      break;
+    }
+    case 'CAR_PEEK': {
+      const v = carById(s, action.id);
+      if (!v || v.status !== 'stokta' || staff.canPeek(s, v)) return prev;
+      spend = staff.peek(s, v);
+      break;
+    }
+    case 'OFFER_PEEK': {
+      const o = offerById(s, action.id);
+      if (!o || staff.canPeek(s, o.vehicle)) return prev;
+      spend = staff.peek(s, o.vehicle, o);
       break;
     }
     case 'NEG_START_BUY':

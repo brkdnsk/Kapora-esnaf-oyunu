@@ -106,7 +106,6 @@ function buildReport(s: GameState, highlights: string[]): DayReport {
 export function financeDailyClose(s: GameState): string[] {
   const hl: string[] = [];
   addCash(s, -BAL.rent, 'kira', 'Günlük kira payı');
-  addCash(s, -(BAL.staffWage + s.pitch.staffWageBonus), 'maas', `${s.pitch.staffName} yevmiye`);
   resolveReceivables(s);
   return hl;
 }

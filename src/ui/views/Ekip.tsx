@@ -1,0 +1,94 @@
+import { money, staff as st, type Staff } from '../../engine';
+import { Bar, Btn, Card } from '../common';
+import { useGame, useS } from '../store';
+
+function Traits({ x }: { x: Staff }) {
+  return (
+    <div className="chips">
+      <span className="chip">{st.ROLE_ICON[x.role]} {st.ROLE_LABEL[x.role]}</span>
+      {st.isTemperamental(x) ? <span className="chip warn">Kaprisli</span> : x.temper < 0.25 ? <span className="chip good">Sakin</span> : <span className="chip">Normal huy</span>}
+      {x.skill >= 80 && <span className="chip info">Ustalığı yüksek</span>}
+      {x.skill < 50 && <span className="chip bad">Hata yapabilir</span>}
+    </div>
+  );
+}
+
+function effectLine(x: Staff) {
+  if (x.role === 'sahaci') {
+    const wear = Math.round((1.3 - x.skill * 0.006) * 100);
+    const kantin = Math.round((0.75 + x.skill * 0.005) * 100);
+    return `Saha yıpranması %${wear} · kantin cirosu %${kantin}`;
+  }
+  const fail = Math.round((1 - x.skill / 100) * 50);
+  return `Atölye tamiri yarı fiyat · işçilik hatası ~%${fail} · göz atınca kusur yakalama ~%${Math.round(x.skill * 0.85)}`;
+}
+
+function StaffCard({ x }: { x: Staff }) {
+  const s = useS();
+  const dispatch = useGame((g) => g.dispatch);
+  const underpaid = x.expect > x.wage * 1.04;
+  return (
+    <Card title={<>{x.name}</>} right={x.absentToday ? <span className="chip bad">Bugün yok</span> : <span className="chip good">İşte</span>}>
+      <Traits x={x} />
+      <p className="blurb">{x.bio}</p>
+      <div className="meters2">
+        <div><small>Ustalık</small><Bar v={x.skill} tone="info" /><b>{x.skill}</b></div>
+        <div><small>Moral</small><Bar v={x.mood} /><b>{Math.round(x.mood)}</b></div>
+      </div>
+      <p className="note">
+        Yevmiye <b>{money(x.wage)}</b>
+        {underpaid && <span className="warn-t"> · {money(x.expect)} bekliyor</span>} · {x.days} gündür burada
+      </p>
+      <p className="note">{effectLine(x)}</p>
+      <div className="row wrap">
+        <Btn kind="sm" onClick={() => dispatch({ type: 'TIP', id: x.id })} disabled={st.canTip(s, x.id)}>Bahşiş {money(st.TIP_COST)}</Btn>
+        <Btn kind="sm" onClick={() => dispatch({ type: 'RAISE', id: x.id })}>Zam +{money(st.RAISE_STEP)}/gün</Btn>
+        <Btn kind="sm danger ghost" onClick={() => confirm(`${x.name} kovulsun mu? Hakkı: ${money(st.severance(x))}`) && dispatch({ type: 'FIRE', id: x.id })} disabled={st.canFire(s, x.id)}>
+          Çıkar ({money(st.severance(x))})
+        </Btn>
+      </div>
+    </Card>
+  );
+}
+
+function Candidate({ x }: { x: Staff }) {
+  const s = useS();
+  const dispatch = useGame((g) => g.dispatch);
+  return (
+    <li className="cand">
+      <div className="cand-h">
+        <div>
+          <b>{x.name}</b>
+          <small>{st.ROLE_LABEL[x.role]} · ustalık {x.skill}</small>
+        </div>
+        <b>{money(x.wage)}<small>/gün</small></b>
+      </div>
+      <Traits x={x} />
+      <p className="blurb">{x.bio}</p>
+      <Btn kind="sm primary" onClick={() => dispatch({ type: 'HIRE', id: x.id })} disabled={st.canHire(s, x.id)}>İşe al</Btn>
+    </li>
+  );
+}
+
+export function EkipView() {
+  const s = useS();
+  const nextRefresh = s.candidatesDay + 3 - s.day;
+  const missing = (['sahaci', 'usta'] as const).filter((r) => !st.staffOf(s, r));
+  return (
+    <div className="stack">
+      <Card title="Kadro" right={<span className="chip">Günlük maaş {money(st.payroll(s))}</span>}>
+        <p className="note">
+          İyi usta pahalı ve kaprisli; çırak ucuz ama işçilik hatası gizli kusur olarak alıcının ekspertizinde patlar. Morali düşen gelmez, iki gün dipte kalan istifa eder.
+        </p>
+        {missing.includes('sahaci') && <p className="note warn">Sahacı yok: saha hızlı yıpranır, kantin neredeyse kapalı.</p>}
+        {missing.includes('usta') && <p className="note">Usta yok: tamirler sanayiye gider (tam fiyat, ertesi gün).</p>}
+      </Card>
+      {s.staff.map((x) => <StaffCard key={x.id} x={x} />)}
+      <Card title="İş arayanlar" right={<small className="muted">{nextRefresh > 0 ? `${nextRefresh} gün sonra yenilenir` : 'Yarın yenilenir'}</small>}>
+        {s.candidates.length === 0 && <p className="note">Şu an kapıya iş soran gelmedi.</p>}
+        <ul className="cands">{s.candidates.map((x) => <Candidate key={x.id} x={x} />)}</ul>
+        <p className="note">Her rolde bir kişi çalışabilir. Yenisini almak için önce eskisini çıkar.</p>
+      </Card>
+    </div>
+  );
+}

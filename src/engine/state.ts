@@ -5,6 +5,7 @@ import { emptySlot, generateSlots } from './systems/pitch';
 import { addNote } from './systems/finance';
 import { initMarket } from './systems/market';
 import { galleryMorning } from './systems/gallery';
+import { makeStaff } from './systems/staff';
 
 export const SCENARIO_INTRO = [
   'Dayından devraldığın küçük oto galeri ve yanındaki tek sahalı halı saha artık senin.',
@@ -27,7 +28,7 @@ function regularTeams(): Team[] {
 
 export function newGame(seed = Math.floor(Math.random() * 1e9)): GameState {
   const s: GameState = {
-    version: 2,
+    version: 3,
     seed,
     rng: seed | 0,
     day: 1,
@@ -46,9 +47,6 @@ export function newGame(seed = Math.floor(Math.random() * 1e9)): GameState {
       },
       slots: MATCH_HOURS.map((h) => emptySlot(h, 2500)),
       teams: regularTeams(),
-      staffName: 'Cemil',
-      staffMood: 40,
-      staffWageBonus: 0,
       kantinBoostDays: 0,
       curfewTonight: false,
       rainTonight: false,
@@ -83,6 +81,9 @@ export function newGame(seed = Math.floor(Math.random() * 1e9)): GameState {
       indexShock: 0,
     },
     negotiation: null,
+    staff: [],
+    candidates: [],
+    candidatesDay: 1,
     ledger: { notes: [], tx: [] },
     market: initMarket(),
     activeEvent: null,
@@ -104,6 +105,15 @@ export function newGame(seed = Math.floor(Math.random() * 1e9)): GameState {
   addNote(s, { direction: 'borc', amount: 120000, dueDay: 24, counterparty: 'Esnaf Kooperatifi', reason: 'Kredi taksiti' });
   addNote(s, { direction: 'alacak', amount: 5000, dueDay: 5, counterparty: 'Taksiciler Gücü', reason: '2 maçlık veresiye', defaultRisk: 0.3 });
 
+  s.staff.push({
+    id: 'p0', name: 'Cemil', role: 'sahaci', skill: 68, temper: 0.5, wage: 1100, expect: 1250, mood: 40,
+    days: 40, absentToday: false, lowMoodDays: 0, bio: 'Dayının zamanından kalma. Sahayı avucunun içi gibi bilir, ama huysuz.',
+  });
+  s.candidates = [
+    makeStaff(s, 'usta', 'hi', { name: 'Rıfat' }),
+    makeStaff(s, 'usta', 'lo', { name: 'Emir' }),
+    makeStaff(s, 'sahaci', 'mid', { name: 'Nuri' }),
+  ];
   generateSlots(s);
   galleryMorning(s);
   log(s, 'Dükkanın kepengini açtın. Kolay gelsin.', 'info');

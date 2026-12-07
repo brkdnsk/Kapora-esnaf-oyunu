@@ -1,6 +1,7 @@
 import { BAL, DAY_END, HOUR_DEMAND, MAINTENANCE, MATCH_HOURS, UPGRADES, WEEKDAY_DEMAND } from '../constants';
 import { hourLabel, money, round } from '../format';
-import { addCash, adjSat, adjStaff, clamp, log, queueEvent, weekday } from '../helpers';
+import { addCash, adjSat, clamp, log, queueEvent, weekday } from '../helpers';
+import { kantinFactor, wearFactor } from './staff';
 import { chance, pick, rand, randRange } from '../rng';
 import type { FacilityKey, GameState, PitchSlot, Team } from '../types';
 
@@ -107,13 +108,14 @@ function endMatch(s: GameState, slot: PitchSlot) {
   }
   // kantin
   const k = s.pitch.facilities.kantin;
-  const gross = BAL.kantinPerMatch[Math.min(k.level, 3)] * (0.35 + 0.65 * (k.condition / 100)) * (s.pitch.kantinBoostDays > 0 ? 1.5 : 1) * randRange(s, 0.7, 1.3);
+  const gross = BAL.kantinPerMatch[Math.min(k.level, 3)] * (0.35 + 0.65 * (k.condition / 100)) * (s.pitch.kantinBoostDays > 0 ? 1.5 : 1) * kantinFactor(s) * randRange(s, 0.7, 1.3);
   addCash(s, gross * (1 - BAL.kantinCostRatio), 'kantin', `Kantin · ${hourLabel(slot.hour)}`);
   // yıpranma
   const f = s.pitch.facilities;
-  f.zemin.condition = clamp(f.zemin.condition - 1.3, 0, 100);
-  f.soyunma.condition = clamp(f.soyunma.condition - 1.1, 0, 100);
-  f.isik.condition = clamp(f.isik.condition - 0.5, 0, 100);
+  const w = wearFactor(s);
+  f.zemin.condition = clamp(f.zemin.condition - 1.3 * w, 0, 100);
+  f.soyunma.condition = clamp(f.soyunma.condition - 1.1 * w, 0, 100);
+  f.isik.condition = clamp(f.isik.condition - 0.5 * w, 0, 100);
   f.kantin.condition = clamp(f.kantin.condition - 1.6, 0, 100);
   // memnuniyet sahanın kalitesine doğru kayar
   const q = quality(s);
@@ -167,13 +169,13 @@ export function pitchHalfHourly(s: GameState) {
 
 export function pitchDailyClose(s: GameState) {
   const f = s.pitch.facilities;
-  f.zemin.condition = clamp(f.zemin.condition - 0.6, 0, 100);
-  f.soyunma.condition = clamp(f.soyunma.condition - 0.5, 0, 100);
+  const w = wearFactor(s);
+  f.zemin.condition = clamp(f.zemin.condition - 0.6 * w, 0, 100);
+  f.soyunma.condition = clamp(f.soyunma.condition - 0.5 * w, 0, 100);
   f.isik.condition = clamp(f.isik.condition - 0.3, 0, 100);
   if (s.pitch.kantinBoostDays > 0) s.pitch.kantinBoostDays--;
   s.pitch.curfewTonight = false;
   s.pitch.rainTonight = false;
-  adjStaff(s, (55 - s.pitch.staffMood) * 0.05);
 }
 
 // ---- oyuncu aksiyonları ----

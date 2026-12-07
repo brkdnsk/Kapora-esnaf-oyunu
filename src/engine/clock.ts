@@ -7,6 +7,7 @@ import { galleryDailyClose, galleryHourly, galleryMorning } from './systems/gall
 import { marketDailyClose, morningNews } from './systems/market';
 import { generateSlots, pitchDailyClose, pitchHalfHourly, pitchHourly } from './systems/pitch';
 import { money } from './format';
+import { staffDailyClose, staffMorning } from './systems/staff';
 
 function onBoundary(s: GameState) {
   const m = s.minute;
@@ -43,6 +44,7 @@ export function advance(s: GameState, minutes: number) {
 export function maybeFinalize(s: GameState) {
   if (!s.closing || s.phase !== 'playing' || s.activeEvent || s.negotiation || s.eventQueue.length) return;
   const hl = financeDailyClose(s);
+  staffDailyClose(s, s.pitch.slots.filter((x) => x.status === 'oynandi').length);
   galleryDailyClose(s);
   pitchDailyClose(s);
   marketDailyClose(s);
@@ -61,6 +63,7 @@ export function startNextDay(s: GameState) {
   generateSlots(s);
   morningNews(s);
   galleryMorning(s);
+  staffMorning(s);
   const due = openNotes(s, 'borc').filter((n) => n.dueDay === s.day);
   for (const n of due) log(s, `Bugün senet var: ${n.counterparty} ${money(n.amount)}. Gece 24:00'te ödenir.`, 'warn');
   const tomorrow = openNotes(s, 'borc').filter((n) => n.dueDay === s.day + 1);

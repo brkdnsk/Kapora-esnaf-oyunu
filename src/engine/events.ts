@@ -4,7 +4,7 @@ import { chance, weightedPick } from './rng';
 import type { GameState } from './types';
 import { EVENT_DEFS } from './content/events';
 
-export type EventTag = 'saha' | 'galeri' | 'kasa' | 'yan' | 'genel';
+export type EventTag = 'saha' | 'galeri' | 'kasa' | 'yan' | 'ekip' | 'genel';
 
 export interface Choice {
   label: string;

@@ -1,4 +1,4 @@
-import { FACILITY_LABEL, hourLabel, MAINTENANCE, money, pitch, UPGRADES, type FacilityKey, type PitchSlot } from '../../engine';
+import { FACILITY_LABEL, hourLabel, MAINTENANCE, money, pitch, staff, UPGRADES, type FacilityKey, type PitchSlot } from '../../engine';
 import { Bar, Btn, Card, LogFeed } from '../common';
 import { useGame, useS } from '../store';
 
@@ -98,6 +98,7 @@ function Facilities() {
   const s = useS();
   const dispatch = useGame((x) => x.dispatch);
   const keys: FacilityKey[] = ['zemin', 'isik', 'soyunma', 'kantin'];
+  const sahaci = staff.staffOf(s, 'sahaci');
   return (
     <Card title="Tesis" right={<span className="chip">Kalite {Math.round(pitch.quality(s))}</span>}>
       <ul className="facilities">
@@ -127,7 +128,7 @@ function Facilities() {
         })}
       </ul>
       <p className="note">
-        Sahacı <b>{s.pitch.staffName}</b> · moral %{Math.round(s.pitch.staffMood)}
+        {sahaci ? <>Sahacı <b>{sahaci.name}</b>{sahaci.absentToday ? ' bugün yok' : ` · moral %${Math.round(sahaci.mood)}`}</> : <b className="bad">Sahacı yok, saha hızlı yıpranıyor</b>}
         {s.pitch.kantinBoostDays > 0 && ` · Kantin kampanyası ${s.pitch.kantinBoostDays} gün`}
       </p>
     </Card>

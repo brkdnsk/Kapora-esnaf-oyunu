@@ -9,7 +9,6 @@ export const START_WEEKDAY = 3; // 1. gün Perşembe
 
 export const BAL = {
   rent: 1500,
-  staffWage: 1100,
   lightCostPerMatch: 380,
   kantinPerMatch: [0, 650, 1000, 1400], // seviye -> ortalama brüt ciro
   kantinCostRatio: 0.45,

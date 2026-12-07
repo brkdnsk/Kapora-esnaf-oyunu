@@ -41,9 +41,6 @@ export interface Pitch {
   facilities: Record<FacilityKey, Facility>;
   slots: PitchSlot[];
   teams: Team[];
-  staffName: string;
-  staffMood: number; // 0..100
-  staffWageBonus: Money;
   kantinBoostDays: number;
   curfewTonight: boolean;
   rainTonight: boolean;
@@ -70,6 +67,8 @@ export interface Vehicle {
   daysInStock: number;
   status: 'stokta' | 'tamirde' | 'kaporali' | 'satildi';
   repairReadyDay: number | null;
+  repairReadyHour?: number;
+  peeked?: boolean;
   deposit: { amount: Money; price: Money; buyer: string; dueDay: number } | null;
   soldFor: Money | null;
 }
@@ -116,6 +115,23 @@ export interface Negotiation {
   messages: NegMessage[];
   result: null | 'deal' | 'left';
   dealPrice: Money | null;
+}
+
+export type StaffRole = 'sahaci' | 'usta';
+
+export interface Staff {
+  id: string;
+  name: string;
+  role: StaffRole;
+  skill: number; // 0..100 — işini bilme
+  temper: number; // 0..1 — kapris
+  wage: Money; // günlük yevmiye
+  expect: Money; // hak ettiğini düşündüğü yevmiye (zamanla artar)
+  mood: number; // 0..100
+  days: number; // kaç gündür çalışıyor
+  absentToday: boolean;
+  lowMoodDays: number;
+  bio: string;
 }
 
 export interface Note {
@@ -176,7 +192,7 @@ export interface DayReport {
 export interface Outcome { won: boolean; title: string; text: string; netWorth: Money }
 
 export interface GameState {
-  version: 2;
+  version: 3;
   seed: number;
   rng: number;
   day: number;
@@ -188,6 +204,9 @@ export interface GameState {
   pitch: Pitch;
   gallery: { vehicles: Vehicle[]; offers: CarOffer[]; capacity: number; index: number; indexHistory: number[]; indexShock: number };
   negotiation: Negotiation | null;
+  staff: Staff[];
+  candidates: Staff[];
+  candidatesDay: number;
   ledger: { notes: Note[]; tx: Transaction[] };
   market: Market;
   activeEvent: EventInstance | null;

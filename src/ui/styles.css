@@ -326,3 +326,22 @@ h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; color: v
 .trade-h small { color: var(--muted); font-size: 11px; }
 .trade-v { text-align: right; }
 .trade .note { margin-top: 6px; }
+
+/* ---- ekip ---- */
+.bottomnav { grid-template-columns: repeat(5, 1fr) 1.25fr; gap: 2px; padding-left: 4px; padding-right: 4px; }
+.bottomnav button span { font-size: 18px; }
+.bottomnav button small { font-size: 10.5px; }
+.meters2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.meters2 > div { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; column-gap: 6px; align-items: center; }
+.meters2 small { grid-column: 1 / -1; color: var(--muted); font-size: 11px; }
+.meters2 b { font-size: 12px; }
+.bar.info i { background: var(--info); }
+.warn-t { color: var(--warn); }
+.cands { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.cand { background: var(--panel-2); border-radius: 12px; padding: 10px; }
+.cand-h { display: flex; justify-content: space-between; gap: 8px; }
+.cand-h small { display: block; color: var(--muted); font-size: 11.5px; }
+.cand-h > b small { display: inline; font-size: 11px; color: var(--muted); }
+.cand .btn { width: 100%; }
+.defect-a { display: flex; gap: 6px; flex-shrink: 0; }
+.chip.tag-ekip { background: #b48cff22; color: #c7a8ff; }

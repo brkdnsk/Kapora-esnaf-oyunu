@@ -10,4 +10,5 @@ export * as finance from './systems/finance';
 export * as market from './systems/market';
 export { weekday } from './helpers';
 export * as negotiation from './systems/negotiation';
+export * as staff from './systems/staff';
 export { SELLER_LABEL } from './content/cars';
