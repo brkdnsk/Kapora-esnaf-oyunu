@@ -1,4 +1,6 @@
 import { useGame, useS } from './store';
+import { Circle, CircleCheck, Lightbulb, NotebookPen, X } from 'lucide-react';
+import { Ico } from './icons';
 
 /** Dayının defteri: ilk günlerde yol gösteren, kendiliğinden işaretlenen yapılacaklar listesi */
 export const TUT_STEPS: { id: string; title: string; tip: string; tab?: string }[] = [
@@ -22,19 +24,19 @@ export function TutorialCard() {
   return (
     <section className="card tut">
       <div className="tut-h">
-        <b>📒 Dayının defteri</b>
+        <b><Ico icon={NotebookPen} size={17} /> Dayının defteri</b>
         <small>{TUT_STEPS.length - left.length}/{TUT_STEPS.length}</small>
-        <button className="tut-x" onClick={hideTut} aria-label="Defteri kapat">✕</button>
+        <button className="tut-x" onClick={hideTut} aria-label="Defteri kapat"><Ico icon={X} size={16} /></button>
       </div>
       <ul>
         {TUT_STEPS.map((x) => (
           <li key={x.id} className={done.has(x.id) ? 'done' : x.id === cur.id ? 'cur' : ''}>
-            <span>{done.has(x.id) ? '✓' : '○'}</span>
+            <span><Ico icon={done.has(x.id) ? CircleCheck : Circle} size={16} /></span>
             {x.tab && !done.has(x.id) ? <button onClick={() => setTab(x.tab as never)}>{x.title}</button> : <em>{x.title}</em>}
           </li>
         ))}
       </ul>
-      <p className="tut-tip">💡 {cur.tip}</p>
+      <p className="tut-tip"><Ico icon={Lightbulb} size={15} /> <span>{cur.tip}</span></p>
     </section>
   );
 }
@@ -52,5 +54,9 @@ export function FirstHint({ defId }: { defId: string }) {
   const { seenHints } = useGame();
   const h = FIRST_HINTS[defId];
   if (!h || seenHints.includes(defId)) return null;
-  return <p className="first-hint">💡 {h}</p>;
+  return (
+    <p className="first-hint">
+      <Ico icon={Lightbulb} size={15} /> <span>{h}</span>
+    </p>
+  );
 }

@@ -1,4 +1,6 @@
 import { DIFFICULTY, finance, getEventView, money, signedMoney, type TxCategory } from '../engine';
+import { ArrowRight, Sun, TrendingDown, Trophy } from 'lucide-react';
+import { eventIcon, Ico } from './icons';
 import { Btn } from './common';
 import { useGame, useS } from './store';
 import { FirstHint } from './Tutorial';
@@ -19,7 +21,7 @@ export function EventSheet() {
     <div className="overlay">
       <div className="sheet event" key={v.uid}>
         <div className="ev-head">
-          <span className="ev-icon">{v.icon}</span>
+          <span className={`ev-icon tag-${v.tag}`}><Ico icon={eventIcon(s.activeEvent!.defId, v.tag)} size={26} /></span>
           <div>
             <span className={`chip tag-${v.tag}`}>{TAG[v.tag]}</span>
             <h2>{v.title}</h2>
@@ -54,7 +56,7 @@ export function DayReportSheet() {
       <div className="sheet report">
         <h2>{r.day}. gün kapandı</h2>
         <p className={`big-num ${r.net >= 0 ? 'good' : 'bad'}`}>{signedMoney(r.net)}</p>
-        <p className="note center">{money(r.startCash)} → {money(r.endCash)} · {r.matchesPlayed} maç oynandı</p>
+        <p className="note center">{money(r.startCash)} <Ico icon={ArrowRight} size={13} /> {money(r.endCash)} · {r.matchesPlayed} maç oynandı</p>
         <div className="report-cols">
           <div>
             <h4>Giren</h4>
@@ -82,7 +84,7 @@ export function DayReportSheet() {
           </div>
         )}
         <Btn kind="primary big" onClick={() => dispatch({ type: 'START_NEXT_DAY' })}>
-          ☀️ {r.day + 1}. güne başla
+          <Ico icon={Sun} /> {r.day + 1}. güne başla
         </Btn>
       </div>
     </div>
@@ -97,7 +99,7 @@ export function EndScreen() {
   return (
     <div className="overlay">
       <div className={`sheet end ${o.won ? 'won' : 'lost'}`}>
-        <div className="end-icon">{o.won ? '🏆' : '📉'}</div>
+        <div className="end-icon"><Ico icon={o.won ? Trophy : TrendingDown} size={44} /></div>
         <h2>{o.title}</h2>
         <p>{o.text}</p>
         <div className="kpis">
@@ -109,7 +111,7 @@ export function EndScreen() {
         </div>
         {o.won && (
           <>
-            <Btn kind="primary big" onClick={() => dispatch({ type: 'CONTINUE_SEASON' })}>{nextSn}. sezona devam →</Btn>
+            <Btn kind="primary big" onClick={() => dispatch({ type: 'CONTINUE_SEASON' })}>{nextSn}. sezona devam <Ico icon={ArrowRight} /></Btn>
             <p className="note center">Dükkânların ve paran seninle. Yeni senetler gelir, kira zamlanır; hedef 30 günde net {money(finance.seasonTarget(nextSn))}.</p>
           </>
         )}

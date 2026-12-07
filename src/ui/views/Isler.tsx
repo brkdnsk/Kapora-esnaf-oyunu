@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { ArrowUpCircle, Link2, Lock, Store, Target, TrendingUp } from 'lucide-react';
+import { BIZ_ICO, Ico } from '../icons';
 import { biz, finance, money, type BizId } from '../../engine';
 import { Bar, Btn, Card } from '../common';
 import { useGame, useS } from '../store';
@@ -17,13 +19,13 @@ function BizCard({ id }: { id: BizId }) {
     return (
       <section className={`card bizc ${locked ? 'locked' : ''}`}>
         <div className="biz-h">
-          <span className="biz-ico">{d.icon}</span>
+          <span className={`biz-ico biz-${id}`}><Ico icon={BIZ_ICO[id]} size={22} /></span>
           <div>
             <b>{d.name}</b>
             <small>{d.pitch}</small>
           </div>
         </div>
-        <p className="biz-syn">➕ {d.synergy}</p>
+        <p className="biz-syn"><Ico icon={Link2} size={14} /> {d.synergy}</p>
         <dl className="specs">
           <div><dt>Kuruluş</dt><dd>{money(d.cost)}</dd></div>
           <div><dt>Günlük gider</dt><dd>{money(d.dailyCost)}</dd></div>
@@ -31,7 +33,7 @@ function BizCard({ id }: { id: BizId }) {
           <div><dt>Müşteri başı</dt><dd>~{money(d.ticket)}</dd></div>
         </dl>
         {locked && locked !== 'Zaten senin' ? (
-          <p className="note">🔒 {locked}</p>
+          <p className="note lock"><Ico icon={Lock} size={14} /> {locked}</p>
         ) : (
           <div className="row">
             <Btn kind="primary" onClick={() => confirm(`${d.name} nakitle kurulsun mu? ${money(d.cost)}`) && dispatch({ type: 'BIZ_OPEN', id, senet: false })} disabled={biz.canOpen(s, id, false)}>
@@ -54,7 +56,7 @@ function BizCard({ id }: { id: BizId }) {
   return (
     <section className="card bizc owned">
       <div className="biz-h">
-        <span className="biz-ico">{d.icon}</span>
+        <span className={`biz-ico biz-${id}`}><Ico icon={BIZ_ICO[id]} size={22} /></span>
         <div>
           <b>{d.name} <small className="chip">Sv.{b.level}</small></b>
           <small>{open ? `Açık · saatte ~${biz.expectedPerHour(s, id, H).toFixed(1)} müşteri` : 'Kapalı'}{b.boostDays > 0 ? ` · kampanya ${b.boostDays} gün` : ''}</small>
@@ -69,14 +71,14 @@ function BizCard({ id }: { id: BizId }) {
         <small>Bakım %{Math.round(b.condition)}</small>
         <Bar v={b.condition} />
       </div>
-      <p className="biz-syn">➕ {d.synergy}</p>
+      <p className="biz-syn"><Ico icon={Link2} size={14} /> {d.synergy}</p>
       <div className="row">
         <Btn kind="sm" onClick={() => dispatch({ type: 'BIZ_MAINTAIN', id })} disabled={biz.canMaintainBiz(s, id)}>
           Bakım · {money(d.maintCost)}
         </Btn>
         {b.level < biz.MAX_BIZ_LEVEL && (
           <Btn kind="sm ghost" onClick={() => confirm(`${d.name} ${b.level + 1}. seviye: ${money(d.upgradeCost * b.level)}`) && dispatch({ type: 'BIZ_UPGRADE', id })} disabled={biz.canUpgradeBiz(s, id)}>
-            ⬆ Büyüt · {money(d.upgradeCost * b.level)}
+            <Ico icon={ArrowUpCircle} size={15} /> Büyüt · {money(d.upgradeCost * b.level)}
           </Btn>
         )}
       </div>
@@ -91,7 +93,7 @@ function SeasonGoal() {
   const target = s.seasonTarget ?? 0;
   const left = finance.seasonEnd(s) - s.day;
   return (
-    <Card title={`🎯 ${sn}. sezon hedefi`} right={<small className="muted">{left} gün kaldı</small>}>
+    <Card title={<><Ico icon={Target} size={17} /> {sn}. sezon hedefi</>} right={<small className="muted">{left} gün kaldı</small>}>
       <div className="goal">
         <div>
           <small>Net durum</small>
@@ -112,8 +114,8 @@ export function IslerView() {
   return (
     <div className="stack">
       <div className="seg top">
-        <button className={sub === 'dukkan' ? 'on' : ''} onClick={() => setSub('dukkan')}>🏪 Dükkânlar</button>
-        <button className={sub === 'borsa' ? 'on' : ''} onClick={() => setSub('borsa')}>📈 Borsa & Altın</button>
+        <button className={sub === 'dukkan' ? 'on' : ''} onClick={() => setSub('dukkan')}><Ico icon={Store} size={15} /> Dükkânlar</button>
+        <button className={sub === 'borsa' ? 'on' : ''} onClick={() => setSub('borsa')}><Ico icon={TrendingUp} size={15} /> Borsa & Altın</button>
       </div>
       {sub === 'dukkan' ? (
         <>

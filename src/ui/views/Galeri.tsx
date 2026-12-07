@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { CarFront, CircleCheck, Handshake, Search, Wrench } from 'lucide-react';
+import { Ico } from '../icons';
 import { BAL, gallery, money, negotiation, pct, round, SELLER_LABEL, staff, type CarOffer, type Vehicle } from '../../engine';
 import { Btn, Card, Spark } from '../common';
 import { useGame, useS } from '../store';
@@ -53,7 +55,7 @@ function StockCar({ v }: { v: Vehicle }) {
   return (
     <section className={`card car ${open ? 'open' : ''}`}>
       <button className="car-sum" onClick={() => setOpen(!open)}>
-        <span className="car-ico">🚘</span>
+        <span className="car-ico"><Ico icon={CarFront} size={22} /></span>
         <div>
           <b>{v.title}</b>
           <small>
@@ -80,15 +82,15 @@ function StockCar({ v }: { v: Vehicle }) {
             <div><dt>Piyasa (temiz)</dt><dd>{money(v.marketValue)}</dd></div>
             <div><dt>Bildiğin değer</dt><dd><b>{money(visible)}</b></dd></div>
           </dl>
-          <h4>Ekspertiz {v.expertiseDone ? '✓' : <span className="muted">(yapılmadı)</span>}</h4>
+          <h4>Ekspertiz {v.expertiseDone ? <Ico icon={CircleCheck} size={14} className="good" /> : <span className="muted">(yapılmadı)</span>}</h4>
           <DefectList v={v} repair />
           {!v.expertiseDone && (
             <div className="row">
               {staff.staffOf(s, 'usta') && (
-                <Btn kind="sm grow" onClick={() => dispatch({ type: 'CAR_PEEK', id: v.id })} disabled={staff.canPeek(s, v)}>🔧 Usta baksın (1 sa)</Btn>
+                <Btn kind="sm grow" onClick={() => dispatch({ type: 'CAR_PEEK', id: v.id })} disabled={staff.canPeek(s, v)}><Ico icon={Wrench} size={15} /> Usta baksın (1 sa)</Btn>
               )}
               <Btn kind="sm grow" onClick={() => dispatch({ type: 'CAR_EXPERTISE', id: v.id })} disabled={gallery.canExpertise(s, v)}>
-                🔍 Ekspertiz {money(gallery.expertisePrice(s))} · 2 sa
+                <Ico icon={Search} size={15} /> Ekspertiz {money(gallery.expertisePrice(s))} · 2 sa
               </Btn>
             </div>
           )}
@@ -169,15 +171,15 @@ function OfferCard({ o }: { o: CarOffer }) {
       </p>
       <div className="row">
         {!v.expertiseDone && staff.staffOf(s, 'usta') && !v.peeked && (
-          <Btn kind="sm" onClick={() => dispatch({ type: 'OFFER_PEEK', id: o.id })} disabled={staff.canPeek(s, v)}>🔧 Usta</Btn>
+          <Btn kind="sm" onClick={() => dispatch({ type: 'OFFER_PEEK', id: o.id })} disabled={staff.canPeek(s, v)}><Ico icon={Wrench} size={15} /> Usta</Btn>
         )}
         {!v.expertiseDone && (
           <Btn kind="sm" onClick={() => dispatch({ type: 'OFFER_EXPERTISE', id: o.id })} disabled={gallery.canOfferExpertise(s, o)}>
-            🔍 Ekspertiz {money(gallery.expertisePrice(s))}
+            <Ico icon={Search} size={15} /> Ekspertiz {money(gallery.expertisePrice(s))}
           </Btn>
         )}
         <Btn kind="sm primary grow" onClick={() => dispatch({ type: 'NEG_START_BUY', id: o.id })} disabled={negotiation.canStartBuy(s, o.id)}>
-          🤝 Pazarlığa otur
+          <Ico icon={Handshake} size={15} /> Pazarlığa otur
         </Btn>
       </div>
     </section>
@@ -224,7 +226,7 @@ export function GaleriView() {
               <ul className="tx">
                 {sold.map((v) => (
                   <li key={v.id}>
-                    <span>🚘</span>
+                    <span className="muted"><Ico icon={CarFront} size={16} /></span>
                     <span>{v.title}</span>
                     <b className={(v.soldFor ?? 0) >= v.boughtFor ? 'good' : 'bad'}>{money((v.soldFor ?? 0) - v.boughtFor)}</b>
                   </li>

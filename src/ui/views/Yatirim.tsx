@@ -1,4 +1,6 @@
 import { BAL, market, money, pct } from '../../engine';
+import { CandlestickChart, Coins } from 'lucide-react';
+import { Ico } from '../icons';
 import { Btn, Card, Spark } from '../common';
 import { useGame, useS } from '../store';
 
@@ -15,7 +17,7 @@ export function YatirimView() {
 
   return (
     <div className="stack">
-      <Card title="🪙 Gram altın" right={<span className={`chip ${market.isJewelerOpen(s) ? 'good' : 'muted'}`}>Kuyumcu {market.isJewelerOpen(s) ? 'açık' : 'kapalı'}</span>}>
+      <Card title={<><Ico icon={Coins} size={17} /> Gram altın</>} right={<span className={`chip ${market.isJewelerOpen(s) ? 'good' : 'muted'}`}>Kuyumcu {market.isJewelerOpen(s) ? 'açık' : 'kapalı'}</span>}>
         <div className="asset-row">
           <div>
             <small>Alış / Satış</small>
@@ -37,7 +39,7 @@ export function YatirimView() {
         </div>
       </Card>
 
-      <Card title="📈 Borsa" right={<span className={`chip ${open ? 'good' : 'muted'}`}>Seans {open ? 'açık' : 'kapalı'} · 10–18</span>}>
+      <Card title={<><Ico icon={CandlestickChart} size={17} /> Borsa</>} right={<span className={`chip ${open ? 'good' : 'muted'}`}>Seans {open ? 'açık' : 'kapalı'} · 10–18</span>}>
         <p className="note">Kurgusal şirketler. Fiyatlar gün sonunda değişir, günlük ±%10 limit. Satışta para <b>T+2</b> gün sonra kasaya girer{pending ? ` (bekleyen ${money(pending)})` : ''}. Kahve tüyolarına dikkat.</p>
         <ul className="stocks">
           {m.stocks.map((st) => {

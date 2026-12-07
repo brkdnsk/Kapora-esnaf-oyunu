@@ -87,7 +87,7 @@ export function openBiz(s: GameState, id: BizId, senet: boolean) {
   } else addCash(s, -d.cost, 'isletme', `${d.name} kuruluşu`);
   s.biz[id] = { level: 1, condition: 100, openedDay: s.day, todayCustomers: 0, todayIncome: 0, lastDayIncome: 0, boostDays: 0 };
   adjTrust(s, 2);
-  log(s, `${d.icon} ${d.name} açıldı! Hayırlı olsun.`, 'good');
+  log(s, `${d.name} açıldı! Hayırlı olsun.`, 'good');
 }
 
 export function canUpgradeBiz(s: GameState, id: BizId): string | null {
@@ -103,7 +103,7 @@ export function upgradeBiz(s: GameState, id: BizId) {
   addCash(s, -c, 'isletme', `${BIZ[id].name} büyütme`);
   b.level++;
   b.condition = 100;
-  log(s, `${BIZ[id].icon} ${BIZ[id].name} ${b.level}. seviyeye büyüdü.`, 'good');
+  log(s, `${BIZ[id].name} ${b.level}. seviyeye büyüdü.`, 'good');
 }
 
 export function canMaintainBiz(s: GameState, id: BizId): string | null {
@@ -164,7 +164,7 @@ export function bizDailyClose(s: GameState) {
     b.todayIncome = 0;
     b.todayCustomers = 0;
     if (b.boostDays > 0) b.boostDays--;
-    if (b.condition < 30) log(s, `${BIZ[id].icon} ${BIZ[id].name} bakımsız, müşteri kaçıyor (%${Math.round(b.condition)}).`, 'warn');
+    if (b.condition < 30) log(s, `${BIZ[id].name} bakımsız, müşteri kaçıyor (%${Math.round(b.condition)}).`, 'warn');
   }
   if (owns(s, 'kahvehane')) adjTrust(s, 0.3);
 }

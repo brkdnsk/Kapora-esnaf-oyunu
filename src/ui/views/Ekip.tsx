@@ -1,11 +1,12 @@
 import { money, staff as st, type Staff } from '../../engine';
+import { Ico, ROLE_ICO } from '../icons';
 import { Bar, Btn, Card } from '../common';
 import { useGame, useS } from '../store';
 
 function Traits({ x }: { x: Staff }) {
   return (
     <div className="chips">
-      <span className="chip">{st.ROLE_ICON[x.role]} {st.ROLE_LABEL[x.role]}</span>
+      <span className="chip"><Ico icon={ROLE_ICO[x.role]} size={14} /> {st.ROLE_LABEL[x.role]}</span>
       {st.isTemperamental(x) ? <span className="chip warn">Kaprisli</span> : x.temper < 0.25 ? <span className="chip good">Sakin</span> : <span className="chip">Normal huy</span>}
       {x.skill >= 80 && <span className="chip info">Ustalığı yüksek</span>}
       {x.skill < 50 && <span className="chip bad">Hata yapabilir</span>}

@@ -176,7 +176,7 @@ export function continueSeason(s: GameState, debtMul: number) {
   addNote(s, { direction: 'borc', amount: 80000 * m, dueDay: d0 + 13, counterparty: 'Esnaf Kooperatifi', reason: 'Yeni dönem kredi taksiti' });
   addNote(s, { direction: 'borc', amount: 80000 * m, dueDay: d0 + 20, counterparty: 'Oto pazarı Cevdet', reason: 'Toplu araç senedi' });
   addNote(s, { direction: 'borc', amount: 50000 * m, dueDay: d0 + 27, counterparty: 'Vergi dairesi', reason: 'Vergi ve SGK yapılandırması' });
-  log(s, `🎉 ${sn}. sezon başladı! Hedef: ${s.seasonEnd}. günde net ${money(s.seasonTarget)}. Kira %${25 * (sn - 1)} zamlandı.`, 'good');
+  log(s, `${sn}. sezon başladı! Hedef: ${s.seasonEnd}. günde net ${money(s.seasonTarget)}. Kira %${25 * (sn - 1)} zamlandı.`, 'good');
 }
 
 /** Kasa eksiye düştüyse sabah kredi kartına yazılır */

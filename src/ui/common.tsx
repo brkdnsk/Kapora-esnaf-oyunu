@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { clock, type LogEntry } from '../engine';
+import { clean } from './icons';
 
 export function Card({ title, right, children, className = '' }: { title?: ReactNode; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
@@ -40,7 +41,7 @@ export function LogFeed({ entries, limit = 6 }: { entries: LogEntry[]; limit?: n
       {list.map((l, i) => (
         <li key={`${l.day}-${l.minute}-${i}`} className={l.tone}>
           <time>{clock(l.minute)}</time>
-          <span>{l.text}</span>
+          <span>{clean(l.text)}</span>
         </li>
       ))}
     </ul>

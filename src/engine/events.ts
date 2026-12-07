@@ -94,7 +94,7 @@ export function rollRandomEvents(s: GameState) {
   if (ctx === null) return;
   s.cooldowns[def.id] = s.day + def.random!.cooldown;
   if (def.news) {
-    log(s, `${def.icon} ${def.text(ctx, s)}`, 'info');
+    log(s, `${def.text(ctx, s)}`, 'info');
     def.choices(ctx, s)[0]?.apply(s);
     return;
   }

@@ -115,7 +115,7 @@ export function morningNews(s: GameState) {
     const truthful = chance(s, 0.7);
     st.pendingShock += truthful ? dir * mag : -dir * mag * 0.4;
     const tpl = pick(s, dir > 0 ? NEWS_POS : NEWS_NEG);
-    log(s, `📰 ${tpl.replace('{n}', st.name)} (${st.ticker})`, 'info');
+    log(s, `${tpl.replace('{n}', st.name)} (${st.ticker})`, 'info');
   }
 }
 

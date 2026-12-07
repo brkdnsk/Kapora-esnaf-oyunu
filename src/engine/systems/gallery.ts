@@ -161,7 +161,7 @@ export function galleryMorning(s: GameState) {
   if (chance(s, 0.15)) {
     const n = pick(s, GALLERY_NEWS);
     s.gallery.indexShock = n.shock;
-    log(s, `🚗 ${n.text}`, n.shock > 0 ? 'good' : 'warn');
+    log(s, `${n.text}`, n.shock > 0 ? 'good' : 'warn');
   }
 }
 

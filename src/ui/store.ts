@@ -3,7 +3,7 @@ import { moneyShort, newGame, step, type Action, type Difficulty, type GameState
 
 import { buzz, sfx } from './sfx';
 
-export interface Moment { id: number; icon: string; title: string; sub: string; tone: 'good' | 'bad' }
+export interface Moment { id: number; icon: 'sale' | 'protest'; title: string; sub: string; tone: 'good' | 'bad' }
 
 /** Büyük anlar ve sesler: önceki ve sonraki durumu karşılaştırır */
 function feel(cur: GameState, next: GameState, a: Action): Moment | null {
@@ -13,10 +13,10 @@ function feel(cur: GameState, next: GameState, a: Action): Moment | null {
     const was = cur.gallery.vehicles.find((x) => x.id === v.id);
     if (was && was.status !== 'satildi') {
       const p = v.soldFor - v.boughtFor;
-      m = { id: ++toastSeq, icon: '🚗', title: 'SATILDI!', sub: `${v.title}\n${p >= 0 ? 'Kâr' : 'Zarar'}: ${p >= 0 ? '+' : '−'}${moneyShort(Math.abs(p))}`, tone: p >= 0 ? 'good' : 'bad' };
+      m = { id: ++toastSeq, icon: 'sale', title: 'SATILDI!', sub: `${v.title}\n${p >= 0 ? 'Kâr' : 'Zarar'}: ${p >= 0 ? '+' : '−'}${moneyShort(Math.abs(p))}`, tone: p >= 0 ? 'good' : 'bad' };
     }
   }
-  if (next.protests > cur.protests) m = { id: ++toastSeq, icon: '⚖️', title: 'PROTESTO', sub: next.protests >= 2 ? 'İkinci protesto… icra kapıda.' : 'Senet protesto edildi. Bir daha olursa icra.', tone: 'bad' };
+  if (next.protests > cur.protests) m = { id: ++toastSeq, icon: 'protest', title: 'PROTESTO', sub: next.protests >= 2 ? 'İkinci protesto… icra kapıda.' : 'Senet protesto edildi. Bir daha olursa icra.', tone: 'bad' };
   if (m) {
     (m.tone === 'good' ? sfx.win : sfx.bad)();
     buzz(m.tone === 'good' ? 60 : [120, 60, 120]);

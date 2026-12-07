@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
+import { Footprints, Frown, Handshake, Meh, Repeat2, Smile, Wrench } from 'lucide-react';
+import { Ico } from './icons';
 import { gallery, money, negotiation as neg, round, staff, type PayMode, type Vehicle } from '../engine';
 import { Btn } from './common';
 import { useGame, useS } from './store';
 
-const MOOD = (m: number) => (m >= 3 ? '🙂' : m >= 2 ? '😐' : '😠');
+const MOOD = (m: number) => <Ico icon={m >= 3 ? Smile : m >= 2 ? Meh : Frown} size={18} className={m >= 3 ? 'good' : m >= 2 ? 'warn' : 'bad'} />;
 
 function TradeCar({ v, value }: { v: Vehicle; value: number }) {
   return (
     <div className="trade">
       <div className="trade-h">
-        <span>🔁</span>
+        <span className="ico-tile"><Ico icon={Repeat2} /></span>
         <div>
           <b>Takas: {v.title}</b>
           <small>{v.km.toLocaleString('tr-TR')} km · {v.fuel}</small>
@@ -81,7 +83,7 @@ export function NegotiationSheet() {
 
         {n.trade && n.mode === 'takas' && <TradeCar v={n.trade.vehicle} value={n.trade.value} />}
         {n.trade && n.mode === 'takas' && !n.result && staff.staffOf(s, 'usta') && !n.trade.vehicle.peeked && (
-          <Btn kind="sm" onClick={() => dispatch({ type: 'NEG_PEEK' })} disabled={staff.canPeek(s, n.trade.vehicle)}>🔧 Takas aracını ustaya göster</Btn>
+          <Btn kind="sm" onClick={() => dispatch({ type: 'NEG_PEEK' })} disabled={staff.canPeek(s, n.trade.vehicle)}><Ico icon={Wrench} size={15} /> Takas aracını ustaya göster</Btn>
         )}
 
         <div className="chat" ref={chatRef}>
@@ -144,7 +146,7 @@ export function NegotiationSheet() {
           </>
         ) : (
           <div className={`neg-result ${n.result}`}>
-            <b>{n.result === 'deal' ? `🤝 Anlaşma: ${money(n.dealPrice ?? 0)}` : '🚶 Anlaşma olmadı'}</b>
+            <b><Ico icon={n.result === 'deal' ? Handshake : Footprints} size={20} /> {n.result === 'deal' ? `Anlaşma: ${money(n.dealPrice ?? 0)}` : 'Anlaşma olmadı'}</b>
             <Btn kind="primary big" onClick={() => dispatch({ type: 'NEG_CLOSE' })}>Tamam</Btn>
           </div>
         )}

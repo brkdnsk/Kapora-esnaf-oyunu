@@ -1,4 +1,6 @@
 import { FACILITY_LABEL, hourLabel, MAINTENANCE, money, pitch, staff, UPGRADES, type FacilityKey, type PitchSlot } from '../../engine';
+import { ArrowUpCircle } from 'lucide-react';
+import { Ico } from '../icons';
 import { Bar, Btn, Card, LogFeed } from '../common';
 import { useGame, useS } from '../store';
 import { TutorialCard } from '../Tutorial';
@@ -141,7 +143,7 @@ function Facilities() {
                 </Btn>
                 {f.level < 2 && (
                   <Btn kind="sm ghost" onClick={() => confirm(`${u.label}: ${money(u.cost)}\n${u.desc}`) && dispatch({ type: 'UPGRADE', key: k })} disabled={pitch.canUpgrade(s, k)}>
-                    ⬆ {money(u.cost)}
+                    <Ico icon={ArrowUpCircle} size={14} /> {money(u.cost)}
                   </Btn>
                 )}
               </div>

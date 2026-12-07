@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
+import type { LucideIcon } from 'lucide-react';
+import { Car, CarFront, Download, FastForward, Goal, HardHat, Moon, Pause, Play, Scale, Store, Volume2, VolumeX, Wallet } from 'lucide-react';
+import { clean, Ico } from './icons';
 import { clock, DAY_END, DIFFICULTY, finance, money, moneyShort, SCENARIO_INTRO, WEEKDAYS, weekday, type Difficulty } from '../engine';
 import { useGame, useS, type Tab } from './store';
 import { isMuted, setMuted } from './sfx';
@@ -43,7 +46,7 @@ function InstallHint() {
   if (canPromptInstall())
     return (
       <button className="install" onClick={() => void promptInstall()}>
-        📲 Telefona yükle <small>internetsiz oynanır</small>
+        <Ico icon={Download} /> Telefona yükle <small>internetsiz oynanır</small>
       </button>
     );
   if (isIOS())
@@ -51,7 +54,7 @@ function InstallHint() {
       <p className="install-tip">Safari'de alttaki <b>Paylaş</b> düğmesine dokun, sonra <b>Ana Ekrana Ekle</b>. Oyun internetsiz çalışır.</p>
     ) : (
       <button className="install" onClick={() => setIosTip(true)}>
-        📲 Ana ekrana ekle <small>nasıl?</small>
+        <Ico icon={Download} /> Ana ekrana ekle <small>nasıl?</small>
       </button>
     );
   return null;
@@ -112,7 +115,7 @@ function MuteBtn() {
   const [m, setM] = useState(isMuted());
   return (
     <button className="tb-mute" onClick={() => { setMuted(!m); setM(!m); }} aria-label={m ? 'Sesi aç' : 'Sesi kapat'}>
-      {m ? '🔇' : '🔊'}
+      <Ico icon={m ? VolumeX : Volume2} size={16} />
     </button>
   );
 }
@@ -136,7 +139,7 @@ function TopBar() {
         <div className="tb-speed">
           {([0, 1, 2] as const).map((v) => (
             <button key={v} className={speed === v ? 'on' : ''} onClick={() => setSpeed(v)} aria-label={['Duraklat', 'Normal', 'Hızlı'][v]}>
-              {['⏸', '▶', '⏩'][v]}
+              <Ico icon={[Pause, Play, FastForward][v]} size={14} />
             </button>
           ))}
         </div>
@@ -171,7 +174,7 @@ function MomentPop() {
   if (!moment) return null;
   return (
     <button className={`moment ${moment.tone}`} key={moment.id} onClick={dropMoment}>
-      <span className="moment-ico">{moment.icon}</span>
+      <span className="moment-ico"><Ico icon={moment.icon === 'sale' ? CarFront : Scale} size={34} /></span>
       <b>{moment.title}</b>
       <small>{moment.sub}</small>
     </button>
@@ -188,7 +191,7 @@ function Toasts() {
   return (
     <div className="toasts" aria-live="polite">
       {toasts.map((t) => (
-        <div key={t.id} className={`toast ${t.tone}`}>{t.text}</div>
+        <div key={t.id} className={`toast ${t.tone}`}>{clean(t.text)}</div>
       ))}
     </div>
   );
@@ -223,12 +226,12 @@ function Meter({ label, v }: { label: string; v: number }) {
   );
 }
 
-const TABS: { id: Tab; icon: string; label: string }[] = [
-  { id: 'saha', icon: '⚽', label: 'Saha' },
-  { id: 'galeri', icon: '🚗', label: 'Galeri' },
-  { id: 'kasa', icon: '🧾', label: 'Kasa' },
-  { id: 'yatirim', icon: '🏪', label: 'İşler' },
-  { id: 'ekip', icon: '👷', label: 'Ekip' },
+const TABS: { id: Tab; icon: LucideIcon; label: string }[] = [
+  { id: 'saha', icon: Goal, label: 'Saha' },
+  { id: 'galeri', icon: Car, label: 'Galeri' },
+  { id: 'kasa', icon: Wallet, label: 'Kasa' },
+  { id: 'yatirim', icon: Store, label: 'İşler' },
+  { id: 'ekip', icon: HardHat, label: 'Ekip' },
 ];
 
 function BottomNav() {
@@ -239,12 +242,12 @@ function BottomNav() {
     <nav className="bottomnav">
       {TABS.map((t) => (
         <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)} aria-label={t.label}>
-          <span>{t.icon}</span>
+          <span><Ico icon={t.icon} size={21} /></span>
           <small>{t.label}</small>
         </button>
       ))}
       <button className={`endday ${ff ? 'on' : ''} ${evening ? 'pulse' : ''}`} onClick={() => setFF(!ff)} aria-label={ff ? 'Durdur' : 'Günü bitir'}>
-        <span>{ff ? '⏸' : '🌙'}</span>
+        <span><Ico icon={ff ? Pause : Moon} size={20} /></span>
         <small>{ff ? 'Durdur' : 'Günü bitir'}</small>
       </button>
     </nav>
