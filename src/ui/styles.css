@@ -375,3 +375,20 @@ h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; color: v
 .toast.bad { border-left-color: var(--bad); }
 .toast.warn { border-left-color: var(--warn); }
 @keyframes toastIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+
+/* ---- dayının defteri ---- */
+.tut { border-color: #f5b83d55; background: linear-gradient(180deg, #f5b83d10, transparent 70%), var(--panel); }
+.tut-h { display: flex; align-items: center; gap: 8px; }
+.tut-h small { color: var(--muted); margin-left: auto; }
+.tut-x { background: none; border: 0; color: var(--muted); font-size: 14px; cursor: pointer; padding: 4px 6px; }
+.tut ul { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tut li { display: flex; gap: 8px; align-items: center; font-size: 13.5px; }
+.tut li > span { width: 16px; text-align: center; color: var(--muted); }
+.tut li.done { color: var(--muted); text-decoration: line-through; }
+.tut li.done > span { color: var(--good); }
+.tut li.cur { font-weight: 700; }
+.tut li.cur > span { color: var(--accent); }
+.tut li button { background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+.tut li em { font-style: normal; }
+.tut-tip { margin: 10px 0 0; font-size: 12.5px; line-height: 1.45; color: #c5cfdd; background: #0a101a; border-radius: 10px; padding: 9px 10px; }
+.first-hint { margin: -4px 0 12px; font-size: 12.5px; line-height: 1.45; color: #e9d7a6; background: #f5b83d14; border: 1px solid #f5b83d33; border-radius: 10px; padding: 9px 10px; }

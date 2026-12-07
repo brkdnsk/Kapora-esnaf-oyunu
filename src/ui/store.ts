@@ -15,6 +15,22 @@ function newLogs(prev: GameState, next: GameState): LogEntry[] {
 
 export type Tab = 'saha' | 'galeri' | 'kasa' | 'yatirim' | 'ekip';
 const SAVE_KEY = 'esnaf-save-v1';
+const TUT_KEY = 'esnaf-tut-v1';
+interface TutSave { tut: string[]; tutHidden: boolean; seenHints: string[] }
+function loadTut(): TutSave {
+  try {
+    return { tut: [], tutHidden: false, seenHints: [], ...JSON.parse(localStorage.getItem(TUT_KEY) ?? '{}') };
+  } catch {
+    return { tut: [], tutHidden: false, seenHints: [] };
+  }
+}
+function saveTut(t: TutSave) {
+  try {
+    localStorage.setItem(TUT_KEY, JSON.stringify(t));
+  } catch {
+    /* önemsiz */
+  }
+}
 
 interface Store {
   state: GameState | null;
@@ -22,6 +38,12 @@ interface Store {
   speed: 0 | 1 | 2;
   ff: boolean; // günü hızlı bitir
   toasts: Toast[];
+  tut: string[];
+  tutHidden: boolean;
+  seenHints: string[];
+  markTut: (id: string) => void;
+  hideTut: () => void;
+  seeHint: (id: string) => void;
   dropToast: (id: number) => void;
   dispatch: (a: Action) => void;
   newGame: (d?: Difficulty) => void;
@@ -48,6 +70,23 @@ export const useGame = create<Store>((set, get) => ({
   speed: 1,
   ff: false,
   toasts: [],
+  ...loadTut(),
+  markTut: (id) => {
+    if (get().tut.includes(id)) return;
+    const tut = [...get().tut, id];
+    set({ tut });
+    saveTut({ tut, tutHidden: get().tutHidden, seenHints: get().seenHints });
+  },
+  hideTut: () => {
+    set({ tutHidden: true });
+    saveTut({ tut: get().tut, tutHidden: true, seenHints: get().seenHints });
+  },
+  seeHint: (id) => {
+    if (get().seenHints.includes(id)) return;
+    const seenHints = [...get().seenHints, id];
+    set({ seenHints });
+    saveTut({ tut: get().tut, tutHidden: get().tutHidden, seenHints });
+  },
   dropToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
   dispatch: (a) => {
     const cur = get().state;
@@ -69,11 +108,15 @@ export const useGame = create<Store>((set, get) => ({
       ? [...get().toasts, ...fresh.map((e) => ({ id: ++toastSeq, text: e.text, tone: e.tone }))].slice(-3)
       : get().toasts;
     set({ state: next, ff: next.phase === 'playing' ? get().ff : false, toasts });
+    if (a.type === 'MAINTAIN' || a.type === 'SET_PRICE' || a.type === 'UPGRADE') get().markTut('saha');
+    if (a.type === 'RESOLVE') get().seeHint(cur.activeEvent?.defId ?? '');
+    if (a.type === 'NEG_CLOSE' || a.type === 'NEG_LEAVE') get().seeHint('arac_alicisi');
     save(next);
   },
   newGame: (d) => {
     const s = newGame(undefined, d ?? get().state?.difficulty ?? 'normal');
-    set({ state: s, tab: 'saha', speed: 1, ff: false, toasts: [] });
+    set({ state: s, tab: 'saha', speed: 1, ff: false, toasts: [], tut: [], tutHidden: false });
+    saveTut({ tut: [], tutHidden: false, seenHints: get().seenHints });
     save(s);
   },
   hasSave: () => {
@@ -97,7 +140,10 @@ export const useGame = create<Store>((set, get) => ({
     }
   },
   quit: () => set({ state: null, ff: false }),
-  setTab: (tab) => set({ tab }),
+  setTab: (tab) => {
+    set({ tab });
+    if (tab === 'kasa' || tab === 'ekip' || tab === 'galeri') get().markTut(tab);
+  },
   setSpeed: (speed) => set({ speed }),
   setFF: (ff) => set({ ff }),
 }));

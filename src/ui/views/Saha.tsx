@@ -1,6 +1,7 @@
 import { FACILITY_LABEL, hourLabel, MAINTENANCE, money, pitch, staff, UPGRADES, type FacilityKey, type PitchSlot } from '../../engine';
 import { Bar, Btn, Card, LogFeed } from '../common';
 import { useGame, useS } from '../store';
+import { TutorialCard } from '../Tutorial';
 
 const STATUS: Record<PitchSlot['status'], { label: string; cls: string }> = {
   bos: { label: 'Boş', cls: 'muted' },
@@ -160,6 +161,7 @@ export function SahaView() {
   const s = useS();
   return (
     <div className="stack">
+      <TutorialCard />
       <PitchScene />
       <Card title="Son olaylar">
         <LogFeed entries={s.log} limit={5} />

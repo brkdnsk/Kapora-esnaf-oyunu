@@ -187,6 +187,7 @@ function OfferCard({ o }: { o: CarOffer }) {
 export function GaleriView() {
   const s = useS();
   const [sub, setSub] = useState<'stok' | 'pazar'>('stok');
+  const markTut = useGame((x) => x.markTut);
   const g = s.gallery;
   const inStock = g.vehicles.filter((v) => v.status !== 'satildi');
   const sold = g.vehicles.filter((v) => v.status === 'satildi');
@@ -206,7 +207,7 @@ export function GaleriView() {
         </div>
         <div className="seg">
           <button className={sub === 'stok' ? 'on' : ''} onClick={() => setSub('stok')}>Stoğum {inStock.length}/{g.capacity}</button>
-          <button className={sub === 'pazar' ? 'on' : ''} onClick={() => setSub('pazar')}>Oto pazarı ({g.offers.length})</button>
+          <button className={sub === 'pazar' ? 'on' : ''} onClick={() => { setSub('pazar'); markTut('pazar'); }}>Oto pazarı ({g.offers.length})</button>
         </div>
       </Card>
 

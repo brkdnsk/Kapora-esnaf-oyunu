@@ -1,6 +1,7 @@
 import { DIFFICULTY, finance, getEventView, money, signedMoney, type TxCategory } from '../engine';
 import { Btn } from './common';
 import { useGame, useS } from './store';
+import { FirstHint } from './Tutorial';
 
 const CAT: Record<TxCategory, string> = {
   saha: 'Saha kirası', kantin: 'Kantin', arac: 'Galeri', tamir: 'Tamir', bakim: 'Bakım', yatirim_tesis: 'Tesis yatırımı',
@@ -25,6 +26,7 @@ export function EventSheet() {
           </div>
         </div>
         <p className="ev-text">{v.text}</p>
+        <FirstHint defId={s.activeEvent!.defId} />
         <div className="choices">
           {v.choices.map((c, i) => (
             <button key={i} className="choice" disabled={!!c.disabled} onClick={() => dispatch({ type: 'RESOLVE', choice: i })}>
