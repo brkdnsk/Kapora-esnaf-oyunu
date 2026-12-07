@@ -22,6 +22,8 @@ Node 22 gerekir (`nvm use`, bkz. `.nvmrc`).
 - Android / Chrome: giriş ekranındaki **📲 Telefona yükle** düğmesi.
 - iPhone / Safari: Paylaş → **Ana Ekrana Ekle**.
 
+GitHub Pages: `npm run deploy` derleyip `gh-pages` dalına gönderir (Settings → Pages → Branch: gh-pages / root).
+
 Yerelde denemek için: `npm run build && npx vite preview`.
 
 ## Mimari
