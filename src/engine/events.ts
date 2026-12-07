@@ -2,7 +2,10 @@ import { diff } from './difficulty';
 import { log, pullQueue } from './helpers';
 import { chance, weightedPick } from './rng';
 import type { GameState } from './types';
-import { EVENT_DEFS } from './content/events';
+import { EVENT_DEFS as BASE_DEFS } from './content/events';
+import { MORE_EVENTS } from './content/events2';
+
+const EVENT_DEFS = [...BASE_DEFS, ...MORE_EVENTS];
 
 export type EventTag = 'saha' | 'galeri' | 'kasa' | 'yan' | 'ekip' | 'genel';
 

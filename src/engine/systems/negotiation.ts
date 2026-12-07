@@ -191,7 +191,11 @@ export function canAcceptTheirs(s: GameState): string | null {
   const n = s.negotiation;
   if (!n || n.result) return 'Pazarlık bitti';
   if (n.side === 'alis') return canOffer(s, theirPrice(n));
-  if (n.mode === 'takas' && n.trade && theirPrice(n) - n.trade.value * MODE_FACTOR.takas < -s.cash) return 'Fark için kasa yetmiyor';
+  if (n.mode === 'takas' && n.trade) {
+    // fark negatifse (takas aracı daha değerli) farkı biz öderiz
+    const diff = theirPrice(n) - n.trade.value * MODE_FACTOR.takas;
+    if (diff < 0 && -diff > s.cash) return 'Fark için kasa yetmiyor';
+  }
   return null;
 }
 

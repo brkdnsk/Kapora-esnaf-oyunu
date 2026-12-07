@@ -130,8 +130,10 @@ export function playGame(seed: number, policy: Policy = 'usta', difficulty: Diff
       continue;
     }
     if (s.negotiation) {
-      if (policy === 'pasif') s = step(s, s.negotiation.result ? { type: 'NEG_CLOSE' } : { type: 'NEG_ACCEPT' });
-      else s = step(s, negotiate(s));
+      const a: Action = policy === 'pasif' ? (s.negotiation.result ? { type: 'NEG_CLOSE' } : { type: 'NEG_ACCEPT' }) : negotiate(s);
+      const t = step(s, a);
+      // geçersiz hamle: gerçek oyuncu gibi kalkıp gider
+      s = t === s ? step(s, { type: 'NEG_LEAVE' }) : t;
       continue;
     }
     if (s.activeEvent) {
