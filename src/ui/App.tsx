@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { clock, DAY_END, DIFFICULTY, finance, MAX_DAY, money, moneyShort, SCENARIO_INTRO, WEEKDAYS, weekday, type Difficulty } from '../engine';
 import { useGame, useS, type Tab } from './store';
+import { isMuted, setMuted } from './sfx';
 import { SahaView } from './views/Saha';
 import { GaleriView } from './views/Galeri';
 import { KasaView } from './views/Kasa';
@@ -78,6 +79,15 @@ function Intro() {
   );
 }
 
+function MuteBtn() {
+  const [m, setM] = useState(isMuted());
+  return (
+    <button className="tb-mute" onClick={() => { setMuted(!m); setM(!m); }} aria-label={m ? 'Sesi aç' : 'Sesi kapat'}>
+      {m ? '🔇' : '🔊'}
+    </button>
+  );
+}
+
 function TopBar() {
   const s = useS();
   const { speed, setSpeed, quit } = useGame();
@@ -93,6 +103,7 @@ function TopBar() {
           <span>{WEEKDAYS[weekday(s.day)]} · {DIFFICULTY[s.difficulty ?? 'normal'].label}</span>
         </button>
         <div className="tb-clock">{clock(s.minute)}</div>
+        <MuteBtn />
         <div className="tb-speed">
           {([0, 1, 2] as const).map((v) => (
             <button key={v} className={speed === v ? 'on' : ''} onClick={() => setSpeed(v)} aria-label={['Duraklat', 'Normal', 'Hızlı'][v]}>
@@ -118,6 +129,23 @@ function TopBar() {
         <Meter label="Memnun." v={s.satisfaction} />
       </div>
     </header>
+  );
+}
+
+function MomentPop() {
+  const { moment, dropMoment } = useGame();
+  useEffect(() => {
+    if (!moment) return;
+    const t = setTimeout(dropMoment, 2200);
+    return () => clearTimeout(t);
+  }, [moment, dropMoment]);
+  if (!moment) return null;
+  return (
+    <button className={`moment ${moment.tone}`} key={moment.id} onClick={dropMoment}>
+      <span className="moment-ico">{moment.icon}</span>
+      <b>{moment.title}</b>
+      <small>{moment.sub}</small>
+    </button>
   );
 }
 
@@ -210,6 +238,7 @@ function Game() {
       </main>
       <BottomNav />
       <Toasts />
+      <MomentPop />
       {s.negotiation && <NegotiationSheet />}
       {s.activeEvent && !s.negotiation && <EventSheet />}
       {s.phase === 'dayEnd' && <DayReportSheet />}

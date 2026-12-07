@@ -1,6 +1,39 @@
 import { create } from 'zustand';
 import { moneyShort, newGame, step, type Action, type Difficulty, type GameState, type LogEntry } from '../engine';
 
+import { buzz, sfx } from './sfx';
+
+export interface Moment { id: number; icon: string; title: string; sub: string; tone: 'good' | 'bad' }
+
+/** Büyük anlar ve sesler: önceki ve sonraki durumu karşılaştırır */
+function feel(cur: GameState, next: GameState, a: Action): Moment | null {
+  let m: Moment | null = null;
+  for (const v of next.gallery.vehicles) {
+    if (v.status !== 'satildi' || v.soldFor == null) continue;
+    const was = cur.gallery.vehicles.find((x) => x.id === v.id);
+    if (was && was.status !== 'satildi') {
+      const p = v.soldFor - v.boughtFor;
+      m = { id: ++toastSeq, icon: '🚗', title: 'SATILDI!', sub: `${v.title}\n${p >= 0 ? 'Kâr' : 'Zarar'}: ${p >= 0 ? '+' : '−'}${moneyShort(Math.abs(p))}`, tone: p >= 0 ? 'good' : 'bad' };
+    }
+  }
+  if (next.protests > cur.protests) m = { id: ++toastSeq, icon: '⚖️', title: 'PROTESTO', sub: next.protests >= 2 ? 'İkinci protesto… icra kapıda.' : 'Senet protesto edildi. Bir daha olursa icra.', tone: 'bad' };
+  if (m) {
+    (m.tone === 'good' ? sfx.win : sfx.bad)();
+    buzz(m.tone === 'good' ? 60 : [120, 60, 120]);
+    return m;
+  }
+  if (next.activeEvent && next.activeEvent.uid !== cur.activeEvent?.uid) {
+    if (next.activeEvent.defId === 'senet_odenemedi') { sfx.bad(); buzz([80, 40, 80]); } else sfx.card();
+    return null;
+  }
+  if (next.phase === 'over' && cur.phase !== 'over') { (next.outcome?.won ? sfx.win : sfx.bad)(); return null; }
+  const dc = next.cash - cur.cash;
+  const passive = a.type === 'TICK' || a.type === 'END_DAY';
+  if (dc >= (passive ? 2000 : 100)) sfx.coin();
+  else if (!passive && dc <= -1000) sfx.spend();
+  return null;
+}
+
 export interface Toast { id: number; text: string; tone: LogEntry['tone'] }
 let toastSeq = 0;
 const logKey = (e: LogEntry) => `${e.day}|${e.minute}|${e.text}`;
@@ -38,6 +71,8 @@ interface Store {
   speed: 0 | 1 | 2;
   ff: boolean; // günü hızlı bitir
   toasts: Toast[];
+  moment: Moment | null;
+  dropMoment: () => void;
   tut: string[];
   tutHidden: boolean;
   seenHints: string[];
@@ -70,6 +105,8 @@ export const useGame = create<Store>((set, get) => ({
   speed: 1,
   ff: false,
   toasts: [],
+  moment: null,
+  dropMoment: () => set({ moment: null }),
   ...loadTut(),
   markTut: (id) => {
     if (get().tut.includes(id)) return;
@@ -107,7 +144,8 @@ export const useGame = create<Store>((set, get) => ({
     const toasts = fresh.length && next.phase === 'playing'
       ? [...get().toasts, ...fresh.map((e) => ({ id: ++toastSeq, text: e.text, tone: e.tone }))].slice(-3)
       : get().toasts;
-    set({ state: next, ff: next.phase === 'playing' ? get().ff : false, toasts });
+    const moment = feel(cur, next, a) ?? get().moment;
+    set({ state: next, ff: next.phase === 'playing' ? get().ff : false, toasts, moment });
     if (a.type === 'MAINTAIN' || a.type === 'SET_PRICE' || a.type === 'UPGRADE') get().markTut('saha');
     if (a.type === 'RESOLVE') get().seeHint(cur.activeEvent?.defId ?? '');
     if (a.type === 'NEG_CLOSE' || a.type === 'NEG_LEAVE') get().seeHint('arac_alicisi');
