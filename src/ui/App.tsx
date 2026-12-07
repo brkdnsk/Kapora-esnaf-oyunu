@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { clock, DAY_END, DIFFICULTY, finance, money, moneyShort, SCENARIO_INTRO, WEEKDAYS, weekday, type Difficulty } from '../engine';
 import { useGame, useS, type Tab } from './store';
 import { isMuted, setMuted } from './sfx';
+import { canPromptInstall, isIOS, isStandalone, onInstallChange, promptInstall } from './pwa';
 import { SahaView } from './views/Saha';
 import { GaleriView } from './views/Galeri';
 import { KasaView } from './views/Kasa';
@@ -27,6 +28,33 @@ function useTicker() {
     const id = setInterval(() => dispatch({ type: 'TICK', minutes: ff ? 15 : 5 * speed }), ff ? 45 : 1000);
     return () => clearInterval(id);
   }, [running, ff, speed, dispatch]);
+}
+
+function InstallHint() {
+  const [, force] = useState(0);
+  const [iosTip, setIosTip] = useState(false);
+  useEffect(() => {
+    const off = onInstallChange(() => force((x) => x + 1));
+    return () => {
+      off();
+    };
+  }, []);
+  if (isStandalone()) return null;
+  if (canPromptInstall())
+    return (
+      <button className="install" onClick={() => void promptInstall()}>
+        📲 Telefona yükle <small>internetsiz oynanır</small>
+      </button>
+    );
+  if (isIOS())
+    return iosTip ? (
+      <p className="install-tip">Safari'de alttaki <b>Paylaş</b> düğmesine dokun, sonra <b>Ana Ekrana Ekle</b>. Oyun internetsiz çalışır.</p>
+    ) : (
+      <button className="install" onClick={() => setIosTip(true)}>
+        📲 Ana ekrana ekle <small>nasıl?</small>
+      </button>
+    );
+  return null;
 }
 
 function Intro() {
@@ -56,6 +84,7 @@ function Intro() {
           ))}
         </div>
       )}
+      <InstallHint />
       <div className="intro-actions">
         {!pick && can && (
           <button className="btn primary big" onClick={() => loadSave()}>

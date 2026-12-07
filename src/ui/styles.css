@@ -424,3 +424,8 @@ h4 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.6px; color: v
 .biz-cond small { color: var(--muted); font-size: 11.5px; }
 .goal { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .goal b { font-size: 16px; }
+
+/* ---- telefona yükle ---- */
+.install { align-self: stretch; margin-top: 18px; margin-bottom: 4px; background: #5aa8ff1a; color: var(--text); border: 1px dashed #5aa8ff88; border-radius: 14px; padding: 12px; font-weight: 700; font-size: 14px; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 8px; }
+.install small { color: var(--muted); font-weight: 500; }
+.install-tip { margin-top: 18px; margin-bottom: 4px; font-size: 13px; line-height: 1.5; background: #0a101a; border-radius: 12px; padding: 10px 12px; color: #c5cfdd; }

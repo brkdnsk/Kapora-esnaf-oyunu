@@ -7,9 +7,22 @@ Türkiye esnaf gerçekliğine oturan, dikey (9:16) oynanan bir girişimci simül
 ```bash
 npm install
 npm run dev      # http://localhost:5173 (telefon görünümü için tarayıcıda mobil görünüm)
-npm test         # motor testleri + denge simülasyonu
-npm run build
+npm test         # motor testleri (hızlı)
+npm run sim      # denge simülasyonu (Kolay/Normal/Zor, uzun sürer)
+npm run build    # dist/ : çevrimdışı çalışan PWA
 ```
+
+Node 22 gerekir (`nvm use`, bkz. `.nvmrc`).
+
+## Telefona yükleme (çevrimdışı)
+
+`npm run build` çıktısı (`dist/`) herhangi bir statik sunucuda (HTTPS) yayınlanabilir; yollar görelidir, alt klasörde de çalışır.
+İlk açılışta servis işçisi tüm dosyaları önbelleğe alır, sonrasında oyun internetsiz açılır.
+
+- Android / Chrome: giriş ekranındaki **📲 Telefona yükle** düğmesi.
+- iPhone / Safari: Paylaş → **Ana Ekrana Ekle**.
+
+Yerelde denemek için: `npm run build && npx vite preview`.
 
 ## Mimari
 
