@@ -1,3 +1,4 @@
+import { afterStep } from './systems/career';
 import { advance, maybeFinalize, startNextDay } from './clock';
 import { DAY_END } from './constants';
 import { ensureDefsLoaded, resolveEvent } from './events';
@@ -53,6 +54,12 @@ export type Action =
   | { type: 'OFFER_PEEK'; id: string };
 
 export function step(prev: GameState, action: Action): GameState {
+  const next = stepInner(prev, action);
+  if (next !== prev) afterStep(prev, next);
+  return next;
+}
+
+function stepInner(prev: GameState, action: Action): GameState {
   if (prev.phase === 'over') {
     if (action.type !== 'CONTINUE_SEASON' || !canContinueSeason(prev)) return prev;
     const s: GameState = structuredClone(prev);

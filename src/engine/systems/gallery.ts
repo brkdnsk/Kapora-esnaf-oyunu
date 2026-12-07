@@ -6,10 +6,11 @@ import type { CarOffer, GameState, Vehicle } from '../types';
 import { generateOffer, generateVehicle } from '../content/cars';
 import { diff } from '../difficulty';
 import { buyerBoost, expertiseDiscount, repairDiscount } from './business';
+import { perkBuyers, perkExpertise } from './career';
 import type { Defect } from '../types';
 
 /** Lastikçi varsa sanayi ve ekspertiz ucuzlar */
-export const expertisePrice = (s: GameState) => round(BAL.expertiseCost * expertiseDiscount(s), 50);
+export const expertisePrice = (s: GameState) => round(BAL.expertiseCost * expertiseDiscount(s) * perkExpertise(s), 50);
 export const repairPrice = (s: GameState, d: Defect) => round(d.repairCost * repairDiscount(s), 500);
 
 const CONSIGNORS = ['Halil Bey', 'Sibel Hanım', 'Orhan Amca', 'Ferda Hanım', 'Kenan', 'Zeki Usta'];
@@ -179,7 +180,7 @@ export function galleryHourly(s: GameState, H: number) {
     }
     if (v.status === 'stokta' && v.listPrice && (H === 11 || H === 14 || H === 17)) {
       const ratio = v.listPrice / carVisibleValue(v);
-      const p = 0.33 * diff(s).buyerMul * buyerBoost(s) * Math.max(0.05, Math.min(1.4, (1.12 - ratio) * 5));
+      const p = 0.33 * diff(s).buyerMul * buyerBoost(s) * perkBuyers(s) * Math.max(0.05, Math.min(1.4, (1.12 - ratio) * 5));
       if (chance(s, p)) {
         const arch = pick(s, Object.keys(ARCHETYPES) as Archetype[]);
         const a = ARCHETYPES[arch];

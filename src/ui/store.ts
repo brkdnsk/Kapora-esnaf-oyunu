@@ -1,10 +1,10 @@
 import { create } from 'zustand';
-import { moneyShort, newGame, step, type Action, type Difficulty, type GameState, type LogEntry } from '../engine';
+import { career, moneyShort, newGame, step, type Action, type Difficulty, type GameState, type LogEntry } from '../engine';
 
 import { buzz, sfx } from './sfx';
 import { recordEnd } from './records';
 
-export interface Moment { id: number; icon: 'sale' | 'protest'; title: string; sub: string; tone: 'good' | 'bad' }
+export interface Moment { id: number; icon: 'sale' | 'protest' | 'rank'; title: string; sub: string; tone: 'good' | 'bad' }
 
 /** Büyük anlar ve sesler: önceki ve sonraki durumu karşılaştırır */
 function feel(cur: GameState, next: GameState, a: Action): Moment | null {
@@ -18,6 +18,8 @@ function feel(cur: GameState, next: GameState, a: Action): Moment | null {
     }
   }
   if (next.protests > cur.protests) m = { id: ++toastSeq, icon: 'protest', title: 'PROTESTO', sub: next.protests >= 2 ? 'İkinci protesto… icra kapıda.' : 'Senet protesto edildi. Bir daha olursa icra.', tone: 'bad' };
+  const r0 = career.rankIndex(cur), r1 = career.rankIndex(next);
+  if (r1 > r0) m = { id: ++toastSeq, icon: 'rank', title: 'RÜTBE ATLADIN', sub: `${career.RANKS[r1].name}\n${career.RANKS[r1].perk}`, tone: 'good' };
   if (m) {
     (m.tone === 'good' ? sfx.win : sfx.bad)();
     buzz(m.tone === 'good' ? 60 : [120, 60, 120]);
@@ -89,6 +91,8 @@ interface Store {
   confirm: (a: Ask) => void;
   closeAsk: () => void;
   menu: boolean;
+  careerOpen: boolean;
+  setCareer: (v: boolean) => void;
   /** Biten oyun yeni rekor mu */
   newRecord: boolean;
   setMenu: (v: boolean) => void;
@@ -145,6 +149,8 @@ export const useGame = create<Store>((set, get) => ({
   confirm: (a) => set({ ask: a }),
   closeAsk: () => set({ ask: null }),
   menu: false,
+  careerOpen: false,
+  setCareer: (careerOpen) => set({ careerOpen, ff: careerOpen ? false : get().ff }),
   newRecord: false,
   setMenu: (menu) => set({ menu, ff: menu ? false : get().ff }),
   dispatch: (a) => {
@@ -153,7 +159,7 @@ export const useGame = create<Store>((set, get) => ({
     const next = step(cur, a);
     if (next === cur) return;
     // oyuncunun yaptığı her şeyin sonucu ekranda görünsün; zaman akarken yalnızca kötü haberler
-    const fresh = newLogs(cur, next).filter((e) => (a.type === 'TICK' || a.type === 'END_DAY' ? e.tone === 'bad' : true));
+    const fresh = newLogs(cur, next).filter((e) => (a.type === 'TICK' || a.type === 'END_DAY' ? e.tone === 'bad' || /^(Günün|Rütbe)/.test(e.text) : true));
     // kart seçimi hiçbir şey yazmadıysa en azından ne değiştiğini göster
     if (a.type === 'RESOLVE' && !fresh.length) {
       const parts: string[] = [];
@@ -200,7 +206,7 @@ export const useGame = create<Store>((set, get) => ({
       return false;
     }
   },
-  quit: () => set({ state: null, ff: false, menu: false, ask: null }),
+  quit: () => set({ state: null, ff: false, menu: false, ask: null, careerOpen: false }),
   setTab: (tab) => {
     set({ tab });
     if (tab === 'kasa' || tab === 'ekip' || tab === 'galeri') get().markTut(tab);

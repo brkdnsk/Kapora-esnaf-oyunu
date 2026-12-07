@@ -5,7 +5,9 @@ import { ErrorShield } from './ui/ErrorShield';
 import '@fontsource-variable/inter';
 import './ui/styles.css';
 import { initPWA } from './ui/pwa';
+import { applyTheme } from './ui/theme';
 
+applyTheme();
 initPWA();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

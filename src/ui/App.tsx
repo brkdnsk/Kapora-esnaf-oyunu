@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { BookOpen, Car, CarFront, Download, FastForward, Goal, HardHat, Home, Menu, MessageSquare, Moon, Pause, Play, Scale, Store, Volume2, VolumeX, Wallet } from 'lucide-react';
+import { Award, BookOpen, Car, MoonStar, SunMedium, CarFront, Download, FastForward, Goal, HardHat, Home, Menu, MessageSquare, Moon, Pause, Play, Scale, Store, Volume2, VolumeX, Wallet } from 'lucide-react';
 import { clean, Ico } from './icons';
 import { biz, clock, DAY_END, DIFFICULTY, finance, money, moneyShort, SCENARIO_INTRO, WEEKDAYS, weekday, type Difficulty, type GameState } from '../engine';
 import { useGame, useS, type Tab } from './store';
@@ -14,14 +14,16 @@ import { EkipView } from './views/Ekip';
 import { DayReportSheet, EndScreen, EventSheet } from './Sheets';
 import { NegotiationSheet } from './Negotiation';
 import { HelpSheet } from './Help';
+import { CareerSheet, RankStrip } from './Career';
 import { loadRecords } from './records';
+import { getTheme, setTheme } from './theme';
 
 function useTicker() {
   const st = useGame((x) => x.state);
   const speed = useGame((x) => x.speed);
   const ff = useGame((x) => x.ff);
   const dispatch = useGame((x) => x.dispatch);
-  const paused = useGame((x) => x.menu || !!x.ask);
+  const paused = useGame((x) => x.menu || !!x.ask || x.careerOpen);
   const [hidden, setHidden] = useState(document.hidden);
   useEffect(() => {
     const on = () => setHidden(document.hidden);
@@ -135,9 +137,10 @@ function RecordsCard() {
 }
 
 function MenuSheet() {
-  const { setMenu, quit } = useGame();
+  const { setMenu, quit, setCareer } = useGame();
   const s = useS();
   const [m, setM] = useState(isMuted());
+  const [th, setTh] = useState(getTheme());
   const [help, setHelp] = useState<null | 'nasil' | 'sozluk'>(null);
   if (help) return <HelpSheet start={help} onClose={() => setHelp(null)} />;
   return (
@@ -150,9 +153,11 @@ function MenuSheet() {
         </div>
         <button className="btn primary big" onClick={() => setMenu(false)}><Ico icon={Play} /> Devam et</button>
         <div className="menu-grid">
+          <button className="menu-item" onClick={() => { setMenu(false); setCareer(true); }}><Ico icon={Award} size={20} /><span>Kariyer ve rütbe</span></button>
           <button className="menu-item" onClick={() => setHelp('nasil')}><Ico icon={BookOpen} size={20} /><span>Nasıl oynanır</span></button>
           <button className="menu-item" onClick={() => setHelp('sozluk')}><Ico icon={Scale} size={20} /><span>Esnaf sözlüğü</span></button>
           <button className="menu-item" onClick={() => { setMuted(!m); setM(!m); }}><Ico icon={m ? VolumeX : Volume2} size={20} /><span>Ses {m ? 'kapalı' : 'açık'}</span></button>
+          <button className="menu-item" onClick={() => { const n = th === 'light' ? 'dark' : 'light'; setTheme(n); setTh(n); }}><Ico icon={th === 'light' ? SunMedium : MoonStar} size={20} /><span>Tema: {th === 'light' ? 'Gündüz' : 'Gece'}</span></button>
           <a className="menu-item" href={FEEDBACK_URL} target="_blank" rel="noreferrer"><Ico icon={MessageSquare} size={20} /><span>Geri bildirim</span></a>
         </div>
         <button className="btn ghost big" onClick={() => quit()}><Ico icon={Home} /> Ana menüye dön</button>
@@ -205,6 +210,7 @@ function TopBar() {
       <div className="tb-progress">
         <i style={{ width: `${progress * 100}%` }} />
       </div>
+      <RankStrip />
       <div className="tb-stats">
         <div className={`stat ${s.cash < 0 ? 'bad' : ''}`}>
           <small>Kasa</small>
@@ -232,7 +238,7 @@ function MomentPop() {
   if (!moment) return null;
   return (
     <button className={`moment ${moment.tone}`} key={moment.id} onClick={dropMoment}>
-      <span className="moment-ico"><Ico icon={moment.icon === 'sale' ? CarFront : Scale} size={34} /></span>
+      <span className="moment-ico"><Ico icon={moment.icon === 'sale' ? CarFront : moment.icon === 'rank' ? Award : Scale} size={34} /></span>
       <b>{moment.title}</b>
       <small>{moment.sub}</small>
     </button>
@@ -346,6 +352,7 @@ function Game() {
   const s = useS();
   const tab = useGame((x) => x.tab);
   const menu = useGame((x) => x.menu);
+  const careerOpen = useGame((x) => x.careerOpen);
   return (
     <>
       <TopBar />
@@ -364,6 +371,7 @@ function Game() {
       {s.phase === 'dayEnd' && <DayReportSheet />}
       {s.phase === 'over' && <EndScreen />}
       {menu && <MenuSheet />}
+      {careerOpen && <CareerSheet />}
       <AskSheet />
     </>
   );

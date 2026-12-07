@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowUpCircle, Link2, Lock, Store, Target, TrendingUp } from 'lucide-react';
 import { BIZ_ICO, Ico } from '../icons';
-import { biz, finance, money, type BizId } from '../../engine';
+import { biz, career, finance, money, type BizId } from '../../engine';
 import { Bar, Btn, Card } from '../common';
 import { useGame, useS } from '../store';
 import { YatirimView } from './Yatirim';
@@ -94,7 +94,8 @@ function SeasonGoal() {
   const target = s.seasonTarget ?? 0;
   const left = finance.seasonEnd(s) - s.day;
   return (
-    <Card title={<><Ico icon={Target} size={17} /> {sn}. sezon hedefi</>} right={<small className="muted">{left} gün kaldı</small>}>
+    <Card title={<><Ico icon={Target} size={17} /> Bölüm {sn}: {career.chapterOf(sn).title}</>} right={<small className="muted">{left} gün kaldı</small>}>
+      <p className="note top">{career.chapterOf(sn).goal}</p>
       <div className="goal">
         <div>
           <small>Net durum</small>
@@ -105,6 +106,11 @@ function SeasonGoal() {
           <b>{target > 0 ? money(target) : 'Batmamak (≥ 0 ₺)'}</b>
         </div>
       </div>
+      {career.chapterOf(sn).needBiz > 0 && (
+        <p className={`note ${career.bizCount(s) >= career.chapterOf(sn).needBiz ? 'good' : 'warn'}`}>
+          Dükkân: {career.bizCount(s)}/{career.chapterOf(sn).needBiz}
+        </p>
+      )}
       <p className="note">Net durum: kasa + araçlar + dükkânlar + yatırımlar + alacaklar − borçlar.</p>
     </Card>
   );

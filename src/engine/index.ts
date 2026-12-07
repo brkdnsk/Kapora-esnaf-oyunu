@@ -13,4 +13,5 @@ export { DIFFICULTY, type Difficulty } from './difficulty';
 export * as negotiation from './systems/negotiation';
 export * as staff from './systems/staff';
 export * as biz from './systems/business';
+export * as career from './systems/career';
 export { SELLER_LABEL } from './content/cars';

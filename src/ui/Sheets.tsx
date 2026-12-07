@@ -1,9 +1,10 @@
-import { DIFFICULTY, finance, getEventView, money, signedMoney, type TxCategory } from '../engine';
+import { career, DIFFICULTY, finance, getEventView, money, signedMoney, type TxCategory } from '../engine';
 import { ArrowRight, Medal, Share2, Sun, TrendingDown, Trophy } from 'lucide-react';
 import { eventIcon, Ico } from './icons';
 import { Btn } from './common';
 import { useGame, useS } from './store';
 import { FirstHint } from './Tutorial';
+import { CareerRoad } from './Career';
 
 async function share(s: ReturnType<typeof useS>, notify: (t: string, tone?: 'good' | 'warn') => void) {
   const o = s.outcome!;
@@ -87,6 +88,22 @@ export function DayReportSheet() {
             ))}
           </div>
         </div>
+        {s.career && (
+          <div className="day-career">
+            <div>
+              <small>Günün işleri</small>
+              <b>{s.career.jobs.filter((j) => j.done).length}/{s.career.jobs.length}</b>
+            </div>
+            <div>
+              <small>Kazanılan puan</small>
+              <b className="good">+{s.career.xp - (s.career.xp0 ?? s.career.xp)}</b>
+            </div>
+            <div className="grow">
+              <small>{career.rankOf(s).name}{career.rankProgress(s).next ? ` → ${career.rankProgress(s).next!.name}` : ''}</small>
+              <span className="rank-bar"><i style={{ width: `${Math.round(career.rankProgress(s).pct * 100)}%` }} /></span>
+            </div>
+          </div>
+        )}
         {upcoming.length > 0 && (
           <div className="upcoming">
             <h4>Yaklaşan senetler</h4>
@@ -125,10 +142,11 @@ export function EndScreen() {
           <div><small>Protesto</small><b>{s.protests}</b></div>
           <div><small>Zorluk</small><b>{DIFFICULTY[s.difficulty ?? 'normal'].label}</b></div>
         </div>
+        <CareerRoad s={s} />
         {o.won && (
           <>
-            <Btn kind="primary big" onClick={() => dispatch({ type: 'CONTINUE_SEASON' })}>{nextSn}. sezona devam <Ico icon={ArrowRight} /></Btn>
-            <p className="note center">Dükkânların ve paran seninle. Yeni senetler gelir, kira zamlanır; hedef 30 günde net {money(finance.seasonTarget(nextSn))}.</p>
+            <Btn kind="primary big" onClick={() => dispatch({ type: 'CONTINUE_SEASON' })}>{nextSn <= career.FINAL_CHAPTER ? `${nextSn}. bölüme geç` : "Serbest sezona devam"} <Ico icon={ArrowRight} /></Btn>
+            <p className="note center">Dükkânların, paran ve rütben seninle. Yeni senetler gelir, kira zamlanır. Sıradaki bölüm: {career.chapterOf(nextSn).goal}</p>
           </>
         )}
         <Btn kind="ghost" onClick={() => void share(s, notify)}><Ico icon={Share2} size={16} /> Sonucu paylaş</Btn>

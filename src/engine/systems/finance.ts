@@ -6,6 +6,7 @@ import type { DayReport, GameState, Note, TxCategory } from '../types';
 import { carVisibleValue } from './gallery';
 import { portfolioValue } from './market';
 import { bizValue } from './business';
+import { bizCount, chapterOf, FINAL_CHAPTER, gainXp, perkRent } from './career';
 
 export function addNote(
   s: GameState,
@@ -108,7 +109,7 @@ function buildReport(s: GameState, highlights: string[]): DayReport {
 
 export function financeDailyClose(s: GameState): string[] {
   const hl: string[] = [];
-  addCash(s, -BAL.rent * (1 + 0.25 * (season(s) - 1)), 'kira', 'Günlük kira payı');
+  addCash(s, -BAL.rent * (1 + 0.25 * (season(s) - 1)) * perkRent(s), 'kira', 'Günlük kira payı');
   resolveReceivables(s);
   return hl;
 }
@@ -138,18 +139,34 @@ export function checkEnd(s: GameState) {
   }
   if (s.day >= seasonEnd(s)) {
     const nw = netWorth(s);
-    const target = s.seasonTarget ?? 0;
-    const won = nw >= target;
     const sn = season(s);
+    const ch = chapterOf(sn);
+    const target = s.seasonTarget ?? ch.target;
+    const bizOk = bizCount(s) >= ch.needBiz;
+    const won = nw >= target && bizOk;
+    const finale = won && sn === FINAL_CHAPTER;
     s.phase = 'over';
+    if (won) gainXp(s, 80 + 40 * sn);
     s.outcome = {
       won,
-      title: won ? (sn > 1 ? `${sn}. sezon tamam!` : nw > 150000 ? 'Çarşının yeni abisi' : 'Günü kurtardın') : sn > 1 ? 'Hedef tutmadı' : 'Ayaktasın ama batıksın',
+      title: won
+        ? finale
+          ? 'Çarşının ağası oldun!'
+          : sn === 1
+            ? nw > 150000 ? 'Çarşının yeni abisi' : 'Günü kurtardın'
+            : `${sn}. bölüm tamam: ${ch.title}`
+        : sn > 1
+          ? 'Hedef tutmadı'
+          : 'Ayaktasın ama batıksın',
       text: won
-        ? `${sn}. sezonu kapattın. Net durumun ${money(nw)}. ${sn === 1 ? 'Artık büyüme zamanı: yeni işler açılır, hedefler büyür.' : 'Çarşıda adın ağır abiler arasında.'}`
-        : target > 0
-          ? `Sezon bitti; hedef ${money(target)} net değerdi, sende ${money(nw)} var.`
-          : `30 gün bitti, kepenk açık ama net durumun ${money(nw)}. Borç hâlâ boğazında.`,
+        ? finale
+          ? `Dayının borç batağındaki dükkânını çarşının en büyük işine çevirdin. Net durumun ${money(nw)}. Kariyer tamam; istersen serbest sezonlarla rekor kovala.`
+          : `${ch.title} bölümünü bitirdin. Net durumun ${money(nw)}. Sırada: ${chapterOf(sn + 1).title}. ${chapterOf(sn + 1).goal}`
+        : !bizOk
+          ? `Sezon bitti. Bu bölüm için en az ${ch.needBiz} dükkân gerekiyordu, sende ${bizCount(s)} var. Net durumun ${money(nw)}.`
+          : target > 0
+            ? `Sezon bitti; hedef ${money(target)} net değerdi, sende ${money(nw)} var.`
+            : `30 gün bitti, kepenk açık ama net durumun ${money(nw)}. Borç hâlâ boğazında.`,
       netWorth: nw,
     };
     return true;
@@ -159,7 +176,7 @@ export function checkEnd(s: GameState) {
 
 export const season = (s: GameState) => s.season ?? 1;
 export const seasonEnd = (s: GameState) => s.seasonEnd ?? MAX_DAY;
-export const seasonTarget = (sn: number) => 120000 * (sn - 1);
+export const seasonTarget = (sn: number) => chapterOf(sn).target;
 
 /** Kazanılan sezonun ardından yeni sezon: daha büyük senetler, daha yüksek hedef */
 export function canContinueSeason(s: GameState) {

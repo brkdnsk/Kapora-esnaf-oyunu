@@ -1,3 +1,4 @@
+import { rollJobs } from './systems/career';
 import { DAY_START, MATCH_HOURS } from './constants';
 import { log } from './helpers';
 import { money } from './format';
@@ -120,6 +121,7 @@ export function newGame(seed = Math.floor(Math.random() * 1e9), difficulty: Diff
   ];
   generateSlots(s);
   galleryMorning(s);
+  rollJobs(s);
   log(s, 'Dükkanın kepengini açtın. Kolay gelsin.', 'info');
   log(s, `İlk senet 3. gün: Lastikçi Rıza, ${money(s.ledger.notes[0].amount)}.`, 'warn');
   return s;

@@ -4,6 +4,7 @@ import { Ico } from '../icons';
 import { Bar, Btn, Card, LogFeed } from '../common';
 import { useGame, useS } from '../store';
 import { TutorialCard } from '../Tutorial';
+import { JobsCard } from '../Career';
 
 const STATUS: Record<PitchSlot['status'], { label: string; cls: string }> = {
   bos: { label: 'Boş', cls: 'muted' },
@@ -165,6 +166,7 @@ export function SahaView() {
   return (
     <div className="stack">
       <TutorialCard />
+      <JobsCard />
       <PitchScene />
       <Card title="Son olaylar">
         <LogFeed entries={s.log} limit={5} />

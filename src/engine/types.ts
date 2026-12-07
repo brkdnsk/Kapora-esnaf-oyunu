@@ -243,4 +243,15 @@ export interface GameState {
   seasonTarget?: number;
   /** Gün sonu net durum geçmişi (grafik için) */
   netHist?: number[];
+  /** Kariyer: rütbe puanı ve günün işleri */
+  career?: {
+    xp: number;
+    jobsDay: number;
+    jobs: { kind: 'sell' | 'buy' | 'deal' | 'matches' | 'maint' | 'kantin' | 'bizIncome' | 'plusDay' | 'trust' | 'cashAbove'; target: number; done: boolean }[];
+    sales: number;
+    buys: number;
+    deals: number;
+    /** Gün başındaki puan (gün raporu için) */
+    xp0?: number;
+  };
 }
