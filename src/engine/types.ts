@@ -241,4 +241,6 @@ export interface GameState {
   season?: number;
   seasonEnd?: number;
   seasonTarget?: number;
+  /** Gün sonu net durum geçmişi (grafik için) */
+  netHist?: number[];
 }

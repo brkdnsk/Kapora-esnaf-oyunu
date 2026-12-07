@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { moneyShort, newGame, step, type Action, type Difficulty, type GameState, type LogEntry } from '../engine';
 
 import { buzz, sfx } from './sfx';
+import { recordEnd } from './records';
 
 export interface Moment { id: number; icon: 'sale' | 'protest'; title: string; sub: string; tone: 'good' | 'bad' }
 
@@ -35,6 +36,7 @@ function feel(cur: GameState, next: GameState, a: Action): Moment | null {
 }
 
 export interface Toast { id: number; text: string; tone: LogEntry['tone'] }
+export interface Ask { title: string; text?: string; ok: string; danger?: boolean; onOk: () => void }
 let toastSeq = 0;
 const logKey = (e: LogEntry) => `${e.day}|${e.minute}|${e.text}`;
 /** prev'den sonra eklenen günlük satırları */
@@ -80,6 +82,16 @@ interface Store {
   hideTut: () => void;
   seeHint: (id: string) => void;
   dropToast: (id: number) => void;
+  /** Oyuncuya kısa bir not göster (ör. pasif butonun nedeni) */
+  notify: (text: string, tone?: LogEntry['tone']) => void;
+  /** Oyun içi onay paneli */
+  ask: Ask | null;
+  confirm: (a: Ask) => void;
+  closeAsk: () => void;
+  menu: boolean;
+  /** Biten oyun yeni rekor mu */
+  newRecord: boolean;
+  setMenu: (v: boolean) => void;
   dispatch: (a: Action) => void;
   newGame: (d?: Difficulty) => void;
   loadSave: () => boolean;
@@ -125,6 +137,16 @@ export const useGame = create<Store>((set, get) => ({
     saveTut({ tut: get().tut, tutHidden: get().tutHidden, seenHints });
   },
   dropToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
+  notify: (text, tone = 'warn') => {
+    if (get().toasts.some((t) => t.text === text)) return;
+    set({ toasts: [...get().toasts, { id: ++toastSeq, text, tone }].slice(-3) });
+  },
+  ask: null,
+  confirm: (a) => set({ ask: a }),
+  closeAsk: () => set({ ask: null }),
+  menu: false,
+  newRecord: false,
+  setMenu: (menu) => set({ menu, ff: menu ? false : get().ff }),
   dispatch: (a) => {
     const cur = get().state;
     if (!cur) return;
@@ -146,6 +168,7 @@ export const useGame = create<Store>((set, get) => ({
       : get().toasts;
     const moment = feel(cur, next, a) ?? get().moment;
     set({ state: next, ff: next.phase === 'playing' ? get().ff : false, toasts, moment });
+    if (next.phase === 'over' && cur.phase !== 'over') set({ newRecord: recordEnd(next) });
     if (a.type === 'MAINTAIN' || a.type === 'SET_PRICE' || a.type === 'UPGRADE') get().markTut('saha');
     if (a.type === 'RESOLVE') get().seeHint(cur.activeEvent?.defId ?? '');
     if (a.type === 'NEG_CLOSE' || a.type === 'NEG_LEAVE') get().seeHint('arac_alicisi');
@@ -177,7 +200,7 @@ export const useGame = create<Store>((set, get) => ({
       return false;
     }
   },
-  quit: () => set({ state: null, ff: false }),
+  quit: () => set({ state: null, ff: false, menu: false, ask: null }),
   setTab: (tab) => {
     set({ tab });
     if (tab === 'kasa' || tab === 'ekip' || tab === 'galeri') get().markTut(tab);

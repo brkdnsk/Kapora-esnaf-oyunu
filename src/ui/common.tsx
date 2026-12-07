@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { clock, type LogEntry } from '../engine';
 import { clean } from './icons';
+import { useGame } from './store';
 
 export function Card({ title, right, children, className = '' }: { title?: ReactNode; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
@@ -18,8 +19,16 @@ export function Card({ title, right, children, className = '' }: { title?: React
 
 export function Btn({ children, onClick, disabled, kind = '', title }: { children: ReactNode; onClick: () => void; disabled?: string | null | boolean; kind?: string; title?: string }) {
   const reason = typeof disabled === 'string' ? disabled : undefined;
+  const notify = useGame((x) => x.notify);
+  // nedeni olan pasif buton: dokununca nedenini söyle (mobilde ipucu balonu yok)
+  if (reason)
+    return (
+      <button className={`btn ${kind} off`} aria-disabled="true" title={reason} onClick={() => notify(reason)}>
+        {children}
+      </button>
+    );
   return (
-    <button className={`btn ${kind}`} onClick={onClick} disabled={!!disabled} title={reason ?? title}>
+    <button className={`btn ${kind}`} onClick={onClick} disabled={!!disabled} title={title}>
       {children}
     </button>
   );
@@ -57,6 +66,27 @@ export function Spark({ data, w = 80, h = 26 }: { data: number[]; w?: number; h?
   return (
     <svg width={w} height={h} className={`spark ${up ? 'up' : 'down'}`} aria-hidden>
       <polyline points={pts} fill="none" strokeWidth="1.6" />
+    </svg>
+  );
+}
+
+/** Gün gün net durum grafiği: sıfır çizgisi, alan dolgusu, son değer */
+export function NetChart({ data, h = 96 }: { data: number[]; h?: number }) {
+  const W = 320;
+  if (data.length < 2) return <p className="note">Grafik ilk gün kapanınca başlar.</p>;
+  const min = Math.min(0, ...data);
+  const max = Math.max(0, ...data);
+  const y = (v: number) => 6 + (1 - (v - min) / (max - min || 1)) * (h - 12);
+  const x = (i: number) => (i / (data.length - 1)) * W;
+  const line = data.map((d, i) => `${x(i).toFixed(1)},${y(d).toFixed(1)}`).join(' ');
+  const last = data[data.length - 1];
+  const tone = last >= 0 ? 'good' : 'bad';
+  return (
+    <svg className={`netchart ${tone}`} viewBox={`0 0 ${W} ${h}`} preserveAspectRatio="none" aria-label="Net durum grafiği">
+      <line x1="0" x2={W} y1={y(0)} y2={y(0)} className="zero" />
+      <polygon points={`0,${y(0)} ${line} ${W},${y(0)}`} className="area" />
+      <polyline points={line} className="ln" vectorEffect="non-scaling-stroke" />
+      <circle cx={x(data.length - 1)} cy={y(last)} r="3.5" className="dot" />
     </svg>
   );
 }

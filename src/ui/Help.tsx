@@ -1,0 +1,79 @@
+import { useState } from 'react';
+import { BookOpen, CalendarClock, Car, Goal, HandCoins, Lightbulb, Store, Target, X } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { Ico } from './icons';
+
+const HOWTO: { icon: LucideIcon; title: string; text: string }[] = [
+  { icon: Target, title: 'Amaç', text: '30 gün boyunca batmadan ayakta kal. 30. günün sonunda net durumun (kasa + araçlar + dükkânlar + alacaklar − borçlar) sıfırın üstündeyse kazanırsın. İki senet protesto olursa icra gelir, oyun biter.' },
+  { icon: CalendarClock, title: 'Bir gün', text: 'Gün 08:00\'de açılır, 24:00\'te kapanır. Saat kendiliğinden akar; karar kartı çıkınca durur. Acelen varsa sağ alttaki "Günü bitir" ile hızlandır. Gece senetler kasadan ödenir.' },
+  { icon: Goal, title: 'Halı saha', text: 'Asıl para akşam 19–24 arası maçlardan gelir. Saat fiyatını mahalleye göre ayarla; çok pahalıysa takımlar gelmez. Zemin ve soyunma odası bakımı memnuniyeti, memnuniyet de rezervasyonları belirler.' },
+  { icon: Car, title: 'Galeri', text: 'Oto pazarından ucuza al, gerekirse sanayide tamir ettir, değerinin biraz üstünde ilana koy. Alıcılar 11, 14 ve 17\'de uğrar; pazarlığa oturursun. Ekspertizsiz alınan araçta gizli kusur çıkabilir.' },
+  { icon: HandCoins, title: 'Pazarlık', text: 'Sert teklif karşı tarafın keyfini kaçırır, sabrı biterse kalkar gider. "Son oluru ne?" diye bir kez sorabilirsin. Peşin, senet, takas ya da kapora ile anlaşabilirsin.' },
+  { icon: Store, title: 'Dükkânlar ve ekip', text: 'Para biriktikçe kahvehane, oto yıkama ve lastikçi açılır. Her biri gün boyu para getirir ve diğer işlerini destekler. Sahacı ve usta işe alırsan işler hızlanır ama maaş gece kasadan çıkar.' },
+];
+
+const TERMS: [string, string][] = [
+  ['Senet', 'Belli bir günde ödeyeceğine dair imzalı borç kâğıdı. Vadesi gelince gece kasadan otomatik çekilir.'],
+  ['Protesto', 'Senet ödenmezse noterden çekilen ihtar. Esnaf güvenin düşer. İkinci protestoda icra gelir, oyun biter.'],
+  ['Erteleme', 'Senedi ödeyemediğinde alacaklıdan birkaç gün süre istemek. Her erteleme pahalanır ve güveni yer.'],
+  ['Kapora', 'Alıcının aracı ayırtmak için verdiği ön ödeme. Kalanı ertesi gün getirir; vazgeçerse kapora sende kalır.'],
+  ['Ekspertiz', 'Aracın gizli kusurlarını (boya, değişen, motor) ortaya çıkaran muayene. Para ve zaman ister ama sürprizi önler.'],
+  ['Takas', 'Alıcının kendi aracını verip üstüne fark ödemesi. Gelen aracın kusurlarını bilmiyorsan risklidir.'],
+  ['Emanet (konsinye)', 'Başkasının aracını senin galerinde satman. Satarsan aradaki fark senin; süre dolarsa sahibi geri alır.'],
+  ['Toptancıya basmak', 'Aracı galericiye piyasanın altında, anında nakde çevirmek. Zor günde can simidi.'],
+  ['Tefeci', 'Bankadan hızlı ama çok yüksek faizle borç veren. Senedi kurtarır ama sonra daha büyük senet getirir.'],
+  ['Esnaf güveni', 'Çevrenin sana itibarı. Yüksekse ertelemeler kolaylaşır, iyi teklifler gelir, yeni dükkânlar açılır.'],
+  ['Memnuniyet', 'Halı saha müşterilerinin keyfi. Düşerse takımlar başka sahaya kayar.'],
+  ['Net durum', 'Her şeyini satıp bütün borçlarını ödesen elinde kalacak para. Kazanma şartı buna bakar.'],
+];
+
+const TIPS = [
+  'İlk günlerde nakit tut: ilk senet 2 gün sonra.',
+  'Sabah oto pazarına bak, akşamı sahaya bırak.',
+  'Kasadaki para gelecek senedi karşılamıyorsa elindeki aracı toptancıya basmayı düşün.',
+  'Pasif bir butona dokunursan neden basamadığını söyler.',
+];
+
+export function HelpSheet({ onClose, start = 'nasil' }: { onClose: () => void; start?: 'nasil' | 'sozluk' }) {
+  const [tab, setTab] = useState<'nasil' | 'sozluk'>(start);
+  return (
+    <div className="overlay top" onClick={onClose}>
+      <div className="sheet help" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-h">
+          <h2><Ico icon={BookOpen} size={20} /> {tab === 'nasil' ? 'Nasıl oynanır' : 'Esnaf sözlüğü'}</h2>
+          <button className="icon-btn" onClick={onClose} aria-label="Kapat"><Ico icon={X} /></button>
+        </div>
+        <div className="seg top">
+          <button className={tab === 'nasil' ? 'on' : ''} onClick={() => setTab('nasil')}>Nasıl oynanır</button>
+          <button className={tab === 'sozluk' ? 'on' : ''} onClick={() => setTab('sozluk')}>Sözlük</button>
+        </div>
+        {tab === 'nasil' ? (
+          <>
+            {HOWTO.map((h) => (
+              <div key={h.title} className="help-row">
+                <span className="ico-tile"><Ico icon={h.icon} /></span>
+                <div>
+                  <b>{h.title}</b>
+                  <p>{h.text}</p>
+                </div>
+              </div>
+            ))}
+            <div className="help-tips">
+              <b><Ico icon={Lightbulb} size={16} /> Dayının tüyoları</b>
+              <ul>{TIPS.map((t) => <li key={t}>{t}</li>)}</ul>
+            </div>
+          </>
+        ) : (
+          <dl className="terms">
+            {TERMS.map(([k, v]) => (
+              <div key={k}>
+                <dt>{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
+    </div>
+  );
+}

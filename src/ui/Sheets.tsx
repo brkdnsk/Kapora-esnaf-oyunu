@@ -1,9 +1,24 @@
 import { DIFFICULTY, finance, getEventView, money, signedMoney, type TxCategory } from '../engine';
-import { ArrowRight, Sun, TrendingDown, Trophy } from 'lucide-react';
+import { ArrowRight, Medal, Share2, Sun, TrendingDown, Trophy } from 'lucide-react';
 import { eventIcon, Ico } from './icons';
 import { Btn } from './common';
 import { useGame, useS } from './store';
 import { FirstHint } from './Tutorial';
+
+async function share(s: ReturnType<typeof useS>, notify: (t: string, tone?: 'good' | 'warn') => void) {
+  const o = s.outcome!;
+  const text = `Esnaf oyununda ${DIFFICULTY[s.difficulty ?? 'normal'].label} zorlukta ${o.won ? `${finance.season(s)}. sezonu kazandım` : `${s.day}. günde battım`}: net durum ${money(o.netWorth)}. Sen kaç gün dayanırsın?`;
+  const url = 'https://brkdnsk.github.io/Kapora-esnaf-oyunu/';
+  try {
+    if (navigator.share) await navigator.share({ title: 'Esnaf', text, url });
+    else {
+      await navigator.clipboard.writeText(`${text} ${url}`);
+      notify('Sonuç panoya kopyalandı', 'good');
+    }
+  } catch {
+    /* kullanıcı vazgeçti */
+  }
+}
 
 const CAT: Record<TxCategory, string> = {
   saha: 'Saha kirası', kantin: 'Kantin', arac: 'Galeri', tamir: 'Tamir', bakim: 'Bakım', yatirim_tesis: 'Tesis yatırımı',
@@ -93,13 +108,14 @@ export function DayReportSheet() {
 
 export function EndScreen() {
   const s = useS();
-  const { newGame, quit, dispatch } = useGame();
+  const { newGame, quit, dispatch, newRecord, notify } = useGame();
   const o = s.outcome!;
   const nextSn = finance.season(s) + 1;
   return (
     <div className="overlay">
       <div className={`sheet end ${o.won ? 'won' : 'lost'}`}>
         <div className="end-icon"><Ico icon={o.won ? Trophy : TrendingDown} size={44} /></div>
+        {newRecord && <span className="chip good record"><Ico icon={Medal} size={14} /> Yeni rekor!</span>}
         <h2>{o.title}</h2>
         <p>{o.text}</p>
         <div className="kpis">
@@ -115,6 +131,7 @@ export function EndScreen() {
             <p className="note center">Dükkânların ve paran seninle. Yeni senetler gelir, kira zamlanır; hedef 30 günde net {money(finance.seasonTarget(nextSn))}.</p>
           </>
         )}
+        <Btn kind="ghost" onClick={() => void share(s, notify)}><Ico icon={Share2} size={16} /> Sonucu paylaş</Btn>
         <Btn kind={o.won ? 'ghost' : 'primary big'} onClick={() => newGame()}>Yeniden başla</Btn>
         <Btn kind="ghost" onClick={() => quit()}>Ana menü</Btn>
       </div>

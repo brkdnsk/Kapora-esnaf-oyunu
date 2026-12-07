@@ -27,6 +27,7 @@ function effectLine(x: Staff) {
 function StaffCard({ x }: { x: Staff }) {
   const s = useS();
   const dispatch = useGame((g) => g.dispatch);
+  const ask = useGame((g) => g.confirm);
   const underpaid = x.expect > x.wage * 1.04;
   return (
     <Card title={<>{x.name}</>} right={x.absentToday ? <span className="chip bad">Bugün yok</span> : <span className="chip good">İşte</span>}>
@@ -44,7 +45,7 @@ function StaffCard({ x }: { x: Staff }) {
       <div className="row wrap">
         <Btn kind="sm" onClick={() => dispatch({ type: 'TIP', id: x.id })} disabled={st.canTip(s, x.id)}>Bahşiş {money(st.TIP_COST)}</Btn>
         <Btn kind="sm" onClick={() => dispatch({ type: 'RAISE', id: x.id })}>Zam +{money(st.RAISE_STEP)}/gün</Btn>
-        <Btn kind="sm danger ghost" onClick={() => confirm(`${x.name} kovulsun mu? Hakkı: ${money(st.severance(x))}`) && dispatch({ type: 'FIRE', id: x.id })} disabled={st.canFire(s, x.id)}>
+        <Btn kind="sm danger ghost" onClick={() => ask({ title: `${x.name} işten çıkarılsın mı?`, text: `Tazminat hakkı ${money(st.severance(x))} kasadan ödenir. Esnaf arasında laf olur.`, ok: 'Çıkar', danger: true, onOk: () => dispatch({ type: 'FIRE', id: x.id }) })} disabled={st.canFire(s, x.id)}>
           Çıkar ({money(st.severance(x))})
         </Btn>
       </div>

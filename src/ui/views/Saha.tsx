@@ -121,6 +121,7 @@ function PriceControl() {
 function Facilities() {
   const s = useS();
   const dispatch = useGame((x) => x.dispatch);
+  const ask = useGame((x) => x.confirm);
   const keys: FacilityKey[] = ['zemin', 'isik', 'soyunma', 'kantin'];
   const sahaci = staff.staffOf(s, 'sahaci');
   return (
@@ -142,7 +143,7 @@ function Facilities() {
                   {m.label} · {money(m.cost)}
                 </Btn>
                 {f.level < 2 && (
-                  <Btn kind="sm ghost" onClick={() => confirm(`${u.label}: ${money(u.cost)}\n${u.desc}`) && dispatch({ type: 'UPGRADE', key: k })} disabled={pitch.canUpgrade(s, k)}>
+                  <Btn kind="sm ghost" onClick={() => ask({ title: `${u.label} yapılsın mı?`, text: `${u.desc}\nMaliyet: ${money(u.cost)}`, ok: `Yap · ${money(u.cost)}`, onOk: () => dispatch({ type: 'UPGRADE', key: k }) })} disabled={pitch.canUpgrade(s, k)}>
                     <Ico icon={ArrowUpCircle} size={14} /> {money(u.cost)}
                   </Btn>
                 )}

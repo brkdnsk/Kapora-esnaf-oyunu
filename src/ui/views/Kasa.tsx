@@ -1,5 +1,5 @@
 import { clock, finance, money, signedMoney } from '../../engine';
-import { Btn, Card } from '../common';
+import { Btn, Card, NetChart } from '../common';
 import { useGame, useS } from '../store';
 
 export function KasaView() {
@@ -21,6 +21,15 @@ export function KasaView() {
         <p className="note">
           Protesto: <b className={s.protests ? 'bad' : ''}>{s.protests}/2</b>. İkinci protesto icra demek. Senetler gece 24:00'te kasadan otomatik ödenir.
         </p>
+      </Card>
+
+      <Card title="Gidişat" right={<small className="muted">gün sonu net durum</small>}>
+        <NetChart data={[...(s.netHist ?? []), Math.round(nw)]} />
+        <div className="chart-foot">
+          <small>{s.netHist?.length ? `1. gün: ${money(s.netHist[0])}` : 'Bugün'}</small>
+          <small className="goal-line">— hedef: 0 üstü</small>
+          <small>Şu an: <b className={nw >= 0 ? 'good' : 'bad'}>{money(nw)}</b></small>
+        </div>
       </Card>
 
       <Card title="Borç senetleri">

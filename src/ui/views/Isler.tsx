@@ -9,6 +9,7 @@ import { YatirimView } from './Yatirim';
 function BizCard({ id }: { id: BizId }) {
   const s = useS();
   const dispatch = useGame((x) => x.dispatch);
+  const ask = useGame((x) => x.confirm);
   const d = biz.BIZ[id];
   const b = biz.bizOf(s, id);
   const locked = biz.lockedReason(s, id);
@@ -36,12 +37,12 @@ function BizCard({ id }: { id: BizId }) {
           <p className="note lock"><Ico icon={Lock} size={14} /> {locked}</p>
         ) : (
           <div className="row">
-            <Btn kind="primary" onClick={() => confirm(`${d.name} nakitle kurulsun mu? ${money(d.cost)}`) && dispatch({ type: 'BIZ_OPEN', id, senet: false })} disabled={biz.canOpen(s, id, false)}>
+            <Btn kind="primary" onClick={() => ask({ title: `${d.name} kurulsun mu?`, text: `Nakit ${money(d.cost)} kasadan çıkar. Günlük gider ${money(d.dailyCost)}.`, ok: `Kur · ${money(d.cost)}`, onOk: () => dispatch({ type: 'BIZ_OPEN', id, senet: false }) })} disabled={biz.canOpen(s, id, false)}>
               Nakit kur
             </Btn>
             <Btn
               onClick={() =>
-                confirm(`${d.name} senetle: ${money(d.cost * biz.BIZ_SENET_DOWN)} peşin, kalan +%10 ile ${biz.BIZ_SENET_DAYS} gün sonra. Onay?`) && dispatch({ type: 'BIZ_OPEN', id, senet: true })
+                ask({ title: `${d.name} senetle kurulsun mu?`, text: `Şimdi ${money(d.cost * biz.BIZ_SENET_DOWN)} peşin. Kalanı %10 fazlasıyla ${biz.BIZ_SENET_DAYS} gün sonra senet olarak ödenir; ödeyemezsen protesto.`, ok: 'Senetle kur', onOk: () => dispatch({ type: 'BIZ_OPEN', id, senet: true }) })
               }
               disabled={biz.canOpen(s, id, true)}
             >
@@ -77,7 +78,7 @@ function BizCard({ id }: { id: BizId }) {
           Bakım · {money(d.maintCost)}
         </Btn>
         {b.level < biz.MAX_BIZ_LEVEL && (
-          <Btn kind="sm ghost" onClick={() => confirm(`${d.name} ${b.level + 1}. seviye: ${money(d.upgradeCost * b.level)}`) && dispatch({ type: 'BIZ_UPGRADE', id })} disabled={biz.canUpgradeBiz(s, id)}>
+          <Btn kind="sm ghost" onClick={() => ask({ title: `${d.name} büyütülsün mü?`, text: `${b.level + 1}. seviye: daha çok müşteri, daha yüksek ciro.`, ok: `Büyüt · ${money(d.upgradeCost * b.level)}`, onOk: () => dispatch({ type: 'BIZ_UPGRADE', id }) })} disabled={biz.canUpgradeBiz(s, id)}>
             <Ico icon={ArrowUpCircle} size={15} /> Büyüt · {money(d.upgradeCost * b.level)}
           </Btn>
         )}

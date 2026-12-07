@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Car, CarFront, Download, FastForward, Goal, HardHat, Moon, Pause, Play, Scale, Store, Volume2, VolumeX, Wallet } from 'lucide-react';
+import { BookOpen, Car, CarFront, Download, FastForward, Goal, HardHat, Home, Menu, MessageSquare, Moon, Pause, Play, Scale, Store, Volume2, VolumeX, Wallet } from 'lucide-react';
 import { clean, Ico } from './icons';
-import { clock, DAY_END, DIFFICULTY, finance, money, moneyShort, SCENARIO_INTRO, WEEKDAYS, weekday, type Difficulty } from '../engine';
+import { biz, clock, DAY_END, DIFFICULTY, finance, money, moneyShort, SCENARIO_INTRO, WEEKDAYS, weekday, type Difficulty, type GameState } from '../engine';
 import { useGame, useS, type Tab } from './store';
 import { isMuted, setMuted } from './sfx';
 import { canPromptInstall, isIOS, isStandalone, onInstallChange, promptInstall } from './pwa';
@@ -13,19 +13,22 @@ import { IslerView } from './views/Isler';
 import { EkipView } from './views/Ekip';
 import { DayReportSheet, EndScreen, EventSheet } from './Sheets';
 import { NegotiationSheet } from './Negotiation';
+import { HelpSheet } from './Help';
+import { loadRecords } from './records';
 
 function useTicker() {
   const st = useGame((x) => x.state);
   const speed = useGame((x) => x.speed);
   const ff = useGame((x) => x.ff);
   const dispatch = useGame((x) => x.dispatch);
+  const paused = useGame((x) => x.menu || !!x.ask);
   const [hidden, setHidden] = useState(document.hidden);
   useEffect(() => {
     const on = () => setHidden(document.hidden);
     document.addEventListener('visibilitychange', on);
     return () => document.removeEventListener('visibilitychange', on);
   }, []);
-  const running = !!st && st.phase === 'playing' && !st.activeEvent && !st.negotiation && !hidden && (ff || speed > 0);
+  const running = !!st && st.phase === 'playing' && !st.activeEvent && !st.negotiation && !hidden && !paused && (ff || speed > 0);
   useEffect(() => {
     if (!running) return;
     const id = setInterval(() => dispatch({ type: 'TICK', minutes: ff ? 15 : 5 * speed }), ff ? 45 : 1000);
@@ -65,11 +68,13 @@ function Intro() {
   const can = hasSave();
   const [pick, setPick] = useState(false);
   const [d, setD] = useState<Difficulty>('normal');
+  const [help, setHelp] = useState(false);
   return (
     <div className="intro">
       <div className="intro-badge">ESNAF</div>
       <h1>Galeri & Halı Saha</h1>
       <p className="intro-sub">Nakit dar, senet yakın. Günü kurtar.</p>
+      <RecordsCard />
       {!pick ? (
         <div className="intro-story">
           {SCENARIO_INTRO.map((p, i) => (
@@ -106,23 +111,76 @@ function Intro() {
             <button className="btn ghost" onClick={() => setPick(false)}>Geri</button>
           </>
         )}
+        {!pick && <button className="btn ghost" onClick={() => setHelp(true)}><Ico icon={BookOpen} /> Nasıl oynanır?</button>}
+      </div>
+      {help && <HelpSheet onClose={() => setHelp(false)} />}
+    </div>
+  );
+}
+
+const FEEDBACK_URL = 'https://github.com/brkdnsk/Kapora-esnaf-oyunu/issues/new';
+
+function RecordsCard() {
+  const r = loadRecords();
+  if (!r.played) return null;
+  return (
+    <div className="records">
+      <div><small>Oyun</small><b>{r.played}</b></div>
+      <div><small>Kazanılan</small><b>{r.won}</b></div>
+      {(Object.keys(DIFFICULTY) as Difficulty[]).filter((k) => r.best[k] !== undefined).map((k) => (
+        <div key={k}><small>Rekor · {DIFFICULTY[k].label}</small><b className="good">{moneyShort(r.best[k]!)}</b></div>
+      ))}
+    </div>
+  );
+}
+
+function MenuSheet() {
+  const { setMenu, quit } = useGame();
+  const s = useS();
+  const [m, setM] = useState(isMuted());
+  const [help, setHelp] = useState<null | 'nasil' | 'sozluk'>(null);
+  if (help) return <HelpSheet start={help} onClose={() => setHelp(null)} />;
+  return (
+    <div className="overlay top" onClick={() => setMenu(false)}>
+      <div className="sheet menu" onClick={(e) => e.stopPropagation()}>
+        <div className="menu-h">
+          <small>Oyun duraklatıldı</small>
+          <h2>Gün {s.day} · {clock(s.minute)}</h2>
+          <span className="muted">{DIFFICULTY[s.difficulty ?? 'normal'].label} · {finance.season(s)}. sezon · oyun kayıtlı</span>
+        </div>
+        <button className="btn primary big" onClick={() => setMenu(false)}><Ico icon={Play} /> Devam et</button>
+        <div className="menu-grid">
+          <button className="menu-item" onClick={() => setHelp('nasil')}><Ico icon={BookOpen} size={20} /><span>Nasıl oynanır</span></button>
+          <button className="menu-item" onClick={() => setHelp('sozluk')}><Ico icon={Scale} size={20} /><span>Esnaf sözlüğü</span></button>
+          <button className="menu-item" onClick={() => { setMuted(!m); setM(!m); }}><Ico icon={m ? VolumeX : Volume2} size={20} /><span>Ses {m ? 'kapalı' : 'açık'}</span></button>
+          <a className="menu-item" href={FEEDBACK_URL} target="_blank" rel="noreferrer"><Ico icon={MessageSquare} size={20} /><span>Geri bildirim</span></a>
+        </div>
+        <button className="btn ghost big" onClick={() => quit()}><Ico icon={Home} /> Ana menüye dön</button>
       </div>
     </div>
   );
 }
 
-function MuteBtn() {
-  const [m, setM] = useState(isMuted());
+function AskSheet() {
+  const { ask, closeAsk } = useGame();
+  if (!ask) return null;
   return (
-    <button className="tb-mute" onClick={() => { setMuted(!m); setM(!m); }} aria-label={m ? 'Sesi aç' : 'Sesi kapat'}>
-      <Ico icon={m ? VolumeX : Volume2} size={16} />
-    </button>
+    <div className="overlay top" onClick={closeAsk}>
+      <div className="sheet ask" onClick={(e) => e.stopPropagation()}>
+        <h2>{ask.title}</h2>
+        {ask.text && <p className="ask-text">{ask.text}</p>}
+        <div className="ask-actions">
+          <button className="btn ghost" onClick={closeAsk}>Vazgeç</button>
+          <button className={`btn ${ask.danger ? 'danger' : 'primary'}`} onClick={() => { closeAsk(); ask.onOk(); }}>{ask.ok}</button>
+        </div>
+      </div>
+    </div>
   );
 }
 
 function TopBar() {
   const s = useS();
-  const { speed, setSpeed, quit } = useGame();
+  const { speed, setSpeed, setMenu } = useGame();
   const next = finance.openNotes(s, 'borc')[0];
   const dueIn = next ? next.dueDay - s.day : null;
   const nextAmt = next ? finance.openNotes(s, 'borc').filter((n) => n.dueDay === next.dueDay).reduce((a, n) => a + n.amount, 0) : 0;
@@ -130,12 +188,12 @@ function TopBar() {
   return (
     <header className="topbar">
       <div className="tb-row">
-        <button className="tb-day" onClick={() => confirm('Ana menüye dön? (Oyun kayıtlı)') && quit()}>
+        <button className="tb-day" onClick={() => setMenu(true)}>
           <b>Gün {s.day}<small>/{finance.seasonEnd(s)}</small></b>
           <span>{WEEKDAYS[weekday(s.day)]} · {finance.season(s) > 1 ? `S${finance.season(s)} · ` : ''}{DIFFICULTY[s.difficulty ?? 'normal'].label}</span>
         </button>
         <div className="tb-clock">{clock(s.minute)}</div>
-        <MuteBtn />
+        <button className="tb-menu" onClick={() => setMenu(true)} aria-label="Menü"><Ico icon={Menu} size={18} /></button>
         <div className="tb-speed">
           {([0, 1, 2] as const).map((v) => (
             <button key={v} className={speed === v ? 'on' : ''} onClick={() => setSpeed(v)} aria-label={['Duraklat', 'Normal', 'Hızlı'][v]}>
@@ -234,15 +292,44 @@ const TABS: { id: Tab; icon: LucideIcon; label: string }[] = [
   { id: 'ekip', icon: HardHat, label: 'Ekip' },
 ];
 
+type Badge = { kind: 'alert' | 'new'; n?: number } | null;
+/** Sekme rozetleri: "alert" bir şey ters gidiyor, "new" bakılmamış yenilik var */
+function badgeSigs(s: GameState): Partial<Record<Tab, string>> {
+  return {
+    galeri: s.gallery.offers.map((o) => o.id).join(','),
+    ekip: s.candidates.map((c) => c.id).join(','),
+    yatirim: biz.BIZ_IDS.filter((id) => !biz.owns(s, id) && !biz.canOpen(s, id, true)).join(','),
+  };
+}
+function badges(s: GameState, seen: Partial<Record<Tab, string>>): Record<Tab, Badge> {
+  const due = finance.openNotes(s, 'borc').filter((n) => n.dueDay - s.day <= 1);
+  const dueSum = due.reduce((a, n) => a + n.amount, 0);
+  const sig = badgeSigs(s);
+  const fresh = (t: Tab, n: number): Badge => (sig[t] && sig[t] !== seen[t] ? { kind: 'new', n } : null);
+  return {
+    saha: Object.values(s.pitch.facilities).some((f) => f.condition < 35) ? { kind: 'alert' } : null,
+    galeri: s.gallery.vehicles.some((v) => v.status === 'stokta' && !v.listPrice) ? { kind: 'alert' } : fresh('galeri', s.gallery.offers.length),
+    kasa: due.length && s.cash < dueSum ? { kind: 'alert' } : null,
+    yatirim: biz.BIZ_IDS.some((id) => (s.biz?.[id]?.condition ?? 100) < 35) ? { kind: 'alert' } : fresh('yatirim', 0),
+    ekip: fresh('ekip', 0),
+  };
+}
+
 function BottomNav() {
   const { tab, setTab, ff, setFF } = useGame();
   const s = useS();
   const evening = s.minute >= 18 * 60;
+  const [seen, setSeen] = useState<Partial<Record<Tab, string>>>({});
+  const cur = badgeSigs(s)[tab];
+  useEffect(() => {
+    if (cur !== undefined && seen[tab] !== cur) setSeen((x) => ({ ...x, [tab]: cur }));
+  }, [tab, cur, seen]);
+  const b = badges(s, seen);
   return (
     <nav className="bottomnav">
       {TABS.map((t) => (
         <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)} aria-label={t.label}>
-          <span><Ico icon={t.icon} size={21} /></span>
+          <span><Ico icon={t.icon} size={21} />{b[t.id] && tab !== t.id && <i className={`badge ${b[t.id]!.kind}`}>{b[t.id]!.n || ''}</i>}</span>
           <small>{t.label}</small>
         </button>
       ))}
@@ -258,6 +345,7 @@ function Game() {
   useTicker();
   const s = useS();
   const tab = useGame((x) => x.tab);
+  const menu = useGame((x) => x.menu);
   return (
     <>
       <TopBar />
@@ -275,6 +363,8 @@ function Game() {
       {s.activeEvent && !s.negotiation && <EventSheet />}
       {s.phase === 'dayEnd' && <DayReportSheet />}
       {s.phase === 'over' && <EndScreen />}
+      {menu && <MenuSheet />}
+      <AskSheet />
     </>
   );
 }

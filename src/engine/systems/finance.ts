@@ -115,6 +115,7 @@ export function financeDailyClose(s: GameState): string[] {
 
 export function finishReport(s: GameState, hl: string[]) {
   s.report = buildReport(s, hl);
+  s.netHist = [...(s.netHist ?? []), Math.round(netWorth(s))].slice(-120);
   // eski hareketleri buda
   s.ledger.tx = s.ledger.tx.filter((t) => t.day > s.day - 7);
 }
