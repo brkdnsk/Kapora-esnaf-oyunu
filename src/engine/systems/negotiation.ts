@@ -2,7 +2,7 @@ import { patienceMod, rememberSale } from './life';
 import { money, round } from '../format';
 import { addCash, adjTrust, log, queueEvent } from '../helpers';
 import { chance, pick } from '../rng';
-import type { GameState, Negotiation, PayMode, Vehicle } from '../types';
+import type { CarOffer, GameState, Negotiation, PayMode, Vehicle } from '../types';
 import { SELLER_LABEL } from '../content/cars';
 import { addNote } from './finance';
 import { ARCHETYPES, carById, payConsignor, stockCount, type Archetype } from './gallery';
@@ -26,8 +26,19 @@ export function canStartBuy(s: GameState, offerId: string): string | null {
   if (!o) return 'İlan kalkmış';
   if (stockCount(s) >= s.gallery.capacity) return `Galeri dolu (${s.gallery.capacity} araç)`;
   if (s.minute >= 21 * 60) return 'Bu saatte kimse araç göstermez';
+  return affordBlock(s, o);
+}
+
+/** Satıcının inebileceği en düşük fiyata bile kasa yetmiyorsa masaya oturmanın anlamı yok */
+export function affordBlock(s: GameState, o: CarOffer): string | null {
+  if (s.cash >= o.reservation) return null;
+  const senetOk = o.acceptsSenet && s.trust >= 30;
+  if (!senetOk) return o.acceptsSenet ? 'Kasan yetmiyor · senet için güven 30 lazım' : 'Kasan yetmiyor · senet kabul etmiyor';
+  if (s.cash < o.reservation * MODE_FACTOR.senet * SENET_DOWN_BUY) return 'Senet peşinatına bile kasa yetmiyor';
   return null;
 }
+/** Nakde yetmiyor ama senetle alınabilir */
+export const senetOnly = (s: GameState, o: CarOffer) => s.cash < o.reservation && !affordBlock(s, o);
 
 export function startBuy(s: GameState, offerId: string) {
   const o = s.gallery.offers.find((x) => x.id === offerId)!;
@@ -178,12 +189,19 @@ export function makeOffer(s: GameState, amountShown: number) {
 
 export function askLastPrice(s: GameState) {
   const n = s.negotiation!;
-  if (n.askedLast || n.result) return;
+  if (n.askedLast || n.result || n.lastMine === null) return;
   n.askedLast = true;
   say(n, '"Son oluru ne?"', 'me');
   n.patience -= 1;
+  n.mood -= 1;
+  // huysuz karşı taraf "pazarlıkla mı uğraşıyorsun" deyip kalkabilir
+  if (n.mood <= 1 && chance(s, 0.25)) {
+    say(n, '"Ne pazarlığıyla uğraşıyorsun be kardeşim? Kalk, işim var."');
+    leave(s, true);
+    return;
+  }
   const r = n.reservation;
-  n.current = n.side === 'alis' ? Math.max(r, round(r + (n.current - r) * 0.2, 1000)) : Math.min(r, round(r - (r - n.current) * 0.2, 1000));
+  n.current = n.side === 'alis' ? Math.max(r, round(r + (n.current - r) * 0.5, 1000)) : Math.min(r, round(r - (r - n.current) * 0.5, 1000));
   n.final = true;
   say(n, n.side === 'alis' ? `"Kuruşu kuruşuna ${money(theirPrice(n))}. Bunun altı yok."` : `"Çıkabileceğim son rakam ${money(theirPrice(n))}."`);
 }

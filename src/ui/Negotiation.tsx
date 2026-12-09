@@ -137,7 +137,7 @@ export function NegotiationSheet() {
               <Btn onClick={() => dispatch({ type: 'NEG_ACCEPT' })} disabled={neg.canAcceptTheirs(s)}>
                 Kabul: {money(their)}
               </Btn>
-              <Btn kind="ghost" onClick={() => dispatch({ type: 'NEG_LAST_PRICE' })} disabled={n.askedLast ? 'Sordun zaten' : n.patience <= 1 ? 'Sabrı kalmadı' : null}>
+              <Btn kind="ghost" onClick={() => dispatch({ type: 'NEG_LAST_PRICE' })} disabled={n.askedLast ? 'Sordun zaten' : n.lastMine === null ? 'Önce bir teklif ver' : n.patience <= 1 ? 'Sabrı kalmadı' : null}>
                 "Son oluru ne?"
               </Btn>
               <Btn kind="ghost danger" onClick={() => dispatch({ type: 'NEG_LEAVE' })}>Kalk</Btn>

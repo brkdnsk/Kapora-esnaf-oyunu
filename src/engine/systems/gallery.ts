@@ -29,6 +29,13 @@ export const carById = (s: GameState, id: string) => s.gallery.vehicles.find((v)
 export const stockCount = (s: GameState) => s.gallery.vehicles.filter((v) => v.status !== 'satildi').length;
 
 /** Oyuncunun bildiği değer: kusursuz değer − bilinen kusurlar */
+/** Alıcı 11:00, 14:00, 17:00'de uğrar: her kontrolde gelme ihtimali */
+export function buyerCheckChance(s: GameState, v: Vehicle, price: number) {
+  const ratio = price / carVisibleValue(v);
+  return 0.29 * diff(s).buyerMul * buyerBoost(s) * perkBuyers(s) * buyerBoostToday(s) * Math.max(0.05, Math.min(1.4, (1.12 - ratio) * 5));
+}
+/** Bir günde (3 kontrol) en az bir alıcı gelme ihtimali: arayüzde dürüst etiket */
+export const buyerDayChance = (s: GameState, v: Vehicle, price: number) => 1 - (1 - Math.min(1, buyerCheckChance(s, v, price))) ** 3;
 export const carVisibleValue = (v: Vehicle) => v.marketValue - v.revealed.reduce((a, d) => a + d.valueHit, 0);
 /** Gerçek değer: tüm kusurlar düşülmüş (toptancı bunu bilir) */
 export const carTrueValue = (v: Vehicle) => carVisibleValue(v) - v.hidden.reduce((a, d) => a + d.valueHit, 0);
@@ -182,9 +189,7 @@ export function galleryHourly(s: GameState, H: number) {
       queueEvent(s, 'kapora_gunu', { carId: v.id });
     }
     if (v.status === 'stokta' && v.listPrice && (H === 11 || H === 14 || H === 17)) {
-      const ratio = v.listPrice / carVisibleValue(v);
-      const p = 0.29 * diff(s).buyerMul * buyerBoost(s) * perkBuyers(s) * buyerBoostToday(s) * Math.max(0.05, Math.min(1.4, (1.12 - ratio) * 5));
-      if (chance(s, p)) {
+      if (chance(s, buyerCheckChance(s, v, v.listPrice))) {
         const arch = pick(s, Object.keys(ARCHETYPES) as Archetype[]);
         const a = ARCHETYPES[arch];
         let trade = null;

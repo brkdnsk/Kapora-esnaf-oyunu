@@ -4,7 +4,7 @@ import { Ico } from './icons';
 
 /** Dayının defteri: ilk günlerde yol gösteren, kendiliğinden işaretlenen yapılacaklar listesi */
 export const TUT_STEPS: { id: string; title: string; tip: string; tab?: string }[] = [
-  { id: 'galeri', title: 'Galerideki sedana bak', tip: 'İlan fiyatı bildiğin değerin %100–105\'i makul. Alıcılar 11:00, 14:00, 17:00 civarı uğrar.', tab: 'galeri' },
+  { id: 'galeri', title: 'Galerideki sedana bak', tip: 'Fiyatın altında günlük alıcı ihtimali yazar. Ucuz koyan hızlı satar, pahalı koyan bekler. Alıcılar 11:00, 14:00, 17:00 civarı uğrar.', tab: 'galeri' },
   { id: 'pazar', title: 'Oto pazarındaki ilanları incele', tip: 'Acil satılık ve ucuz emektarlar kâr kapısı. Önce ekspertiz (kusur çıkarsa fiyat düşer), sonra pazarlık.', tab: 'galeri' },
   { id: 'kasa', title: 'Senet takvimine göz at', tip: 'Vadesi gelen senet gece 24:00\'te kasadan düşer. Para yetmezse kriz: erteleme, altın ya da tefeci. İki protesto = icra.', tab: 'kasa' },
   { id: 'ekip', title: 'Cemil\'le tanış', tip: 'Morali düşen personel işi aksatır, hatta bırakıp gider. Bahşiş ve zam morali toparlar.', tab: 'ekip' },

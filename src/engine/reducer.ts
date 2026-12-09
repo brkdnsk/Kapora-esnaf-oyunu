@@ -92,7 +92,7 @@ function stepInner(prev: GameState, action: Action): GameState {
         neg.makeOffer(s, action.amount);
         break;
       case 'NEG_LAST_PRICE':
-        if (n.result || n.askedLast) return prev;
+        if (n.result || n.askedLast || n.lastMine === null) return prev;
         neg.askLastPrice(s);
         break;
       case 'NEG_ACCEPT':

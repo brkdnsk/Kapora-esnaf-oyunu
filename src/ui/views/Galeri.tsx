@@ -106,7 +106,7 @@ function StockCar({ v }: { v: Vehicle }) {
                 <Btn onClick={() => setPrice((p) => p - 5000)}>−5B</Btn>
                 <div className="stepper-v">
                   <b>{money(price)}</b>
-                  <small>%{Math.round((price / visible) * 100)} · {price / visible > 1.06 ? 'Alıcı zor gelir' : price / visible < 0.96 ? 'Hızlı satar' : 'Makul'}</small>
+                  <small>%{Math.round((price / visible) * 100)} · günde alıcı ihtimali %{Math.round(gallery.buyerDayChance(s, v, price) * 100)}</small>
                 </div>
                 <Btn onClick={() => setPrice((p) => p + 5000)}>+5B</Btn>
               </div>
@@ -169,7 +169,7 @@ function OfferCard({ o }: { o: CarOffer }) {
       </div>
       <div className="chips">
         <span className={`chip ${o.sellerType === 'acil' ? 'warn' : o.sellerType === 'galerici' ? 'info' : ''}`}>{SELLER_LABEL[o.sellerType]}</span>
-        {o.acceptsSenet && <span className="chip">Senet olur</span>}
+        {o.acceptsSenet && <span className={`chip ${negotiation.senetOnly(s, o) ? 'info' : ''}`}>{negotiation.senetOnly(s, o) ? 'Senetle alınabilir' : 'Senet olur'}</span>}
         <span className={`chip ${left <= 0 ? 'bad' : ''}`}>{left <= 0 ? 'Bugün son' : 'Yarına kadar'}</span>
         {o.ask <= visible * 0.95 && <span className="chip good">Piyasa altı %{Math.round((1 - o.ask / visible) * 100)}</span>}
       </div>
@@ -191,6 +191,7 @@ function OfferCard({ o }: { o: CarOffer }) {
           <Ico icon={Handshake} size={15} /> Pazarlığa otur
         </Btn>
       </div>
+      {negotiation.affordBlock(s, o) && <p className="note warn">{negotiation.affordBlock(s, o)}</p>}
     </section>
   );
 }

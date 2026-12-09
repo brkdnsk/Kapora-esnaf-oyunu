@@ -45,3 +45,37 @@ describe('riskli kartlar', () => {
     }
   });
 });
+
+describe('pazarlık dürüstlüğü', () => {
+  it('son fiyat teklifsiz sorulamaz; sorulunca yarı yola iner', async () => {
+    const { startBuy } = await import('./systems/negotiation');
+    let s = newGame(21, 'normal');
+    s.cash = 5_000_000;
+    const o = s.gallery.offers[0];
+    startBuy(s, o.id);
+    const before = s.negotiation!.current;
+    expect(step(s, { type: 'NEG_LAST_PRICE' })).toBe(s);
+    s = step(s, { type: 'NEG_OFFER', amount: Math.round(o.reservation * 0.7) });
+    if (!s.negotiation || s.negotiation.result) return;
+    s.negotiation.mood = 5;
+    const cur = s.negotiation.current;
+    s = step(s, { type: 'NEG_LAST_PRICE' });
+    const r = o.reservation;
+    expect(s.negotiation!.current).toBeGreaterThanOrEqual(r + (cur - r) * 0.5 - 1000);
+    expect(before).toBeGreaterThan(r);
+  });
+
+  it('kasa ve senet yetmiyorsa masaya oturulmaz; günlük alıcı ihtimali makul', async () => {
+    const { affordBlock } = await import('./systems/negotiation');
+    const { buyerDayChance, carVisibleValue } = await import('./systems/gallery');
+    const s = newGame(22, 'normal');
+    s.cash = 1000;
+    for (const o of s.gallery.offers) expect(affordBlock(s, o)).toBeTruthy();
+    s.cash = 10_000_000;
+    for (const o of s.gallery.offers) expect(affordBlock(s, o)).toBeNull();
+    const v = s.gallery.vehicles[0];
+    const val = carVisibleValue(v);
+    expect(buyerDayChance(s, v, val * 0.95)).toBeGreaterThan(buyerDayChance(s, v, val * 1.05));
+    expect(buyerDayChance(s, v, val * 1.05)).toBeLessThan(0.6);
+  });
+});

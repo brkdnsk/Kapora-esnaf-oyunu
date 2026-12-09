@@ -63,6 +63,9 @@ describe('pazarlık', () => {
   it('"son oluru ne?" fiyatı kırar ve son söz olur', () => {
     let s = rich();
     s = step(s, { type: 'NEG_START_BUY', id: s.gallery.offers[0].id });
+    expect(step(s, { type: 'NEG_LAST_PRICE' })).toBe(s); // önce teklif ver
+    s = step(s, { type: 'NEG_OFFER', amount: Math.round((s.negotiation!.current * 0.9) / 1000) * 1000 });
+    s.negotiation!.mood = 5; // kalkma ihtimalini dışarıda bırak
     const before = s.negotiation!.current;
     s = step(s, { type: 'NEG_LAST_PRICE' });
     expect(s.negotiation!.current).toBeLessThanOrEqual(before);
