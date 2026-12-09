@@ -36,7 +36,7 @@ function debtWithin(s: GameState, days: number) {
 
 function pickChoice(s: GameState): number {
   const v = getEventView(s)!;
-  const ok = (i: number) => i >= 0 && !v.choices[i].disabled;
+  const ok = (i: number) => i >= 0 && i < v.choices.length && !v.choices[i].disabled;
   const find = (p: (l: string) => boolean) => v.choices.findIndex((c, i) => ok(i) && p(c.label));
   if (s.activeEvent!.defId === 'kapi_musterisi') {
     if (doorOfferFair(s, s.activeEvent!.ctx as { carId: string; offer: number }) && ok(0)) return 0;
@@ -47,6 +47,11 @@ function pickChoice(s: GameState): number {
       const i = find(p);
       if (i >= 0) return i;
     }
+  }
+  if (v.tag === 'hayat') {
+    // makul oyuncu: huzur düşükse ilgilenir, değilse orta yolu seçer
+    if ((s.life?.huzur ?? 55) < 40) return Math.max(0, v.choices.findIndex((_, i) => ok(i)));
+    if (ok(1)) return 1;
   }
   return Math.max(0, v.choices.findIndex((_, i) => ok(i)));
 }

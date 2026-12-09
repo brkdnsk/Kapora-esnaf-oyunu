@@ -11,6 +11,7 @@ import { staffDailyClose, staffMorning } from './systems/staff';
 import { bizDailyClose, bizHourly } from './systems/business';
 import { careerDayClose, rollJobs } from './systems/career';
 import { rhythmTick } from './systems/rhythm';
+import { lifeDailyClose, lifeEpilogue, lifeHourly } from './systems/life';
 
 function onBoundary(s: GameState, ff: boolean) {
   const m = s.minute;
@@ -19,6 +20,7 @@ function onBoundary(s: GameState, ff: boolean) {
     pitchHourly(s, H);
     galleryHourly(s, H);
     bizHourly(s, H);
+    lifeHourly(s, H);
   }
   if (m < DAY_END) {
     pitchHalfHourly(s);
@@ -55,8 +57,10 @@ export function maybeFinalize(s: GameState) {
   marketDailyClose(s);
   bizDailyClose(s);
   careerDayClose(s);
+  lifeDailyClose(s);
   finishReport(s, hl);
   if (!checkEnd(s)) s.phase = 'dayEnd';
+  else if (s.outcome) s.outcome.text += lifeEpilogue(s);
 }
 
 export function startNextDay(s: GameState) {

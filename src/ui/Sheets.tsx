@@ -24,9 +24,9 @@ async function share(s: ReturnType<typeof useS>, notify: (t: string, tone?: 'goo
 const CAT: Record<TxCategory, string> = {
   saha: 'Saha kirası', kantin: 'Kantin', arac: 'Galeri', tamir: 'Tamir', bakim: 'Bakım', yatirim_tesis: 'Tesis yatırımı',
   maas: 'Maaş', kira: 'Kira', fatura: 'Fatura / elektrik', senet: 'Senet ödemesi', alacak: 'Tahsilat', borc_alim: 'Borç alındı',
-  borsa: 'Borsa', altin: 'Altın', yan_gelir: 'Yan gelir', ceza: 'Ceza', diger: 'Diğer', isletme: 'İşletmeler',
+  borsa: 'Borsa', altin: 'Altın', yan_gelir: 'Yan gelir', ceza: 'Ceza', diger: 'Diğer', isletme: 'İşletmeler', hayat: 'Hayat / ev',
 };
-const TAG: Record<string, string> = { saha: 'Halı saha', galeri: 'Galeri', kasa: 'Kasa', yan: 'Yan iş', ekip: 'Ekip', genel: 'Genel' };
+const TAG: Record<string, string> = { saha: 'Halı saha', galeri: 'Galeri', kasa: 'Kasa', yan: 'Yan iş', ekip: 'Ekip', genel: 'Genel', hayat: 'Hayat' };
 
 export function EventSheet() {
   const s = useS();

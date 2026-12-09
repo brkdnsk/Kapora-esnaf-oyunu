@@ -1,3 +1,4 @@
+import { patienceMod } from './life';
 import { money, round } from '../format';
 import { addCash, adjTrust, log, queueEvent } from '../helpers';
 import { chance, pick } from '../rng';
@@ -47,8 +48,8 @@ export function startBuy(s: GameState, offerId: string) {
     reservation: o.reservation,
     current: o.ask,
     lastMine: null,
-    patience: o.patience,
-    maxPatience: o.patience,
+    patience: Math.max(1, o.patience + patienceMod(s)),
+    maxPatience: Math.max(1, o.patience + patienceMod(s)),
     mood: o.sellerType === 'galerici' ? 2 : 3,
     concession: o.sellerType === 'acil' ? 0.45 : o.sellerType === 'galerici' ? 0.3 : 0.35,
     askedLast: false,
@@ -90,8 +91,8 @@ export function startSell(s: GameState, c: SellCtx) {
     reservation: c.max,
     current: c.offer,
     lastMine: null,
-    patience: a.patience,
-    maxPatience: a.patience,
+    patience: Math.max(1, a.patience + patienceMod(s)),
+    maxPatience: Math.max(1, a.patience + patienceMod(s)),
     mood: a.mood,
     concession: a.concession,
     askedLast: false,

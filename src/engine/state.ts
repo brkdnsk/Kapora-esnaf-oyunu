@@ -29,7 +29,7 @@ function regularTeams(): Team[] {
   ];
 }
 
-export function newGame(seed = Math.floor(Math.random() * 1e9), difficulty: Difficulty = 'normal'): GameState {
+export function newGame(seed = Math.floor(Math.random() * 1e9), difficulty: Difficulty = 'normal', partner = 'Elif'): GameState {
   const D = DIFFICULTY[difficulty];
   const s: GameState = {
     version: 3,
@@ -122,6 +122,7 @@ export function newGame(seed = Math.floor(Math.random() * 1e9), difficulty: Diff
   generateSlots(s);
   galleryMorning(s);
   rollJobs(s);
+  s.life = { partner, huzur: 55, stage: 'yok', loveDay: 3, lastDay: 0, kerem: null, done: [] };
   log(s, 'Dükkanın kepengini açtın. Kolay gelsin.', 'info');
   log(s, `İlk senet 3. gün: Lastikçi Rıza, ${money(s.ledger.notes[0].amount)}.`, 'warn');
   return s;

@@ -15,4 +15,5 @@ export * as staff from './systems/staff';
 export * as biz from './systems/business';
 export * as career from './systems/career';
 export * as rhythm from './systems/rhythm';
+export * as life from './systems/life';
 export { SELLER_LABEL } from './content/cars';

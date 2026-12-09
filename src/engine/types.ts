@@ -5,7 +5,7 @@ export type SlotStatus = 'bos' | 'rezerve' | 'oynaniyor' | 'oynandi' | 'iptal' |
 export type TxCategory =
   | 'saha' | 'kantin' | 'arac' | 'tamir' | 'bakim' | 'yatirim_tesis'
   | 'maas' | 'kira' | 'fatura' | 'senet' | 'alacak' | 'borc_alim'
-  | 'borsa' | 'altin' | 'yan_gelir' | 'ceza' | 'diger' | 'isletme';
+  | 'borsa' | 'altin' | 'yan_gelir' | 'ceza' | 'diger' | 'isletme' | 'hayat';
 
 export type BizId = 'kahvehane' | 'yikama' | 'lastikci';
 export interface BizState {
@@ -255,6 +255,16 @@ export interface GameState {
     door?: number;
     forced?: number;
     kinds?: string[];
+  };
+  /** Hayat: huzur, sevgili, aile/arkadaş hikâyeleri */
+  life?: {
+    partner: string;
+    huzur: number;
+    stage: 'yok' | 'tanisti' | 'sevgili' | 'nisanli' | 'evli' | 'ayrildi';
+    loveDay: number;
+    lastDay: number;
+    kerem: { amount: number; dueDay: number; delayed: boolean } | null;
+    done: string[];
   };
   /** Kariyer: rütbe puanı ve günün işleri */
   career?: {

@@ -54,6 +54,13 @@ src/ui/                React arayüz (Zustand store, 9:16 kabuk, alttan açılan
 - Doğal olay şansı bu yüzden %32 düşük: olaylar artmadı, boşluklara yayıldı.
 - **Tezgâh:** maç sırasında 20 saniyelik kantin servis oyunu; maç başına bir kez, saat durur.
 
+## Hayat (dükkânın dışı)
+
+- **Huzur** göstergesi (üst barda kalp): her gece azalır, sevdiklerine vakit/para ayırınca artar. 75 üstü pazarlıkta +1 sabır ve gece güven; 25 altı tersi (`src/engine/systems/life.ts`).
+- **Aşk hikâyesi:** tanışma → yemek → sevgili → nişan → düğün. Sevgilinin adını yeni oyunda oyuncu seçer. İhmal edilirse ayrılık.
+- **Kerem** (borç isteyen arkadaş), **aile** (annenin hastanesi, kardeşin dershanesi, bayram) ve 12 gündelik dert kartı (`src/engine/content/events5.ts`).
+- Günde en fazla bir hayat kartı; her kartta bedava bir seçenek var. Oyun sonu metnine hayat cümlesi eklenir.
+
 ## Kariyer
 
 - **Bölümler:** 1. Batmamak (net ≥ 0) → 2. Borçtan kurtul (120 bin) → 3. Büyü (2 dükkân, 200 bin) → 4. Çarşının ağası (3 dükkân, 300 bin). Sonra serbest sezonlar.

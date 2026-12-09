@@ -95,11 +95,13 @@ interface Store {
   tezgahOpen: boolean;
   setTezgah: (v: boolean) => void;
   setCareer: (v: boolean) => void;
+  lifeOpen: boolean;
+  setLife: (v: boolean) => void;
   /** Biten oyun yeni rekor mu */
   newRecord: boolean;
   setMenu: (v: boolean) => void;
   dispatch: (a: Action) => void;
-  newGame: (d?: Difficulty) => void;
+  newGame: (d?: Difficulty, partner?: string) => void;
   loadSave: () => boolean;
   hasSave: () => boolean;
   quit: () => void;
@@ -152,6 +154,8 @@ export const useGame = create<Store>((set, get) => ({
   closeAsk: () => set({ ask: null }),
   menu: false,
   careerOpen: false,
+  lifeOpen: false,
+  setLife: (lifeOpen) => set({ lifeOpen, ff: lifeOpen ? false : get().ff }),
   tezgahOpen: false,
   setTezgah: (tezgahOpen) => set({ tezgahOpen, ff: tezgahOpen ? false : get().ff }),
   setCareer: (careerOpen) => set({ careerOpen, ff: careerOpen ? false : get().ff }),
@@ -184,8 +188,8 @@ export const useGame = create<Store>((set, get) => ({
     if (a.type === 'NEG_CLOSE' || a.type === 'NEG_LEAVE') get().seeHint('arac_alicisi');
     save(next);
   },
-  newGame: (d) => {
-    const s = newGame(undefined, d ?? get().state?.difficulty ?? 'normal');
+  newGame: (d, partner) => {
+    const s = newGame(undefined, d ?? get().state?.difficulty ?? 'normal', partner?.trim() || 'Elif');
     set({ state: s, tab: 'saha', speed: 1, ff: false, toasts: [], tut: [], tutHidden: false });
     saveTut({ tut: [], tutHidden: false, seenHints: get().seenHints });
     save(s);
@@ -210,7 +214,7 @@ export const useGame = create<Store>((set, get) => ({
       return false;
     }
   },
-  quit: () => set({ state: null, ff: false, menu: false, ask: null, careerOpen: false, tezgahOpen: false }),
+  quit: () => set({ state: null, ff: false, menu: false, ask: null, careerOpen: false, lifeOpen: false, tezgahOpen: false }),
   setTab: (tab) => {
     set({ tab });
     if (tab === 'kasa' || tab === 'ekip' || tab === 'galeri') get().markTut(tab);

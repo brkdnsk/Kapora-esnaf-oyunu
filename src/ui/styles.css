@@ -716,3 +716,27 @@ h4.sec { margin: 4px 0 0; font-size: 12px; letter-spacing: 1px; text-transform: 
 .tz-result small { color: var(--muted); }
 .tz-result b { display: block; font-size: 38px; }
 .dock-chip small.late { color: var(--bad); }
+
+/* ───────── Hayat ───────── */
+.tb-row { display: flex; align-items: center; gap: 8px; }
+.tb-row .rank-strip { flex: 1; min-width: 0; }
+.huzur-pill { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; padding: 3px 9px; border-radius: 999px; border: 0; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; background: #e2557a1f; color: #d0466c; }
+.huzur-pill.warn { background: #f0a23b22; color: var(--warn); }
+.huzur-pill.bad { background: #ff6b6b22; color: var(--bad); animation: pulse 1.6s infinite; }
+.chip.tag-hayat { background: #e2557a22; color: #d0466c; }
+.ev-icon.tag-hayat { --t: #e2557a; }
+.life-huzur { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+.life-huzur b.good { color: var(--good); } .life-huzur b.warn { color: var(--warn); } .life-huzur b.bad { color: var(--bad); }
+.sheet.life .card { margin-bottom: 10px; }
+.sheet.life .small { font-size: 12.5px; line-height: 1.45; margin-top: 8px; }
+.life-row { display: flex; align-items: center; gap: 12px; }
+.life-row div { display: grid; }
+.life-row small { color: var(--muted); font-size: 12.5px; }
+.life-ico { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: #e2557a1f; color: #d0466c; }
+.life-ico.bad { background: #ff6b6b22; color: var(--bad); }
+.partner-pick { margin-top: 14px; display: grid; gap: 8px; }
+.partner-pick > small { color: var(--muted); font-size: 12.5px; }
+.partner-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip-btn { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.chip-btn.on, .partner-input.on { border-color: var(--accent); background: #f5b83d22; }
+.partner-input { flex: 1; min-width: 110px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; }

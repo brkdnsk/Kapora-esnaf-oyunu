@@ -7,7 +7,7 @@ import type { GameState } from './types';
 /** Olayları ilk seçenekle geçerek saati ilerlet */
 function runUntil(s: GameState, pred: (s: GameState) => boolean, max = 4000) {
   for (let i = 0; i < max && !pred(s); i++) {
-    if (s.negotiation) s = step(s, { type: 'NEG_LEAVE' });
+    if (s.negotiation) s = step(s, { type: s.negotiation.result ? 'NEG_CLOSE' : 'NEG_LEAVE' });
     else if (s.activeEvent) s = step(s, { type: 'RESOLVE', choice: 0 });
     else if (s.phase === 'dayEnd') s = step(s, { type: 'START_NEXT_DAY' });
     else s = step(s, { type: 'TICK', minutes: 10 });

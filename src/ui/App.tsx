@@ -16,6 +16,7 @@ import { NegotiationSheet } from './Negotiation';
 import { HelpSheet } from './Help';
 import { CareerSheet, RankStrip } from './Career';
 import { ActionDock, TezgahGame } from './Tezgah';
+import { HuzurPill, LifeSheet, PartnerPick } from './Life';
 import { loadRecords } from './records';
 import { getTheme, setTheme } from './theme';
 
@@ -24,7 +25,7 @@ function useTicker() {
   const speed = useGame((x) => x.speed);
   const ff = useGame((x) => x.ff);
   const dispatch = useGame((x) => x.dispatch);
-  const paused = useGame((x) => x.menu || !!x.ask || x.careerOpen || x.tezgahOpen);
+  const paused = useGame((x) => x.menu || !!x.ask || x.careerOpen || x.lifeOpen || x.tezgahOpen);
   const [hidden, setHidden] = useState(document.hidden);
   useEffect(() => {
     const on = () => setHidden(document.hidden);
@@ -72,6 +73,7 @@ function Intro() {
   const [pick, setPick] = useState(false);
   const [d, setD] = useState<Difficulty>('normal');
   const [help, setHelp] = useState(false);
+  const [partner, setPartner] = useState('Elif');
   return (
     <div className="intro">
       <div className="intro-badge">ESNAF</div>
@@ -85,6 +87,7 @@ function Intro() {
           ))}
         </div>
       ) : (
+        <>
         <div className="diffs">
           {(Object.keys(DIFFICULTY) as Difficulty[]).map((k) => (
             <button key={k} className={`diff ${d === k ? 'on' : ''}`} onClick={() => setD(k)}>
@@ -94,6 +97,8 @@ function Intro() {
             </button>
           ))}
         </div>
+        <PartnerPick value={partner} onChange={setPartner} />
+        </>
       )}
       <InstallHint />
       <div className="intro-actions">
@@ -108,7 +113,7 @@ function Intro() {
           </button>
         ) : (
           <>
-            <button className="btn primary big" onClick={() => newGame(d)}>
+            <button className="btn primary big" onClick={() => newGame(d, partner)}>
               {DIFFICULTY[d].label} başla
             </button>
             <button className="btn ghost" onClick={() => setPick(false)}>Geri</button>
@@ -211,7 +216,10 @@ function TopBar() {
       <div className="tb-progress">
         <i style={{ width: `${progress * 100}%` }} />
       </div>
-      <RankStrip />
+      <div className="tb-row">
+        <RankStrip />
+        <HuzurPill />
+      </div>
       <div className="tb-stats">
         <div className={`stat ${s.cash < 0 ? 'bad' : ''}`}>
           <small>Kasa</small>
@@ -354,6 +362,7 @@ function Game() {
   const tab = useGame((x) => x.tab);
   const menu = useGame((x) => x.menu);
   const careerOpen = useGame((x) => x.careerOpen);
+  const lifeOpen = useGame((x) => x.lifeOpen);
   const tezgahOpen = useGame((x) => x.tezgahOpen);
   return (
     <>
@@ -375,6 +384,7 @@ function Game() {
       {s.phase === 'over' && <EndScreen />}
       {menu && <MenuSheet />}
       {careerOpen && <CareerSheet />}
+      {lifeOpen && <LifeSheet />}
       {tezgahOpen && <TezgahGame />}
       <AskSheet />
     </>
