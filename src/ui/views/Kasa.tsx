@@ -5,6 +5,7 @@ import { useGame, useS } from '../store';
 export function KasaView() {
   const s = useS();
   const dispatch = useGame((x) => x.dispatch);
+  const confirm = useGame((x) => x.confirm);
   const borc = finance.openNotes(s, 'borc');
   const alacak = finance.openNotes(s, 'alacak');
   const today = s.ledger.tx.filter((t) => t.day === s.day).slice().reverse();
@@ -27,7 +28,7 @@ export function KasaView() {
         <NetChart data={[...(s.netHist ?? []), Math.round(nw)]} />
         <div className="chart-foot">
           <small>{s.netHist?.length ? `1. gün: ${money(s.netHist[0])}` : 'Bugün'}</small>
-          <small className="goal-line">— hedef: 0 üstü</small>
+          <small className="goal-line">hedef: 0 üstü</small>
           <small>Şu an: <b className={nw >= 0 ? 'good' : 'bad'}>{money(nw)}</b></small>
         </div>
       </Card>
@@ -55,7 +56,7 @@ export function KasaView() {
       </Card>
 
       <Card title="Alacaklar">
-        {alacak.length === 0 && <p className="note">Kimseden alacağın yok.</p>}
+        {alacak.length === 0 && <p className="note">Kimseden alacağın yok. Senetle araç satınca burada görünür; nakit sıkışınca sarrafa kırdırabilirsin.</p>}
         <ul className="notes">
           {alacak.map((n) => (
             <li key={n.id}>
@@ -66,6 +67,20 @@ export function KasaView() {
               <div className="note-r">
                 <b className="good">{money(n.amount)}</b>
                 <small>{n.dueDay}. gün</small>
+                <Btn
+                  kind="sm ghost"
+                  disabled={finance.canDiscount(s, n)}
+                  onClick={() =>
+                    confirm({
+                      title: 'Senedi kırdır',
+                      text: `${finance.DISCOUNTER} ${n.counterparty} senedini şimdi alır: ${money(n.amount)} yerine ${money(finance.discountCash(s, n))} nakit (%${Math.round(finance.discountRate(s, n) * 100)} iskonto). Ödenmeme riski artık sarrafın. 20 dakika sürer.`,
+                      ok: `${money(finance.discountCash(s, n))} al`,
+                      onOk: () => dispatch({ type: 'NOTE_DISCOUNT', id: n.id }),
+                    })
+                  }
+                >
+                  Kırdır
+                </Btn>
               </div>
             </li>
           ))}

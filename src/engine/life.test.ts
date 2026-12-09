@@ -42,12 +42,12 @@ describe('hayat', () => {
 
 describe('hafıza', () => {
   it('kusurlu satılan araç sahibi şikâyete, memnun alıcı akrabasıyla gelir', async () => {
-    const { rememberSale, storyLines } = await import('./systems/life');
+    const { storyLines } = await import('./systems/life');
     let s = newGame(9, 'normal');
-    const v = s.gallery.vehicles[0];
-    v.hidden = [{ id: 'x', part: v.hidden[0]?.part ?? ('motor' as never), label: 'Conta', repairCost: 8000, valueHit: 12000 }];
-    rememberSale(s, v, 100000, 'Hasan Bey');
-    rememberSale(s, { ...v, hidden: [] }, 1, 'Ayşe Hanım');
+    s.life!.customers = [
+      { name: 'Hasan Bey', car: 'Sedan', day: 1, defect: 8000, fair: true },
+      { name: 'Ayşe Hanım', car: 'Hatchback', day: 1, defect: 0, fair: true },
+    ];
     const seen = new Set<string>();
     for (let i = 0; i < 20000 && s.phase !== 'over' && seen.size < 2; i++) {
       if (s.negotiation) s = step(s, { type: s.negotiation.result ? 'NEG_CLOSE' : 'NEG_LEAVE' });

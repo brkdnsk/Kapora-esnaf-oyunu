@@ -8,7 +8,7 @@ import type { BizId, FacilityKey, GameState, PayMode } from './types';
 import * as biz from './systems/business';
 import * as neg from './systems/negotiation';
 import * as staff from './systems/staff';
-import { canContinueSeason, canPayNote, continueSeason, payNote } from './systems/finance';
+import { canContinueSeason, canDiscount, canPayNote, continueSeason, discountNote, payNote } from './systems/finance';
 import { diff } from './difficulty';
 import { canExpertise, canList, canOfferExpertise, canQuickSell, canRepair, carById, doExpertise, doList, doOfferExpertise, doQuickSell, doRepair, offerById } from './systems/gallery';
 import { buyGold, buyStock, canBuyGold, canBuyStock, canSellGold, canSellStock, sellGold, sellStock } from './systems/market';
@@ -39,6 +39,7 @@ export type Action =
   | { type: 'GOLD_BUY'; grams: number }
   | { type: 'GOLD_SELL'; grams: number }
   | { type: 'NOTE_PAY'; id: string }
+  | { type: 'NOTE_DISCOUNT'; id: string }
   | { type: 'OFFER_EXPERTISE'; id: string }
   | { type: 'NEG_START_BUY'; id: string }
   | { type: 'NEG_OFFER'; amount: number }
@@ -268,6 +269,12 @@ function stepInner(prev: GameState, action: Action): GameState {
       if (neg.canStartBuy(s, action.id)) return prev;
       neg.startBuy(s, action.id);
       return s;
+    case 'NOTE_DISCOUNT': {
+      const n = s.ledger.notes.find((x) => x.id === action.id);
+      if (!n || canDiscount(s, n)) return prev;
+      spend = discountNote(s, n);
+      break;
+    }
     case 'NOTE_PAY': {
       const n = s.ledger.notes.find((x) => x.id === action.id);
       if (!n || canPayNote(s, n)) return prev;

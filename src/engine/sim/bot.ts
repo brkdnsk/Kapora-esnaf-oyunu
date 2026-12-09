@@ -43,7 +43,7 @@ function pickChoice(s: GameState): number {
     return v.choices.length - 1;
   }
   if (s.activeEvent!.defId === 'senet_odenemedi') {
-    for (const p of [(l: string) => l.startsWith('Altını'), (l: string) => l.startsWith('Kasadakini'), (l: string) => l.startsWith('Erteleme'), (l: string) => l.startsWith('Tefeci')]) {
+    for (const p of [(l: string) => l.startsWith('Altını'), (l: string) => l.startsWith('Sarrafı'), (l: string) => l.startsWith('Kasadakini'), (l: string) => l.startsWith('Erteleme'), (l: string) => l.startsWith('Tefeci')]) {
       const i = find(p);
       if (i >= 0) return i;
     }

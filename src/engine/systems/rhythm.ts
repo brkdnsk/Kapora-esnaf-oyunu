@@ -44,7 +44,7 @@ export function touch(s: GameState) {
   ensure(s).last = s.minute;
 }
 
-export const buyerBoostToday = (s: GameState) => (s.rhythm?.buyerDay === s.day ? 1.4 : 1);
+export const buyerBoostToday = (s: GameState) => (s.rhythm?.buyerDay === s.day || (s.rhythm?.boostUntil ?? 0) >= s.day ? 1.4 : 1);
 export const liveOpps = (s: GameState) => (s.rhythm?.day === s.day ? s.rhythm.opps.filter((o) => o.until > s.minute) : []);
 
 function listedCar(s: GameState) {

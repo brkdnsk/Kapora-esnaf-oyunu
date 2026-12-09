@@ -6,7 +6,7 @@ import { addCash, adjSat, adjTrust, clamp, log, queueEvent, weekday } from '../h
 import { adjMood, isTemperamental, onDuty, quit, ROLE_LABEL, staffById } from '../systems/staff';
 import { chance, pick, randInt, randRange } from '../rng';
 import type { GameState } from '../types';
-import { addNote, payNote } from '../systems/finance';
+import { addNote, discountRate, payNote } from '../systems/finance';
 import { ARCHETYPES, carById, carVisibleValue, payConsignor, revealAll, sellCar, stockCount } from '../systems/gallery';
 import { startSell, type SellCtx } from '../systems/negotiation';
 import { goldSellPrice, sellGold } from '../systems/market';
@@ -260,7 +260,7 @@ export const EVENT_DEFS: EventDef[] = [
     text: (c) =>
       c.bad
         ? 'Belediyeden iki görevli geldi. Soyunma odasının hijyenine ve yangın tüpünün tarihine bakıyorlar. Durum iç açıcı değil.'
-        : 'Belediyeden denetim geldi. Soyunma odası, yangın tüpü, ruhsat... Her şey yerli yerinde.',
+        : 'Belediyeden denetim geldi. Soyunma odası, yangın tüpü, ruhsat: her şey yerli yerinde.',
     choices: (c) =>
       c.bad
         ? [
@@ -383,7 +383,7 @@ export const EVENT_DEFS: EventDef[] = [
     title: (c, s) => `${staffById(s, c.id)?.name ?? 'Eleman'} zam istiyor`,
     text: (c, s) => {
       const x = staffById(s, c.id)!;
-      return `${x.name} (${ROLE_LABEL[x.role]}): "Abi her şey zamlandı, kira, mutfak... Yevmiyeye ${money(c.ask)} eklesen?"${isTemperamental(x) ? ' Sesi biraz yüksek çıkıyor.' : ''}`;
+      return `${x.name} (${ROLE_LABEL[x.role]}): "Abi her şey zamlandı, kira, mutfak. Yevmiyeye ${money(c.ask)} eklesen?"${isTemperamental(x) ? ' Sesi biraz yüksek çıkıyor.' : ''}`;
     },
     choices: (c, s) => {
       const x = staffById(s, c.id);
@@ -623,7 +623,7 @@ export const EVENT_DEFS: EventDef[] = [
         ? `Emekli öğretmen Necati Bey kulağına eğildi: "${c.name} (${c.ticker}) yarın uçacakmış, damadı içeriden biliyor."`
         : `Kahvede biri anlatıyor: "${c.name} (${c.ticker}) batıyormuş, elinde varsa hemen sat."`,
     choices: () => [
-      { label: 'Not aldım', hint: 'Kahve tüyosu... yarısı doğru çıkar.', apply: () => {} },
+      { label: 'Not aldım', hint: 'Kahve tüyosu: yarısı doğru çıkar.', apply: () => {} },
     ],
   },
   {
@@ -733,7 +733,7 @@ export const EVENT_DEFS: EventDef[] = [
     title: () => 'Kapora günü',
     text: (c, s) => {
       const v = carById(s, c.carId)!;
-      return `${v.deposit!.buyer} ${v.title} için kalan ${money(v.deposit!.price - v.deposit!.amount)}'yi getirecekti. Kapıda bekliyorsun...`;
+      return `${v.deposit!.buyer} ${v.title} için kalan ${money(v.deposit!.price - v.deposit!.amount)}'yi getirecekti. Saat geçiyor, kapıya bakıyorsun.`;
     },
     choices: (c) => [
       {
@@ -811,6 +811,26 @@ export const EVENT_DEFS: EventDef[] = [
           hint: 'Kuyumcu tanıdık, gece de açar.',
           apply: (s) => { sellGold(s, s.market.goldGrams); retry(s); },
         });
+      {
+        // alacak senetlerini gece tarifesiyle (+%5) sarrafa kırdır
+        const recv = s.ledger.notes.filter((x) => x.status === 'acik' && x.direction === 'alacak' && x.dueDay > s.day);
+        const night = (x: (typeof recv)[number]) => Math.floor((x.amount * (1 - Math.min(0.5, discountRate(s, x) + 0.05))) / 100) * 100;
+        const total = recv.reduce((a, x) => a + night(x), 0);
+        if (recv.length)
+          out.push({
+            label: `Sarrafı ara, alacakları kırdır (${money(total)})`,
+            hint: `${recv.length} senet · gece tarifesi, iskonto yüksek.`,
+            apply: (s) => {
+              for (const x of s.ledger.notes.filter((x) => x.status === 'acik' && x.direction === 'alacak' && x.dueDay > s.day)) {
+                const cash = night(x);
+                addCash(s, cash, 'alacak', `Gece kırdırma: ${x.counterparty}`);
+                x.status = 'odendi';
+              }
+              log(s, `Gece yarısı Sarraf Nuri'yi uyandırdın; alacak senetleri ${money(total)}'ye gitti.`, 'warn');
+              retry(s);
+            },
+          });
+      }
       out.push({
         label: 'Erteleme iste (3 gün, +%10)',
         disabled: n.rescheduled >= 2 ? 'Daha fazla ertelemez' : c.tried ? 'Zaten reddetti' : null,

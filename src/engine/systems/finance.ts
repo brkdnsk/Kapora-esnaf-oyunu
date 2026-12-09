@@ -54,6 +54,27 @@ export function canPayNote(s: GameState, note: Note): string | null {
   return null;
 }
 
+/** Senet kırdırma: alacak senedini vadesinden önce sarrafa iskontoyla sat */
+export const DISCOUNTER = 'Sarraf Nuri';
+export function discountRate(s: GameState, note: Note) {
+  const days = Math.max(0, note.dueDay - s.day);
+  return Math.min(0.45, Math.max(0.04, 0.03 + 0.005 * days + 0.35 * note.defaultRisk));
+}
+export const discountCash = (s: GameState, note: Note) => Math.floor((note.amount * (1 - discountRate(s, note))) / 100) * 100;
+export function canDiscount(s: GameState, note: Note): string | null {
+  if (note.status !== 'acik' || note.direction !== 'alacak') return 'Kapalı senet';
+  if (note.dueDay <= s.day) return 'Vadesi bugün; sarraf almaz';
+  if (s.minute < 9 * 60 || s.minute > 18 * 60) return 'Sarraf 09:00–18:00 arası açık';
+  return null;
+}
+export function discountNote(s: GameState, note: Note) {
+  const cash = discountCash(s, note);
+  addCash(s, cash, 'alacak', `Senet kırdırma: ${note.counterparty} (${DISCOUNTER})`);
+  note.status = 'odendi';
+  log(s, `${note.counterparty} senedini ${DISCOUNTER}'ya kırdırdın: ${money(note.amount)} yerine ${money(cash)} nakit.`, 'info');
+  return 20;
+}
+
 /** 24:00'te çağrılır: vadesi gelen borç senetleri. Ödenemeyen her biri için kriz kartı açılır. */
 export function beginClose(s: GameState) {
   s.closing = true;

@@ -17,7 +17,7 @@ function DefectList({ v, repair }: { v: Vehicle; repair?: boolean }) {
   const dispatch = useGame((x) => x.dispatch);
   return (
     <>
-      {v.revealed.length === 0 && <p className="note">{v.expertiseDone ? 'Ekspertiz temiz.' : 'Gözle görülen kusur yok… ama ekspertizsiz bilinmez.'}</p>}
+      {v.revealed.length === 0 && <p className="note">{v.expertiseDone ? 'Ekspertiz temiz.' : 'Gözle görülen kusur yok ama ekspertizsiz bilinmez.'}</p>}
       {v.revealed.map((d) => (
         <div key={d.id} className="defect">
           <div>
@@ -141,6 +141,14 @@ function StockCar({ v }: { v: Vehicle }) {
   );
 }
 
+type OfferSort = 'yeni' | 'firsat' | 'ucuz';
+/** Piyasa altı: ilan fiyatı / senin tahminin oranı en düşük olan üstte */
+function sortOffers(list: CarOffer[], sort: OfferSort) {
+  if (sort === 'yeni') return list;
+  const ratio = (o: CarOffer) => o.ask / Math.max(1, gallery.carVisibleValue(o.vehicle));
+  return list.slice().sort((a, b) => (sort === 'firsat' ? ratio(a) - ratio(b) : a.ask - b.ask));
+}
+
 function OfferCard({ o }: { o: CarOffer }) {
   const s = useS();
   const dispatch = useGame((x) => x.dispatch);
@@ -163,6 +171,7 @@ function OfferCard({ o }: { o: CarOffer }) {
         <span className={`chip ${o.sellerType === 'acil' ? 'warn' : o.sellerType === 'galerici' ? 'info' : ''}`}>{SELLER_LABEL[o.sellerType]}</span>
         {o.acceptsSenet && <span className="chip">Senet olur</span>}
         <span className={`chip ${left <= 0 ? 'bad' : ''}`}>{left <= 0 ? 'Bugün son' : 'Yarına kadar'}</span>
+        {o.ask <= visible * 0.95 && <span className="chip good">Piyasa altı %{Math.round((1 - o.ask / visible) * 100)}</span>}
       </div>
       <p className="blurb">{o.seller}: {o.blurb}</p>
       <DefectList v={v} />
@@ -189,6 +198,7 @@ function OfferCard({ o }: { o: CarOffer }) {
 export function GaleriView() {
   const s = useS();
   const [sub, setSub] = useState<'stok' | 'pazar'>('stok');
+  const [sort, setSort] = useState<OfferSort>('yeni');
   const markTut = useGame((x) => x.markTut);
   const g = s.gallery;
   const inStock = g.vehicles.filter((v) => v.status !== 'satildi');
@@ -241,7 +251,17 @@ export function GaleriView() {
         <>
           {full && <p className="note warn center">Galeri dolu. Yeni araç için önce birini sat.</p>}
           {g.offers.length === 0 && <Card><p className="note">Bugün düzgün ilan yok. Yarın yenileri düşer.</p></Card>}
-          {g.offers.map((o) => <OfferCard key={o.id} o={o} />)}
+          {g.offers.length > 1 && (
+            <div className="sort-row" role="group" aria-label="Sırala">
+              <small>Sırala</small>
+              {(['yeni', 'firsat', 'ucuz'] as const).map((k) => (
+                <button key={k} className={`chip-btn sm ${sort === k ? 'on' : ''}`} onClick={() => setSort(k)}>
+                  {k === 'yeni' ? 'Yeni' : k === 'firsat' ? 'Piyasa altı' : 'En ucuz'}
+                </button>
+              ))}
+            </div>
+          )}
+          {sortOffers(g.offers, sort).map((o) => <OfferCard key={o.id} o={o} />)}
           <p className="note center">İlanlar her sabah yenilenir. Ekspertiz raporu pazarlıkta koz olur: çıkan kusur kadar fiyat kırılır.</p>
         </>
       )}

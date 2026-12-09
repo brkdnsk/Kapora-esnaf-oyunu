@@ -17,7 +17,7 @@ function feel(cur: GameState, next: GameState, a: Action): Moment | null {
       m = { id: ++toastSeq, icon: 'sale', title: 'SATILDI!', sub: `${v.title}\n${p >= 0 ? 'Kâr' : 'Zarar'}: ${p >= 0 ? '+' : '−'}${moneyShort(Math.abs(p))}`, tone: p >= 0 ? 'good' : 'bad' };
     }
   }
-  if (next.protests > cur.protests) m = { id: ++toastSeq, icon: 'protest', title: 'PROTESTO', sub: next.protests >= 2 ? 'İkinci protesto… icra kapıda.' : 'Senet protesto edildi. Bir daha olursa icra.', tone: 'bad' };
+  if (next.protests > cur.protests) m = { id: ++toastSeq, icon: 'protest', title: 'PROTESTO', sub: next.protests >= 2 ? 'İkinci protesto. İcra kapıda.' : 'Senet protesto edildi. Bir daha olursa icra.', tone: 'bad' };
   const r0 = career.rankIndex(cur), r1 = career.rankIndex(next);
   if (r1 > r0) m = { id: ++toastSeq, icon: 'rank', title: 'RÜTBE ATLADIN', sub: `${career.RANKS[r1].name}\n${career.RANKS[r1].perk}`, tone: 'good' };
   if (m) {

@@ -64,6 +64,12 @@ src/ui/                React arayüz (Zustand store, 9:16 kabuk, alttan açılan
 - Kartlar geçmiş kararlara gönderme yapar (yemeği reddettin mi, annenin yanında mıydın, Kerem borcunu ödedi mi); düğünde hepsi geri döner.
 - Bitiş ekranında **Hikâyen** bölümü: aşk, aile, dost, müşteriler ve huzur.
 
+## Nakit taktikleri ve riskli kararlar
+
+- **Senet kırdırma:** Kasa'daki alacak senetleri 09:00–18:00 arası Sarraf Nuri'ye iskontoyla satılır (vade ve riske göre %4–45). Gece senet krizinde "Sarrafı ara" seçeneği gece tarifesiyle hepsini kırdırır.
+- **Riskli kartlar** (`src/engine/content/events6.ts`): belediye ihalesi, Emlakçı Rıza ortaklığı, yerel TV reklamı, faturasız çay, köydeki tarla. Beklenen değer hafif artı, sapma yüksek; her kartta bedava çıkış var.
+- **Oto pazarı sıralaması:** Yeni / Piyasa altı / En ucuz; piyasanın %5+ altındaki ilanlara rozet.
+
 ## Kariyer
 
 - **Bölümler:** 1. Batmamak (net ≥ 0) → 2. Borçtan kurtul (120 bin) → 3. Büyü (2 dükkân, 200 bin) → 4. Çarşının ağası (3 dükkân, 300 bin). Sonra serbest sezonlar.

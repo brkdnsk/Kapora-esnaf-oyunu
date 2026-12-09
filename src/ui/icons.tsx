@@ -24,7 +24,7 @@ export const EVENT_ICON: Record<string, LucideIcon> = {
   hakem_istegi: Flag, zemin_sikayeti: Footprints, sosyal_medya: Smartphone, kayip_esya: Watch, yerel_lig: Medal,
   eski_sahip_ceza: Receipt, galerici_ortaklik: Store, banka_kredisi: Landmark, vergi_denetimi: ClipboardList, cay_ocagi: Coffee,
   okey_kavgasi: Gamepad2, veresiye_defteri: BookOpen, cizik_iddiasi: SprayCan, filo_anlasmasi: CarFront, lastik_partisi: CircleDot,
-  servis_sikayet: Wrench, kapi_musterisi: DoorOpen, eski_musteri_mutlu: Handshake, eski_musteri_sikayet: UserX,
+  servis_sikayet: Wrench, kapi_musterisi: DoorOpen, eski_musteri_mutlu: Handshake, eski_musteri_sikayet: UserX, risk_ihale: Scale, risk_ortaklik: Handshake, risk_reklam: Newspaper, risk_cay: Coffee, risk_arsa: Landmark,
 };
 export const TAG_ICON: Record<string, LucideIcon> = { saha: Goal, galeri: Car, kasa: Wallet, yan: Sparkles, ekip: HardHat, genel: Newspaper, hayat: Heart };
 export const eventIcon = (defId: string, tag: string) => EVENT_ICON[defId] ?? TAG_ICON[tag] ?? Newspaper;

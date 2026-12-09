@@ -63,7 +63,7 @@ function Slots() {
             <li key={sl.hour} className={`slot ${sl.status}`}>
               <time>{hourLabel(sl.hour)}</time>
               <div className="slot-main">
-                <b>{sl.teamName || (sl.callPending ? 'Telefonda biri var…' : '—')}</b>
+                <b>{sl.teamName || (sl.callPending ? 'Telefonda biri var' : 'Boş')}</b>
                 <small>
                   {sl.status === 'bos' ? `Talep ${pitch.demand(s, sl.hour) > 1.1 ? 'yüksek' : pitch.demand(s, sl.hour) > 0.7 ? 'orta' : 'düşük'}` : money(sl.price)}
                   {sl.regular && ' · sabit'}

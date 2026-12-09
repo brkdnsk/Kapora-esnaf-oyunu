@@ -228,7 +228,7 @@ function TopBar() {
         </div>
         <div className={`stat ${dueIn !== null && dueIn <= 1 ? 'warn' : ''}`}>
           <small>{next ? `Senet · ${dueIn === 0 ? 'bugün!' : `${dueIn} gün`}` : 'Senet yok'}</small>
-          <b>{next ? moneyShort(nextAmt) : '—'}</b>
+          <b>{next ? moneyShort(nextAmt) : 'Yok'}</b>
         </div>
         <Meter label="Güven" v={s.trust} />
         <Meter label="Memnun." v={s.satisfaction} />

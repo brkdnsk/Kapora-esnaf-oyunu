@@ -6,7 +6,7 @@ import { Ico } from './icons';
 export const TUT_STEPS: { id: string; title: string; tip: string; tab?: string }[] = [
   { id: 'galeri', title: 'Galerideki sedana bak', tip: 'İlan fiyatı bildiğin değerin %100–105\'i makul. Alıcılar 11:00, 14:00, 17:00 civarı uğrar.', tab: 'galeri' },
   { id: 'pazar', title: 'Oto pazarındaki ilanları incele', tip: 'Acil satılık ve ucuz emektarlar kâr kapısı. Önce ekspertiz (kusur çıkarsa fiyat düşer), sonra pazarlık.', tab: 'galeri' },
-  { id: 'kasa', title: 'Senet takvimine göz at', tip: 'Vadesi gelen senet gece 24:00\'te kasadan düşer. Para yetmezse kriz: erteleme, altın, tefeci… İki protesto = icra.', tab: 'kasa' },
+  { id: 'kasa', title: 'Senet takvimine göz at', tip: 'Vadesi gelen senet gece 24:00\'te kasadan düşer. Para yetmezse kriz: erteleme, altın ya da tefeci. İki protesto = icra.', tab: 'kasa' },
   { id: 'ekip', title: 'Cemil\'le tanış', tip: 'Morali düşen personel işi aksatır, hatta bırakıp gider. Bahşiş ve zam morali toparlar.', tab: 'ekip' },
   { id: 'saha', title: 'Sahaya bir bakım yap ya da fiyatı ayarla', tip: 'Zemin kötüleşince sakatlık riski ve şikâyet artar. Ucuz fiyat çok arar ama az kazandırır.', tab: 'saha' },
   { id: 'gun', title: 'İlk günü kapat', tip: '"Günü bitir" zamanı hızlandırır; kararlarda yine durur. Gün sonu raporunda nereden kazandığını görürsün.' },

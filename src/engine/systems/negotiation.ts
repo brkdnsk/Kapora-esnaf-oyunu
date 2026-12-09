@@ -142,7 +142,7 @@ export function makeOffer(s: GameState, amountShown: number) {
   if (n.side === 'alis') {
     if (O >= n.current) return deal(s, n.current);
     if (O >= n.reservation + (n.current - n.reservation) * greed(n)) {
-      say(n, pick(s, ['"Hadi hayırlı olsun, el sıkışalım."', '"Tamam, sana kıyamadım."', '"Peki... senin olsun."']));
+      say(n, pick(s, ['"Hadi hayırlı olsun, el sıkışalım."', '"Tamam, sana kıyamadım."', '"Peki, senin olsun."']));
       return deal(s, O);
     }
   } else {
@@ -157,7 +157,7 @@ export function makeOffer(s: GameState, amountShown: number) {
   const gap = Math.abs(n.current - O) / n.current;
   if (gap > 0.12) {
     n.mood -= gap > 0.2 ? 2 : 1;
-    say(n, pick(s, n.side === 'alis' ? ['"Abi dalga mı geçiyorsun?"', '"Bu paraya bisiklet alırsın."', '"Ayıp oluyor ama..."'] : ['"O paraya sıfırını alırım abi."', '"Kardeşim insaf."', '"Hayal kuruyorsun."']));
+    say(n, pick(s, n.side === 'alis' ? ['"Abi dalga mı geçiyorsun?"', '"Bu paraya bisiklet alırsın."', '"Ayıp oluyor ama abi."'] : ['"O paraya sıfırını alırım abi."', '"Kardeşim insaf."', '"Hayal kuruyorsun."']));
   }
   n.patience -= 1;
   if (n.final || n.mood <= 0 || n.patience <= 0) {
@@ -283,7 +283,7 @@ function executeSell(s: GameState, n: Negotiation, price: number) {
   switch (n.mode) {
     case 'nakit':
       if (v.hidden.length && chance(s, n.arch === 'supheci' ? 0.8 : 0.5)) {
-        say(n, `"Bir de benim ustaya gösterelim." ${n.npc} aracı ekspertize götürüyor...`, 'sys');
+        say(n, `"Bir de benim ustaya gösterelim." ${n.npc} aracı ekspertize götürüyor.`, 'sys');
         queueEvent(s, 'alici_ekspertiz', { carId: v.id, buyer: n.npc, price, cut: round(hiddenHit * 0.9, 1000) });
         return;
       }

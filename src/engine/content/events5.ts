@@ -109,7 +109,7 @@ export const LIFE_EVENTS: EventDef[] = [
   card(
     'ask_dugun',
     () => 'Düğün hazırlığı',
-    (s) => `Salon, yemek, davul zurna... ${P(s)} heyecanlı. Takılar masrafın bir kısmını çıkarır ama önce kasadan para çıkacak.`,
+    (s) => `Salon, yemek, davul zurna. ${P(s)} heyecanlı. Takılar masrafın bir kısmını çıkarır ama önce kasadan para çıkacak.`,
     (s) => [
       { label: 'Salon düğünü yap', hint: '30.000 ₺ şimdi · takılar çoğunu geri getirir · güven çok artar', disabled: need(s, 30000), apply: (s) => { spend(s, 30000, 'Düğün salonu'); const taki = randInt(s, 26, 44) * 1000; addCash(s, taki, 'hayat', 'Düğün takıları'); ensureLife(s).stage = 'evli'; adjHuzur(s, 22); adjTrust(s, 6); log(s, `Davullar çaldı, ${P(s)} ile evlendiniz! Takılar ${money(taki)} tuttu.`, 'good'); weddingGuests(s); return 240; } },
       { label: 'Sade nikâh', hint: '3.000 ₺ · sakin ve az masraflı', disabled: need(s, 3000), apply: (s) => { spend(s, 3000, 'Nikâh'); ensureLife(s).stage = 'evli'; adjHuzur(s, 12); adjTrust(s, 1); log(s, `Belediyede sade bir nikâh: ${P(s)} ile evlendiniz.`, 'good'); weddingGuests(s); return 120; } },
@@ -166,7 +166,7 @@ export const LIFE_EVENTS: EventDef[] = [
   card(
     'anne_hastane',
     () => 'Annen hastanede',
-    () => 'Kardeşin aradı: annen tansiyondan hastaneye kaldırılmış. Tahliller, ilaçlar...',
+    () => 'Kardeşin aradı: annen tansiyondan hastaneye kaldırılmış. Tahlil, ilaç, refakat.',
     (s) => [
       { label: 'Özel hastaneye götür', hint: '4.000 ₺ · 1 saat', disabled: need(s, 4000), apply: (s) => { spend(s, 4000, 'Annenin hastanesi'); markDone(s, 'anne_yaninda'); adjHuzur(s, 8); return 60; } },
       { label: 'Devlet hastanesi, yanında bekle', hint: '3 saat yoksun', apply: (s) => { markDone(s, 'anne_yaninda'); adjHuzur(s, 5); return 180; } },

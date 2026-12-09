@@ -7,8 +7,9 @@ import { MORE_EVENTS } from './content/events2';
 import { BIZ_EVENTS } from './content/events3';
 import { RHYTHM_EVENTS } from './content/events4';
 import { LIFE_EVENTS } from './content/events5';
+import { RISK_EVENTS } from './content/events6';
 
-const EVENT_DEFS = [...BASE_DEFS, ...MORE_EVENTS, ...BIZ_EVENTS, ...RHYTHM_EVENTS, ...LIFE_EVENTS];
+const EVENT_DEFS = [...BASE_DEFS, ...MORE_EVENTS, ...BIZ_EVENTS, ...RHYTHM_EVENTS, ...LIFE_EVENTS, ...RISK_EVENTS];
 
 export type EventTag = 'saha' | 'galeri' | 'kasa' | 'yan' | 'ekip' | 'genel' | 'hayat';
 

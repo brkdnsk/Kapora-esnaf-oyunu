@@ -50,7 +50,7 @@ export const BIZ_EVENTS: EventDef[] = [
     text: () => 'Yıkamadan çıkan cipin sahibi kapıyı gösteriyor: "Bu çizik sabah yoktu! Ya boyasını yaptırırsın ya burayı karıştırırım."',
     choices: () => [
       { label: 'Boyasını öde (2.200 ₺)', apply: (s) => { addCash(s, -2200, 'isletme', 'Çizik tazminatı'); adjTrust(s, 1); log(s, 'Müşteri memnun ayrıldı.', 'good'); } },
-      { label: 'Kamerayı göster (15 dk)', hint: 'Kamera kaydı her şeyi gösterir… ya da göstermez.', apply: (s) => { if (chance(s, 0.6)) log(s, 'Kayıtta çizik zaten varmış. Müşteri özür diledi.', 'good'); else { addCash(s, -2200, 'isletme', 'Çizik tazminatı'); adjTrust(s, -2); log(s, 'Kayıt net değil; hem ödedin hem adın çıktı.', 'bad'); } return 15; } },
+      { label: 'Kamerayı göster (15 dk)', hint: 'Kayıt ya seni kurtarır ya onu.', apply: (s) => { if (chance(s, 0.6)) log(s, 'Kayıtta çizik zaten varmış. Müşteri özür diledi.', 'good'); else { addCash(s, -2200, 'isletme', 'Çizik tazminatı'); adjTrust(s, -2); log(s, 'Kayıt net değil; hem ödedin hem adın çıktı.', 'bad'); } return 15; } },
     ],
   },
   {

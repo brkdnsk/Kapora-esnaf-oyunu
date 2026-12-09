@@ -63,7 +63,7 @@ export const MORE_EVENTS: EventDef[] = [
     choices: (_c, s) => [
       {
         label: 'Araya gir, ayır (20 dk)',
-        hint: 'Esnaf saygısı kazanırsın… ya da bir tane yersin.',
+        hint: 'Ya esnafın saygısını kazanırsın ya bir tane yersin.',
         apply: (s) => {
           if (chance(s, 0.7)) { adjTrust(s, 2); adjSat(s, 1); log(s, 'Herkesi sakinleştirdin, maç tokalaşmayla bitti.', 'good'); }
           else { adjSat(s, -3); log(s, 'Ayırırken dirsek yedin, maç yarıda kaldı. Kimse memnun değil.', 'bad'); }

@@ -76,7 +76,7 @@ export function DayReportSheet() {
         <div className="report-cols">
           <div>
             <h4>Giren</h4>
-            {inc.length === 0 && <small className="muted">—</small>}
+            {inc.length === 0 && <small className="muted">Gelir yok</small>}
             {inc.sort((a, b) => b[1] - a[1]).map(([k, v]) => (
               <div key={k} className="rline"><span>{CAT[k]}</span><b className="good">{money(v)}</b></div>
             ))}
