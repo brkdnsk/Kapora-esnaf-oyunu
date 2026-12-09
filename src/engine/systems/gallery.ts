@@ -1,3 +1,4 @@
+import { rememberSale } from './life';
 import { BAL } from '../constants';
 import { money, round } from '../format';
 import { addCash, adjTrust, log, queueEvent } from '../helpers';
@@ -56,6 +57,7 @@ export function sellCar(s: GameState, v: Vehicle, price: number, buyer: string) 
   v.listPrice = null;
   v.deposit = null;
   adjTrust(s, 2);
+  rememberSale(s, v, price, buyer);
   log(s, `${v.title} ${buyer}'e ${money(price)}'ye satıldı. Hayırlı olsun!`, 'good');
 }
 

@@ -4,7 +4,7 @@
  */
 import { adjTrust, clamp, log, queueEvent } from '../helpers';
 import { chance, weightedPick } from '../rng';
-import type { GameState } from '../types';
+import type { GameState, Vehicle } from '../types';
 
 export type LifeStage = 'yok' | 'tanisti' | 'sevgili' | 'nisanli' | 'evli' | 'ayrildi';
 export const STAGE_LABEL: Record<LifeStage, string> = {
@@ -26,7 +26,11 @@ export interface LifeState {
   lastDay: number;
   kerem: { amount: number; dueDay: number; delayed: boolean } | null;
   done: string[];
+  /** Araç sattığın insanlar: geri dönebilirler */
+  customers?: Customer[];
+  memDay?: number;
 }
+export interface Customer { name: string; car: string; day: number; defect: number; fair: boolean; back?: 'mutlu' | 'sikayet' }
 
 export function ensureLife(s: GameState): LifeState {
   s.life ??= { partner: 'Elif', huzur: 55, stage: 'yok', loveDay: 3, lastDay: 0, kerem: null, done: [] };
@@ -85,7 +89,31 @@ export const TROUBLES: { id: string; w: number; cd: number; can?: (s: GameState)
 ];
 
 /** Her tam saatte (10–21 arası): bugün hayat kartı yoksa belki bir tane */
+/** Satışta: alıcıyı hatırla (gizli kusur kaldıysa geri gelebilir) */
+export function rememberSale(s: GameState, v: Vehicle, price: number, buyer: string) {
+  if (/toptanc/i.test(buyer)) return;
+  const l = ensureLife(s);
+  l.customers ??= [];
+  // her kusur ortaya çıkmaz: yarı ihtimalle alıcı fark etmez
+  const defect = v.hidden.length && chance(s, 0.5) ? v.hidden.reduce((a, d) => a + d.repairCost, 0) : 0;
+  const visible = v.marketValue - v.revealed.reduce((a, d) => a + d.valueHit, 0);
+  l.customers.push({ name: buyer, car: v.title, day: s.day, defect, fair: price <= visible * 1.03 });
+  if (l.customers.length > 12) l.customers.shift();
+}
+
+/** Eski müşteri dönüşü: günde en fazla bir, satıştan en az 3 gün sonra */
+function customerReturn(s: GameState, H: number) {
+  const l = ensureLife(s);
+  if (H < 10 || H > 18 || l.memDay === s.day || !l.customers?.length) return;
+  const c = l.customers.find((x) => !x.back && s.day - x.day >= 3 && (x.defect > 0 || x.fair));
+  if (!c || !chance(s, 0.06)) return;
+  l.memDay = s.day;
+  c.back = c.defect > 0 ? 'sikayet' : 'mutlu';
+  queueEvent(s, c.defect > 0 ? 'eski_musteri_sikayet' : 'eski_musteri_mutlu', { name: c.name, car: c.car, cost: Math.max(500, Math.round((c.defect * 0.5) / 500) * 500) });
+}
+
 export function lifeHourly(s: GameState, H: number) {
+  customerReturn(s, H);
   const l = ensureLife(s);
   if (H < 10 || H > 21 || l.lastDay === s.day || s.closing) return;
   // hikâye kartı vaktinde gelir (öğleden sonra), dert kartı rastgele
@@ -132,4 +160,39 @@ export function lifeEpilogue(s: GameState): string {
   if (l.stage === 'ayrildi') return ` ${p} gitti; kasa doldu ama ev boş.`;
   if (l.huzur < 30) return ' Kendine hiç vakit ayırmadın; yorgunluk yüzüne vurmuş.';
   return '';
+}
+
+export interface StoryLine { kind: 'ask' | 'aile' | 'dost' | 'musteri' | 'huzur'; text: string; tone: 'good' | 'bad' | 'info' }
+/** Oyun sonu "Hikâyen" bölümü: verdiğin kararların izi */
+export function storyLines(s: GameState): StoryLine[] {
+  const l = s.life;
+  if (!l) return [];
+  const out: StoryLine[] = [];
+  const p = l.partner;
+  const ask: Record<LifeStage, [string, StoryLine['tone']] | null> = {
+    yok: null,
+    tanisti: [`${p} ile tanıştınız ama iş hep araya girdi.`, 'info'],
+    sevgili: [`${p} ile sevgilisiniz; dükkân kapanınca seni bekleyen biri var.`, 'good'],
+    nisanli: [`${p} ile nişanlısınız, düğün tarihi konuşuluyor.`, 'good'],
+    evli: [`${p} ile evlendiniz.`, 'good'],
+    ayrildi: [`${p} gitti. Senet döndü ama kalp kırıldı.`, 'bad'],
+  };
+  const a = ask[l.stage];
+  if (a) out.push({ kind: 'ask', text: a[0], tone: a[1] });
+  if (isDone(s, 'anne_yaninda')) out.push({ kind: 'aile', text: 'Annen hastaneye düştüğünde yanındaydın.', tone: 'good' });
+  else if (isDone(s, 'anne_ihmal')) out.push({ kind: 'aile', text: 'Annen hastanedeyken gidemedin; bu hâlâ içinde.', tone: 'bad' });
+  if (isDone(s, 'kerem_iyi')) out.push({ kind: 'dost', text: 'Kerem borcunu ödedi; dostluğunuz sağlam.', tone: 'good' });
+  else if (isDone(s, 'kerem_kacti')) out.push({ kind: 'dost', text: 'Kerem parayı alıp kayboldu.', tone: 'bad' });
+  else if (isDone(s, 'kerem_red')) out.push({ kind: 'dost', text: 'Kerem\'e zor gününde "yok" dedin.', tone: 'info' });
+  else if (l.kerem) out.push({ kind: 'dost', text: 'Kerem\'in borcu hâlâ açık.', tone: 'info' });
+  const cs = l.customers ?? [];
+  if (cs.length) {
+    const happy = cs.filter((c) => c.back === 'mutlu').length;
+    const angry = cs.filter((c) => c.back === 'sikayet').length;
+    const extra = [happy && `${happy} müşterin akrabasını getirdi`, angry && `${angry} müşterin şikâyete geldi`].filter(Boolean).join(', ');
+    out.push({ kind: 'musteri', text: `${cs.length} kişiye araba sattın${extra ? `; ${extra}` : ''}.`, tone: angry > happy ? 'bad' : 'good' });
+  }
+  const h = l.huzur;
+  out.push({ kind: 'huzur', text: h >= 75 ? 'Huzurlusun; yüzün gülüyor.' : h >= 45 ? 'Yorgunsun ama ayaktasın.' : h >= 25 ? 'Çok yoruldun; kendine vakit ayırmadın.' : 'Tükendin; kasa dolsa da içi boş.', tone: h >= 45 ? 'good' : 'bad' });
+  return out;
 }

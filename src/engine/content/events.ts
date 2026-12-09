@@ -1,3 +1,4 @@
+import { rememberSale } from '../systems/life';
 import type { EventDef } from '../events';
 import { BAL } from '../constants';
 import { hourLabel, money, round } from '../format';
@@ -747,6 +748,7 @@ export const EVENT_DEFS: EventDef[] = [
           }
           if (chance(s, 0.85)) {
             addCash(s, d.price - d.amount, 'arac', `${v.title} kalan ödeme`);
+            rememberSale(s, v, d.price, d.buyer);
             payConsignor(s, v);
             v.status = 'satildi';
             v.soldFor = d.price;

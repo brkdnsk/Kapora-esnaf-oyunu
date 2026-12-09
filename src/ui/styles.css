@@ -740,3 +740,8 @@ h4.sec { margin: 4px 0 0; font-size: 12px; letter-spacing: 1px; text-transform: 
 .chip-btn { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
 .chip-btn.on, .partner-input.on { border-color: var(--accent); background: #f5b83d22; }
 .partner-input { flex: 1; min-width: 110px; padding: 8px 12px; border-radius: 999px; border: 1px solid var(--line); background: var(--panel); color: var(--text); font: inherit; }
+.story { text-align: left; margin: 4px 0 14px; padding: 12px 14px; border-radius: 14px; background: var(--panel-2, var(--well)); }
+.story h3 { margin: 0 0 8px; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); }
+.story-line { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; font-size: 14px; line-height: 1.4; }
+.story-line svg { flex: none; margin-top: 2px; }
+.story-line.good svg { color: var(--good); } .story-line.bad svg { color: var(--bad); } .story-line.info svg { color: var(--muted); }

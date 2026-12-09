@@ -1,5 +1,5 @@
-import { career, DIFFICULTY, finance, getEventView, money, signedMoney, type TxCategory } from '../engine';
-import { ArrowRight, Medal, Share2, Sun, TrendingDown, Trophy } from 'lucide-react';
+import { career, DIFFICULTY, finance, getEventView, life, money, signedMoney, type GameState, type TxCategory } from '../engine';
+import { ArrowRight, CarFront, Heart, Home, Medal, Share2, Smile, Sun, TrendingDown, Trophy, Users } from 'lucide-react';
 import { eventIcon, Ico } from './icons';
 import { Btn } from './common';
 import { useGame, useS } from './store';
@@ -123,6 +123,23 @@ export function DayReportSheet() {
   );
 }
 
+const STORY_ICO = { ask: Heart, aile: Home, dost: Users, musteri: CarFront, huzur: Smile };
+function LifeStory({ s }: { s: GameState }) {
+  const lines = life.storyLines(s);
+  if (!lines.length) return null;
+  return (
+    <section className="story">
+      <h3>Hikâyen</h3>
+      {lines.map((l, i) => (
+        <div key={i} className={`story-line ${l.tone}`}>
+          <Ico icon={STORY_ICO[l.kind]} size={16} />
+          <span>{l.text}</span>
+        </div>
+      ))}
+    </section>
+  );
+}
+
 export function EndScreen() {
   const s = useS();
   const { newGame, quit, dispatch, newRecord, notify } = useGame();
@@ -142,6 +159,7 @@ export function EndScreen() {
           <div><small>Protesto</small><b>{s.protests}</b></div>
           <div><small>Zorluk</small><b>{DIFFICULTY[s.difficulty ?? 'normal'].label}</b></div>
         </div>
+        <LifeStory s={s} />
         <CareerRoad s={s} />
         {o.won && (
           <>

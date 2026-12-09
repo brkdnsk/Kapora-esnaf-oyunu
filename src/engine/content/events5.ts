@@ -3,7 +3,7 @@ import { money } from '../format';
 import { addCash, adjSat, adjTrust, log } from '../helpers';
 import { chance, randInt } from '../rng';
 import type { GameState } from '../types';
-import { adjHuzur, ensureLife, markDone, partnerOf } from '../systems/life';
+import { adjHuzur, ensureLife, isDone, markDone, partnerOf } from '../systems/life';
 
 const spend = (s: GameState, n: number, text: string) => addCash(s, -n, 'hayat', text);
 const need = (s: GameState, n: number) => (s.cash < n ? 'Kasada yeterli para yok' : null);
@@ -21,7 +21,41 @@ const later = (s: GameState, days: number) => {
   ensureLife(s).loveDay = s.day + days;
 };
 
+/** Düğünde geçmişin yankısı: Kerem, anne, memnun müşteriler */
+function weddingGuests(s: GameState) {
+  if (isDone(s, 'kerem_iyi')) { addCash(s, 3000, 'hayat', 'Kerem\'in takısı'); log(s, 'Kerem en öne geçip çeyrek altın taktı: "Zor günümde yanımdaydın."', 'good'); }
+  else if (isDone(s, 'kerem_kacti')) log(s, 'Kerem düğüne gelmedi. Masası boş kaldı.', 'warn');
+  if (isDone(s, 'anne_yaninda')) { adjHuzur(s, 4); log(s, 'Annen gözyaşları içinde gelinle damadı alnından öptü.', 'good'); }
+  const happy = (ensureLife(s).customers ?? []).filter((c) => c.back === 'mutlu').length;
+  if (happy) { adjTrust(s, happy); log(s, `Araba sattığın ${happy} müşterin de düğündeydi; çarşıda adın iyiye çıktı.`, 'good'); }
+}
+
 export const LIFE_EVENTS: EventDef[] = [
+  // ───────────── eski müşteriler (hafıza) ─────────────
+  {
+    id: 'eski_musteri_mutlu',
+    tag: 'galeri',
+    icon: 'heart',
+    title: (c) => `${c.name} geri geldi`,
+    text: (c) => `Geçen gün ${c.car} aldığın ${c.name} yanında bir akrabasıyla kapıda: "Usta, araba saat gibi. Kuzenim de araba bakıyor, sana getirdim."`,
+    choices: () => [
+      { label: 'Buyur, çay demleyelim', hint: '30 dakika · bugün alıcılar daha sık · güven artar', apply: (s) => { const r = s.rhythm; if (r) r.buyerDay = s.day; adjTrust(s, 2); log(s, 'Kuzen galeriyi gezdi; ağızdan ağıza ünün yayılıyor. Bugün alıcı bol.', 'good'); return 30; } },
+      { label: '"Sağ ol, şu an çok yoğunum"', apply: (s) => { adjTrust(s, 0.5); } },
+    ],
+  },
+  {
+    id: 'eski_musteri_sikayet',
+    tag: 'galeri',
+    icon: 'heart',
+    title: (c) => `${c.name} kızgın`,
+    text: (c) => `${c.car} aldığın ${c.name} kapıya dayandı: "Araba yolda kaldı! Usta söyledi, bu arıza eskiden beri varmış. Sen bilmiyor muydun?" Çarşı kulak kesildi.`,
+    choices: (c, s) => [
+      { label: `Tamirini üstlen (${money(c.cost)})`, hint: 'Güven artar; çarşı dürüstlüğünü konuşur', disabled: need(s, c.cost), apply: (s) => { spend(s, c.cost, `${c.name}'in arabasının tamiri`); adjTrust(s, 3); log(s, `${c.name}: "Helal olsun usta, böylesi kalmadı."`, 'good'); } },
+      { label: `Yarısını öde (${money(Math.round(c.cost / 2))})`, disabled: need(s, Math.round(c.cost / 2)), apply: (s) => { spend(s, Math.round(c.cost / 2), `${c.name}'e tamir payı`); adjTrust(s, -0.5); } },
+      { label: '"Sattık, bitti. Ekspertiz yaptırsaydın"', hint: 'Bedava ama adın çıkar', apply: (s) => { adjTrust(s, -5); adjHuzur(s, -2); log(s, `${c.name} çarşıda herkese anlattı. Bakışlar değişti.`, 'bad'); } },
+    ],
+  },
+
   // ───────────── aşk hikâyesi ─────────────
   card(
     'ask_tanisma',
@@ -29,24 +63,24 @@ export const LIFE_EVENTS: EventDef[] = [
     (s) => `${P(s)} birkaç gündür kantine uğruyor; bugün çayını alıp gitmedi, tezgâhın önünde sohbet uzadı. Gülünce insanın içi açılıyor.`,
     (s) => [
       { label: 'Bir çay daha ısmarla, sohbet et', hint: '30 dakika · huzur artar', apply: (s) => { ensureLife(s).stage = 'tanisti'; adjHuzur(s, 6); later(s, 3); log(s, `${P(s)} ile uzun uzun konuştunuz. Numaralar alındı.`, 'good'); return 30; } },
-      { label: '"Yine bekleriz" deyip işine dön', hint: 'Kısa bir gülümseme; belki tekrar gelir', apply: (s) => { ensureLife(s).stage = 'tanisti'; adjHuzur(s, 2); later(s, 5); } },
+      { label: '"Yine bekleriz" deyip işine dön', hint: 'Kısa bir gülümseme; belki tekrar gelir', apply: (s) => { ensureLife(s).stage = 'tanisti'; markDone(s, 'tanisma_soguk'); adjHuzur(s, 2); later(s, 5); } },
       { label: 'Şu an hiç sırası değil', apply: (s) => { adjHuzur(s, -2); later(s, 7); } },
     ],
   ),
   card(
     'ask_yemek',
     (s) => `${P(s)} yemeğe çağırıyor`,
-    (s) => `Telefona mesaj düştü: "${s.day % 2 ? 'Bu akşam' : 'Akşam'} bir şeyler yiyelim mi? Sahil tarafında güzel bir yer biliyorum."`,
+    (s) => `${isDone(s, 'tanisma_soguk') ? 'O gün pek yüz vermemiştin ama yine de yazdı. ' : ''}Telefona mesaj düştü: "Akşam bir şeyler yiyelim mi? Sahil tarafında güzel bir yer biliyorum."`,
     (s) => [
       { label: 'Git, 2 saat dükkân Cemil\'e emanet', hint: '1.000 ₺ · 2 saat yoksun · huzur çok artar', disabled: need(s, 1000), apply: (s) => { spend(s, 1000, 'Akşam yemeği'); ensureLife(s).stage = 'sevgili'; adjHuzur(s, 14); later(s, 4); log(s, `${P(s)} ile güzel bir akşam. Artık sevgilisiniz.`, 'good'); if (chance(s, 0.25)) { adjSat(s, -3); log(s, 'Sen yokken Cemil bir takımla tartışmış.', 'warn'); } return 120; } },
       { label: 'Öğlen kahvesi öner', hint: '30 dakika · daha temkinli', apply: (s) => { adjHuzur(s, 5); if (chance(s, 0.6)) { ensureLife(s).stage = 'sevgili'; log(s, `${P(s)} ile kahve içtiniz; sevgilisiniz artık.`, 'good'); } later(s, 4); return 30; } },
-      { label: '"Bu akşam maç var, olmaz"', apply: (s) => { adjHuzur(s, -6); later(s, 4); log(s, `${P(s)} "Peki" yazdı. Soğuk bir peki.`, 'warn'); } },
+      { label: '"Bu akşam maç var, olmaz"', apply: (s) => { markDone(s, 'yemek_red'); adjHuzur(s, -6); later(s, 4); log(s, `${P(s)} "Peki" yazdı. Soğuk bir peki.`, 'warn'); } },
     ],
   ),
   card(
     'ask_sitem',
     (s) => `${P(s)} kırgın`,
-    (s) => `${P(s)}: "Seni sadece dükkânda görüyorum. Bir hafta sonu da bana ayıramaz mısın?"`,
+    (s) => `${P(s)}: "Seni sadece dükkânda görüyorum.${isDone(s, 'yemek_red') ? ' İlk yemeğimizi bile maç yüzünden ertelemiştin.' : ''} Bir hafta sonu da bana ayıramaz mısın?"`,
     (s) => [
       { label: 'Hafta sonu kaçamağı planla', hint: '2.000 ₺ · huzur çok artar', disabled: need(s, 2000), apply: (s) => { spend(s, 2000, 'Hafta sonu kaçamağı'); adjHuzur(s, 12); markDone(s, 'ask_sitem'); later(s, 5); } },
       { label: 'Çiçek gönder, akşam ara', hint: '600 ₺', disabled: need(s, 600), apply: (s) => { spend(s, 600, 'Çiçek'); adjHuzur(s, 5); markDone(s, 'ask_sitem'); later(s, 5); } },
@@ -77,8 +111,8 @@ export const LIFE_EVENTS: EventDef[] = [
     () => 'Düğün hazırlığı',
     (s) => `Salon, yemek, davul zurna... ${P(s)} heyecanlı. Takılar masrafın bir kısmını çıkarır ama önce kasadan para çıkacak.`,
     (s) => [
-      { label: 'Salon düğünü yap', hint: '30.000 ₺ şimdi · takılar çoğunu geri getirir · güven çok artar', disabled: need(s, 30000), apply: (s) => { spend(s, 30000, 'Düğün salonu'); const taki = randInt(s, 26, 44) * 1000; addCash(s, taki, 'hayat', 'Düğün takıları'); ensureLife(s).stage = 'evli'; adjHuzur(s, 22); adjTrust(s, 6); log(s, `Davullar çaldı, ${P(s)} ile evlendiniz! Takılar ${money(taki)} tuttu.`, 'good'); return 240; } },
-      { label: 'Sade nikâh', hint: '3.000 ₺ · sakin ve az masraflı', disabled: need(s, 3000), apply: (s) => { spend(s, 3000, 'Nikâh'); ensureLife(s).stage = 'evli'; adjHuzur(s, 12); adjTrust(s, 1); log(s, `Belediyede sade bir nikâh: ${P(s)} ile evlendiniz.`, 'good'); return 120; } },
+      { label: 'Salon düğünü yap', hint: '30.000 ₺ şimdi · takılar çoğunu geri getirir · güven çok artar', disabled: need(s, 30000), apply: (s) => { spend(s, 30000, 'Düğün salonu'); const taki = randInt(s, 26, 44) * 1000; addCash(s, taki, 'hayat', 'Düğün takıları'); ensureLife(s).stage = 'evli'; adjHuzur(s, 22); adjTrust(s, 6); log(s, `Davullar çaldı, ${P(s)} ile evlendiniz! Takılar ${money(taki)} tuttu.`, 'good'); weddingGuests(s); return 240; } },
+      { label: 'Sade nikâh', hint: '3.000 ₺ · sakin ve az masraflı', disabled: need(s, 3000), apply: (s) => { spend(s, 3000, 'Nikâh'); ensureLife(s).stage = 'evli'; adjHuzur(s, 12); adjTrust(s, 1); log(s, `Belediyede sade bir nikâh: ${P(s)} ile evlendiniz.`, 'good'); weddingGuests(s); return 120; } },
       { label: 'Düğünü erteleyelim', apply: (s) => { adjHuzur(s, -8); later(s, 6); } },
     ],
   ),
@@ -91,7 +125,7 @@ export const LIFE_EVENTS: EventDef[] = [
     (s) => [
       { label: '10.000 ₺ ver', hint: 'Dostluk sağlam kalır; parayı geri alabilirsin', disabled: need(s, 10000), apply: (s) => { spend(s, 10000, 'Kerem\'e borç'); ensureLife(s).kerem = { amount: 10000, dueDay: s.day + 10, delayed: false }; adjHuzur(s, 4); } },
       { label: 'Yarısını ver (5.000 ₺)', disabled: need(s, 5000), apply: (s) => { spend(s, 5000, 'Kerem\'e borç'); ensureLife(s).kerem = { amount: 5000, dueDay: s.day + 10, delayed: false }; adjHuzur(s, 1); } },
-      { label: '"Kusura bakma, veremem"', apply: (s) => { adjHuzur(s, -4); log(s, 'Kerem bozuldu ama belli etmedi.', 'warn'); } },
+      { label: '"Kusura bakma, veremem"', apply: (s) => { markDone(s, 'kerem_red'); adjHuzur(s, -4); log(s, 'Kerem bozuldu ama belli etmedi.', 'warn'); } },
     ],
   ),
   card(
@@ -110,6 +144,7 @@ export const LIFE_EVENTS: EventDef[] = [
             adjTrust(s, 2);
             adjHuzur(s, 4);
             l.kerem = null;
+            markDone(s, 'kerem_iyi');
             log(s, `Kerem borcunu üstüne koyarak ödedi, bir de müşteri getirdi: "Abim gibidir, ona güvenin."`, 'good');
           } else if (!k.delayed && chance(s, 0.6)) {
             k.delayed = true;
@@ -117,6 +152,7 @@ export const LIFE_EVENTS: EventDef[] = [
             log(s, 'Kerem: "Beş gün daha kardeşim, söz." Mahcup.', 'warn');
           } else {
             l.kerem = null;
+            markDone(s, 'kerem_kacti');
             adjHuzur(s, -6);
             log(s, 'Kerem bir daha görünmedi. Telefonu da kapalı. Para da dostluk da gitti.', 'bad');
           }
@@ -132,9 +168,9 @@ export const LIFE_EVENTS: EventDef[] = [
     () => 'Annen hastanede',
     () => 'Kardeşin aradı: annen tansiyondan hastaneye kaldırılmış. Tahliller, ilaçlar...',
     (s) => [
-      { label: 'Özel hastaneye götür', hint: '4.000 ₺ · 1 saat', disabled: need(s, 4000), apply: (s) => { spend(s, 4000, 'Annenin hastanesi'); adjHuzur(s, 8); return 60; } },
-      { label: 'Devlet hastanesi, yanında bekle', hint: '3 saat yoksun', apply: (s) => { adjHuzur(s, 5); return 180; } },
-      { label: '"Kardeşim ilgilensin"', apply: (s) => { adjHuzur(s, -9); log(s, 'Annen "evladım hiç gelmedi" diye sitem etmiş.', 'warn'); } },
+      { label: 'Özel hastaneye götür', hint: '4.000 ₺ · 1 saat', disabled: need(s, 4000), apply: (s) => { spend(s, 4000, 'Annenin hastanesi'); markDone(s, 'anne_yaninda'); adjHuzur(s, 8); return 60; } },
+      { label: 'Devlet hastanesi, yanında bekle', hint: '3 saat yoksun', apply: (s) => { markDone(s, 'anne_yaninda'); adjHuzur(s, 5); return 180; } },
+      { label: '"Kardeşim ilgilensin"', apply: (s) => { markDone(s, 'anne_ihmal'); adjHuzur(s, -9); log(s, 'Annen "evladım hiç gelmedi" diye sitem etmiş.', 'warn'); } },
     ],
   ),
   card(
@@ -150,11 +186,11 @@ export const LIFE_EVENTS: EventDef[] = [
   card(
     'bayram',
     () => 'Bayram geldi',
-    () => 'Bayram sabahı: el öpülecek, çocuklara harçlık dağıtılacak. Dükkânı açsan mı, aileye mi gitsen?',
+    (s) => `Bayram sabahı: el öpülecek, çocuklara harçlık dağıtılacak.${isDone(s, 'anne_yaninda') ? ' Annen hastanede yanında durduğunu herkese anlatmış.' : isDone(s, 'anne_ihmal') ? ' Annen hastaneye gelmediğin için hâlâ kırgın.' : ''} Dükkânı açsan mı, aileye mi gitsen?`,
     (s) => [
-      { label: 'Önce aile: harçlıkları dağıt', hint: '1.500 ₺ · 2 saat', disabled: need(s, 1500), apply: (s) => { spend(s, 1500, 'Bayram harçlıkları'); adjHuzur(s, 10); return 120; } },
+      { label: 'Önce aile: harçlıkları dağıt', hint: '1.500 ₺ · 2 saat', disabled: need(s, 1500), apply: (s) => { spend(s, 1500, 'Bayram harçlıkları'); adjHuzur(s, isDone(s, 'anne_ihmal') ? 14 : 10); if (isDone(s, 'anne_ihmal')) log(s, 'Annenin elini öptün; kırgınlık bayramda kaldı.', 'good'); return 120; } },
       { label: 'Kısa uğra, dükkâna dön', hint: '1 saat', apply: (s) => { adjHuzur(s, 3); return 60; } },
-      { label: 'Gidemem, dükkân açık', apply: (s) => { adjHuzur(s, -8); } },
+      { label: 'Gidemem, dükkân açık', apply: (s) => { adjHuzur(s, isDone(s, 'anne_ihmal') ? -12 : -8); } },
     ],
   ),
 

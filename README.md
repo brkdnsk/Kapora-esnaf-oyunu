@@ -60,6 +60,9 @@ src/ui/                React arayüz (Zustand store, 9:16 kabuk, alttan açılan
 - **Aşk hikâyesi:** tanışma → yemek → sevgili → nişan → düğün. Sevgilinin adını yeni oyunda oyuncu seçer. İhmal edilirse ayrılık.
 - **Kerem** (borç isteyen arkadaş), **aile** (annenin hastanesi, kardeşin dershanesi, bayram) ve 12 gündelik dert kartı (`src/engine/content/events5.ts`).
 - Günde en fazla bir hayat kartı; her kartta bedava bir seçenek var. Oyun sonu metnine hayat cümlesi eklenir.
+- **Hafıza:** araç sattığın kişiler hatırlanır. Gizli kusurla satılan araç sahibi şikâyete gelebilir; adil fiyattan alan akrabasını getirir.
+- Kartlar geçmiş kararlara gönderme yapar (yemeği reddettin mi, annenin yanında mıydın, Kerem borcunu ödedi mi); düğünde hepsi geri döner.
+- Bitiş ekranında **Hikâyen** bölümü: aşk, aile, dost, müşteriler ve huzur.
 
 ## Kariyer
 

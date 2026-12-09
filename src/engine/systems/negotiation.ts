@@ -1,4 +1,4 @@
-import { patienceMod } from './life';
+import { patienceMod, rememberSale } from './life';
 import { money, round } from '../format';
 import { addCash, adjTrust, log, queueEvent } from '../helpers';
 import { chance, pick } from '../rng';
@@ -268,6 +268,7 @@ function executeBuy(s: GameState, n: Negotiation, price: number) {
 }
 
 function finishSale(s: GameState, v: Vehicle, price: number, buyer: string) {
+  rememberSale(s, v, price, buyer);
   payConsignor(s, v);
   v.status = 'satildi';
   v.soldFor = price;

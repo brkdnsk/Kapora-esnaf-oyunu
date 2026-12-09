@@ -265,6 +265,8 @@ export interface GameState {
     lastDay: number;
     kerem: { amount: number; dueDay: number; delayed: boolean } | null;
     done: string[];
+    customers?: { name: string; car: string; day: number; defect: number; fair: boolean; back?: 'mutlu' | 'sikayet' }[];
+    memDay?: number;
   };
   /** Kariyer: rütbe puanı ve günün işleri */
   career?: {

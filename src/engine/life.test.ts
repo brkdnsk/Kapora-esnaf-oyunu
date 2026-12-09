@@ -39,3 +39,26 @@ describe('hayat', () => {
     expect(stages.some((x) => x === 'sevgili' || x === 'nisanli' || x === 'evli')).toBe(true);
   });
 });
+
+describe('hafıza', () => {
+  it('kusurlu satılan araç sahibi şikâyete, memnun alıcı akrabasıyla gelir', async () => {
+    const { rememberSale, storyLines } = await import('./systems/life');
+    let s = newGame(9, 'normal');
+    const v = s.gallery.vehicles[0];
+    v.hidden = [{ id: 'x', part: v.hidden[0]?.part ?? ('motor' as never), label: 'Conta', repairCost: 8000, valueHit: 12000 }];
+    rememberSale(s, v, 100000, 'Hasan Bey');
+    rememberSale(s, { ...v, hidden: [] }, 1, 'Ayşe Hanım');
+    const seen = new Set<string>();
+    for (let i = 0; i < 20000 && s.phase !== 'over' && seen.size < 2; i++) {
+      if (s.negotiation) s = step(s, { type: s.negotiation.result ? 'NEG_CLOSE' : 'NEG_LEAVE' });
+      else if (s.activeEvent) {
+        if (s.activeEvent.defId.startsWith('eski_musteri')) seen.add(s.activeEvent.defId);
+        const v2 = getEventView(s)!;
+        s = step(s, { type: 'RESOLVE', choice: Math.max(0, v2.choices.findIndex((c) => !c.disabled)) });
+      } else if (s.phase === 'dayEnd') s = step(s, { type: 'START_NEXT_DAY' });
+      else s = step(s, { type: 'TICK', minutes: 10 });
+    }
+    expect(seen).toEqual(new Set(['eski_musteri_sikayet', 'eski_musteri_mutlu']));
+    expect(storyLines(s).some((l) => l.kind === 'musteri')).toBe(true);
+  });
+});
