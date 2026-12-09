@@ -5,8 +5,9 @@ import type { GameState } from './types';
 import { EVENT_DEFS as BASE_DEFS } from './content/events';
 import { MORE_EVENTS } from './content/events2';
 import { BIZ_EVENTS } from './content/events3';
+import { RHYTHM_EVENTS } from './content/events4';
 
-const EVENT_DEFS = [...BASE_DEFS, ...MORE_EVENTS, ...BIZ_EVENTS];
+const EVENT_DEFS = [...BASE_DEFS, ...MORE_EVENTS, ...BIZ_EVENTS, ...RHYTHM_EVENTS];
 
 export type EventTag = 'saha' | 'galeri' | 'kasa' | 'yan' | 'ekip' | 'genel';
 
@@ -77,8 +78,9 @@ export function resolveEvent(s: GameState, index: number): number {
 
 const RANDOM_POOL = EVENT_DEFS.filter((d) => d.random);
 
-export function rollRandomEvents(s: GameState) {
-  if (!chance(s, diff(s).eventChance)) return;
+export function rollRandomEvents(s: GameState, force = false) {
+  // ritim yöneticisi boşlukları doldurduğu için doğal olay şansı biraz düşük
+  if (!force && !chance(s, diff(s).eventChance * 0.68)) return;
   const candidates = RANDOM_POOL.filter((d) => {
     const r = d.random!;
     if (s.minute < r.from || s.minute > r.to) return false;

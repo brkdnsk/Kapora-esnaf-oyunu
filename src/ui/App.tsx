@@ -15,6 +15,7 @@ import { DayReportSheet, EndScreen, EventSheet } from './Sheets';
 import { NegotiationSheet } from './Negotiation';
 import { HelpSheet } from './Help';
 import { CareerSheet, RankStrip } from './Career';
+import { ActionDock, TezgahGame } from './Tezgah';
 import { loadRecords } from './records';
 import { getTheme, setTheme } from './theme';
 
@@ -23,7 +24,7 @@ function useTicker() {
   const speed = useGame((x) => x.speed);
   const ff = useGame((x) => x.ff);
   const dispatch = useGame((x) => x.dispatch);
-  const paused = useGame((x) => x.menu || !!x.ask || x.careerOpen);
+  const paused = useGame((x) => x.menu || !!x.ask || x.careerOpen || x.tezgahOpen);
   const [hidden, setHidden] = useState(document.hidden);
   useEffect(() => {
     const on = () => setHidden(document.hidden);
@@ -33,7 +34,7 @@ function useTicker() {
   const running = !!st && st.phase === 'playing' && !st.activeEvent && !st.negotiation && !hidden && !paused && (ff || speed > 0);
   useEffect(() => {
     if (!running) return;
-    const id = setInterval(() => dispatch({ type: 'TICK', minutes: ff ? 15 : 5 * speed }), ff ? 45 : 1000);
+    const id = setInterval(() => dispatch({ type: 'TICK', minutes: ff ? 15 : 5 * speed, ff }), ff ? 45 : 1000);
     return () => clearInterval(id);
   }, [running, ff, speed, dispatch]);
 }
@@ -353,6 +354,7 @@ function Game() {
   const tab = useGame((x) => x.tab);
   const menu = useGame((x) => x.menu);
   const careerOpen = useGame((x) => x.careerOpen);
+  const tezgahOpen = useGame((x) => x.tezgahOpen);
   return (
     <>
       <TopBar />
@@ -363,6 +365,7 @@ function Game() {
         {tab === 'yatirim' && <IslerView />}
         {tab === 'ekip' && <EkipView />}
       </main>
+      <ActionDock />
       <BottomNav />
       <Toasts />
       <MomentPop />
@@ -372,6 +375,7 @@ function Game() {
       {s.phase === 'over' && <EndScreen />}
       {menu && <MenuSheet />}
       {careerOpen && <CareerSheet />}
+      {tezgahOpen && <TezgahGame />}
       <AskSheet />
     </>
   );

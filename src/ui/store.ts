@@ -92,6 +92,8 @@ interface Store {
   closeAsk: () => void;
   menu: boolean;
   careerOpen: boolean;
+  tezgahOpen: boolean;
+  setTezgah: (v: boolean) => void;
   setCareer: (v: boolean) => void;
   /** Biten oyun yeni rekor mu */
   newRecord: boolean;
@@ -150,6 +152,8 @@ export const useGame = create<Store>((set, get) => ({
   closeAsk: () => set({ ask: null }),
   menu: false,
   careerOpen: false,
+  tezgahOpen: false,
+  setTezgah: (tezgahOpen) => set({ tezgahOpen, ff: tezgahOpen ? false : get().ff }),
   setCareer: (careerOpen) => set({ careerOpen, ff: careerOpen ? false : get().ff }),
   newRecord: false,
   setMenu: (menu) => set({ menu, ff: menu ? false : get().ff }),
@@ -206,7 +210,7 @@ export const useGame = create<Store>((set, get) => ({
       return false;
     }
   },
-  quit: () => set({ state: null, ff: false, menu: false, ask: null, careerOpen: false }),
+  quit: () => set({ state: null, ff: false, menu: false, ask: null, careerOpen: false, tezgahOpen: false }),
   setTab: (tab) => {
     set({ tab });
     if (tab === 'kasa' || tab === 'ekip' || tab === 'galeri') get().markTut(tab);

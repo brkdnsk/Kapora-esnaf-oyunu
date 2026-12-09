@@ -45,6 +45,8 @@ export interface PitchSlot {
   deposit: Money;
   cancelChecked: boolean;
   callPending: boolean;
+  /** Bu maçta tezgâha geçildi mi */
+  tezgah?: boolean;
 }
 
 export interface Pitch {
@@ -243,6 +245,17 @@ export interface GameState {
   seasonTarget?: number;
   /** Gün sonu net durum geçmişi (grafik için) */
   netHist?: number[];
+  /** Ritim: son hareket zamanı ve fırsat balonları */
+  rhythm?: {
+    last: number;
+    day: number;
+    opps: { id: string; kind: 'acil_satici' | 'kola' | 'hurda' | 'sosyal' | 'cay'; until: number; day: number; cost: number; gain: number }[];
+    buyerDay: number;
+    /** Bugün çıkanlar: kapı müşterisi, zorla olay, balon türleri */
+    door?: number;
+    forced?: number;
+    kinds?: string[];
+  };
   /** Kariyer: rütbe puanı ve günün işleri */
   career?: {
     xp: number;

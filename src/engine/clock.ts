@@ -10,8 +10,9 @@ import { money } from './format';
 import { staffDailyClose, staffMorning } from './systems/staff';
 import { bizDailyClose, bizHourly } from './systems/business';
 import { careerDayClose, rollJobs } from './systems/career';
+import { rhythmTick } from './systems/rhythm';
 
-function onBoundary(s: GameState) {
+function onBoundary(s: GameState, ff: boolean) {
   const m = s.minute;
   if (m % 60 === 0) {
     const H = m / 60;
@@ -22,13 +23,14 @@ function onBoundary(s: GameState) {
   if (m < DAY_END) {
     pitchHalfHourly(s);
     rollRandomEvents(s);
+    rhythmTick(s, ff);
   } else {
     beginClose(s);
   }
 }
 
 /** Saati ilerletir; karar bekleyen bir olay çıkarsa durur. */
-export function advance(s: GameState, minutes: number) {
+export function advance(s: GameState, minutes: number, ff = false) {
   pullQueue(s);
   const target = Math.min(DAY_END, s.minute + minutes);
   while (s.minute < target && !s.activeEvent && !s.negotiation && s.phase === 'playing') {
@@ -38,7 +40,7 @@ export function advance(s: GameState, minutes: number) {
       break;
     }
     s.minute = next;
-    onBoundary(s);
+    onBoundary(s, ff);
     pullQueue(s);
   }
 }

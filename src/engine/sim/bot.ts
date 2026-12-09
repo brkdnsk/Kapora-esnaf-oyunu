@@ -1,3 +1,4 @@
+import { doorOfferFair } from '../systems/rhythm';
 import { getEventView, newGame, step, type Action } from '../index';
 import type { GameState } from '../types';
 import { carVisibleValue } from '../systems/gallery';
@@ -37,6 +38,10 @@ function pickChoice(s: GameState): number {
   const v = getEventView(s)!;
   const ok = (i: number) => i >= 0 && !v.choices[i].disabled;
   const find = (p: (l: string) => boolean) => v.choices.findIndex((c, i) => ok(i) && p(c.label));
+  if (s.activeEvent!.defId === 'kapi_musterisi') {
+    if (doorOfferFair(s, s.activeEvent!.ctx as { carId: string; offer: number }) && ok(0)) return 0;
+    return v.choices.length - 1;
+  }
   if (s.activeEvent!.defId === 'senet_odenemedi') {
     for (const p of [(l: string) => l.startsWith('Altını'), (l: string) => l.startsWith('Kasadakini'), (l: string) => l.startsWith('Erteleme'), (l: string) => l.startsWith('Tefeci')]) {
       const i = find(p);

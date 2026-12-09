@@ -7,6 +7,7 @@ import { generateOffer, generateVehicle } from '../content/cars';
 import { diff } from '../difficulty';
 import { buyerBoost, expertiseDiscount, repairDiscount } from './business';
 import { perkBuyers, perkExpertise } from './career';
+import { buyerBoostToday } from './rhythm';
 import type { Defect } from '../types';
 
 /** Lastikçi varsa sanayi ve ekspertiz ucuzlar */
@@ -180,7 +181,7 @@ export function galleryHourly(s: GameState, H: number) {
     }
     if (v.status === 'stokta' && v.listPrice && (H === 11 || H === 14 || H === 17)) {
       const ratio = v.listPrice / carVisibleValue(v);
-      const p = 0.33 * diff(s).buyerMul * buyerBoost(s) * perkBuyers(s) * Math.max(0.05, Math.min(1.4, (1.12 - ratio) * 5));
+      const p = 0.29 * diff(s).buyerMul * buyerBoost(s) * perkBuyers(s) * buyerBoostToday(s) * Math.max(0.05, Math.min(1.4, (1.12 - ratio) * 5));
       if (chance(s, p)) {
         const arch = pick(s, Object.keys(ARCHETYPES) as Archetype[]);
         const a = ARCHETYPES[arch];

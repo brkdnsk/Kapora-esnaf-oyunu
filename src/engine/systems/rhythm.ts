@@ -1,0 +1,198 @@
+/**
+ * Ritim: oyuncu uzun süre boş kalmasın. Bir oyun saati hiçbir şey olmazsa
+ * kapı müşterisi, fırsat balonu ya da bir olay kartı çıkar.
+ * Tezgâh: maç sırasında oynanan kantin servis oyununun sonucu.
+ */
+import { money, round } from '../format';
+import { addCash, adjSat, adjTrust, log, queueEvent, uid } from '../helpers';
+import { pick, rand, randInt, randRange } from '../rng';
+import type { GameState } from '../types';
+import { generateOffer } from '../content/cars';
+import { carVisibleValue } from './gallery';
+import { rollRandomEvents } from '../events';
+import { gainXp } from './career';
+
+export type OppKind = 'acil_satici' | 'kola' | 'hurda' | 'sosyal' | 'cay';
+export interface Opp { id: string; kind: OppKind; until: number; day: number; cost: number; gain: number }
+
+export const OPP_INFO: Record<OppKind, { title: string; text: (o: Opp) => string }> = {
+  acil_satici: { title: 'Acil satıcı', text: () => 'Biri arabasını hemen nakde çevirmek istiyor. Ucuza oto pazarına düşer.' },
+  kola: { title: 'Toptancı', text: (o) => `Kola-su kolisi indirimde: ${money(o.cost)}. Bu akşam kantin cirosu %50 artar.` },
+  hurda: { title: 'Hurdacı geçiyor', text: (o) => `Depodaki eski jantlar ve aküler: ${money(o.gain)} nakit.` },
+  sosyal: { title: 'İlanı paylaş', text: (o) => `Mahalle grubuna ilan at: ${money(o.cost)}. Bugün alıcılar daha sık uğrar.` },
+  cay: { title: 'Esnaf çayı', text: () => 'Karşı dükkânda çay demlenmiş. Yarım saat otur, sohbet et: esnaf güveni +2.' },
+};
+
+const IDLE_LIMIT = 60; // oyun dakikası
+const MAX_OPPS = 2;
+
+function ensure(s: GameState) {
+  s.rhythm ??= { last: s.minute, day: s.day, opps: [], buyerDay: 0 };
+  if (s.rhythm.day !== s.day) {
+    s.rhythm.day = s.day;
+    s.rhythm.last = s.minute;
+    s.rhythm.opps = [];
+    s.rhythm.door = 0;
+    s.rhythm.forced = 0;
+    s.rhythm.kinds = [];
+  }
+  return s.rhythm;
+}
+
+/** Oyuncu bir şey yaptı: boşta sayılmaz */
+export function touch(s: GameState) {
+  ensure(s).last = s.minute;
+}
+
+export const buyerBoostToday = (s: GameState) => (s.rhythm?.buyerDay === s.day ? 1.4 : 1);
+export const liveOpps = (s: GameState) => (s.rhythm?.day === s.day ? s.rhythm.opps.filter((o) => o.until > s.minute) : []);
+
+function listedCar(s: GameState) {
+  const cars = s.gallery.vehicles.filter((v) => v.status === 'stokta' && v.listPrice && !v.deposit);
+  return cars.length ? pick(s, cars) : null;
+}
+
+function spawnOpp(s: GameState) {
+  const r = ensure(s);
+  const kinds: OppKind[] = ['kola', 'hurda', 'cay'];
+  if (s.minute < 16 * 60) kinds.push('sosyal');
+  if (s.minute < 18 * 60 && s.day <= 27) kinds.push('acil_satici');
+  const have = new Set([...r.opps.map((o) => o.kind), ...(r.kinds ?? [])]);
+  const free = kinds.filter((k) => !have.has(k));
+  if (!free.length) return false;
+  const kind = pick(s, free);
+  const sn = s.season ?? 1;
+  const o: Opp = {
+    id: uid(s, 'op'),
+    kind,
+    day: s.day,
+    until: s.minute + randInt(s, 3, 5) * 30,
+    cost: kind === 'kola' ? 1200 : kind === 'sosyal' ? 800 : 0,
+    gain: kind === 'hurda' ? round(randRange(s, 700, 1800) * (1 + 0.2 * (sn - 1)), 50) : 0,
+  };
+  r.opps.push(o);
+  r.kinds = [...(r.kinds ?? []), kind];
+  return true;
+}
+
+/** Her yarım saat sınırında (gün içinde) */
+export function rhythmTick(s: GameState, fastForward: boolean) {
+  const r = ensure(s);
+  r.opps = r.opps.filter((o) => o.until > s.minute);
+  if (s.activeEvent || s.eventQueue.length || s.negotiation) {
+    r.last = s.minute;
+    return;
+  }
+  if (s.minute - r.last < IDLE_LIMIT || s.minute < 9 * 60 || s.minute > 23 * 60) return;
+  r.last = s.minute;
+  // hızlı geçerken oyunu durdurmayan şeyler
+  if (fastForward) {
+    if (r.opps.length < MAX_OPPS) spawnOpp(s);
+    return;
+  }
+  const v = s.minute >= 10 * 60 && s.minute <= 19 * 60 + 30 ? listedCar(s) : null;
+  const x = rand(s);
+  if (v && s.day >= 4 && x < 0.4 && (r.door ?? 0) < 1) {
+    r.door = (r.door ?? 0) + 1;
+    const visible = carVisibleValue(v);
+    const list = v.listPrice!;
+    queueEvent(s, 'kapi_musterisi', {
+      carId: v.id,
+      buyer: pick(s, ['Selim Bey', 'Aysel Hanım', 'Burak', 'Hasan Usta', 'Gökhan', 'Fadime Teyze', 'Onur', 'Mert']),
+      offer: round(list * randRange(s, 0.84, 0.91), 1000),
+      counter: list,
+      p: list <= visible * 1.03 ? 0.45 : list <= visible * 1.08 ? 0.3 : 0.15,
+    });
+  } else if (x < 0.8 && r.opps.length < MAX_OPPS && spawnOpp(s)) {
+    /* balon çıktı */
+  } else if ((r.forced ?? 0) < 1) {
+    // olay havuzundan bir kart zorla (günde bir)
+    r.forced = (r.forced ?? 0) + 1;
+    rollRandomEvents(s, true);
+  } else if (r.opps.length < MAX_OPPS) spawnOpp(s);
+}
+
+export function canTakeOpp(s: GameState, id: string): string | null {
+  const o = liveOpps(s).find((x) => x.id === id);
+  if (!o) return 'Fırsat kaçtı';
+  if (s.cash < o.cost) return 'Kasada yeterli para yok';
+  if (o.kind === 'acil_satici' && s.gallery.offers.length >= 6) return 'Oto pazarı dolu';
+  return null;
+}
+
+/** Fırsatı al; harcanan dakikayı döndürür */
+export function takeOpp(s: GameState, id: string): number {
+  const r = ensure(s);
+  const o = r.opps.find((x) => x.id === id)!;
+  r.opps = r.opps.filter((x) => x.id !== id);
+  r.last = s.minute;
+  switch (o.kind) {
+    case 'acil_satici': {
+      const off = generateOffer(s);
+      const visible = carVisibleValue(off.vehicle);
+      off.sellerType = 'acil';
+      off.ask = round(visible * randRange(s, 0.84, 0.9), 1000);
+      off.reservation = round(visible * randRange(s, 0.74, 0.8), 1000);
+      off.expiresDay = s.day;
+      off.acceptsSenet = false;
+      off.blurb = 'Bugün nakit lazım, akşama kadar buradayım.';
+      s.gallery.offers.unshift(off);
+      log(s, `Acil satıcı: ${off.vehicle.title} ${money(off.ask)}'ye oto pazarında. Bugün son.`, 'good');
+      return 0;
+    }
+    case 'kola':
+      addCash(s, -o.cost, 'kantin', 'Toptancıdan kola-su');
+      s.pitch.kantinBoostDays = Math.max(s.pitch.kantinBoostDays, 1);
+      log(s, 'Kantin dolu: bu akşam ciro %50 fazla.', 'good');
+      return 0;
+    case 'hurda':
+      addCash(s, o.gain, 'yan_gelir', 'Hurdacıya eski parçalar');
+      log(s, `Hurdacıya eski parçaları verdin: +${money(o.gain)}.`, 'good');
+      return 0;
+    case 'sosyal':
+      addCash(s, -o.cost, 'diger', 'Mahalle grubuna ilan');
+      r.buyerDay = s.day;
+      log(s, 'İlan mahalle grubunda dönüyor: bugün alıcılar daha sık uğrar.', 'good');
+      return 0;
+    case 'cay':
+      adjTrust(s, 2);
+      log(s, 'Esnafla çay içtin, dertleştiniz. Güven +2.', 'good');
+      return 30;
+  }
+}
+
+// ───────────── tezgâh ─────────────
+export const TEZGAH_SECONDS = 20;
+export const TEZGAH_MAX = 30;
+
+export function tezgahSlot(s: GameState) {
+  return s.pitch.slots.find((x) => x.status === 'oynaniyor' && !x.tezgah) ?? null;
+}
+export function canTezgah(s: GameState): string | null {
+  if (!s.pitch.slots.some((x) => x.status === 'oynaniyor')) return 'Şu an maç yok';
+  if (!tezgahSlot(s)) return 'Bu maçta tezgâha geçtin';
+  return null;
+}
+/** Sipariş başına net kazanç */
+export function tezgahUnit(s: GameState) {
+  const k = s.pitch.facilities.kantin;
+  return Math.round(30 * (1 + 0.3 * (Math.min(k.level, 3) - 1)) * (1 + 0.25 * ((s.season ?? 1) - 1)));
+}
+export function doTezgah(s: GameState, served: number, best: number) {
+  const slot = tezgahSlot(s)!;
+  slot.tezgah = true;
+  touch(s);
+  served = Math.max(0, Math.min(TEZGAH_MAX, Math.floor(served)));
+  best = Math.max(0, Math.min(served, Math.floor(best)));
+  const amount = Math.round(served * tezgahUnit(s) * (1 + Math.min(best, 10) * 0.05));
+  if (amount > 0) addCash(s, amount, 'kantin', `Tezgâh · ${served} sipariş`);
+  adjSat(s, Math.min(2, served / 8));
+  gainXp(s, Math.floor(served / 2));
+  log(s, served ? `Tezgâhta ${served} sipariş yetiştirdin (en uzun seri ${best}): +${money(amount)}.` : 'Tezgâhta kimseye yetişemedin; müşteriler söylendi.', served ? 'good' : 'warn');
+}
+
+/** Bot için: kapı müşterisine ne demeli */
+export const doorOfferFair = (s: GameState, ctx: { carId: string; offer: number }) => {
+  const v = s.gallery.vehicles.find((x) => x.id === ctx.carId);
+  return !!v && ctx.offer >= carVisibleValue(v) * 0.95;
+};

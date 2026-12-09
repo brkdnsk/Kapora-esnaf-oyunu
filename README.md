@@ -48,6 +48,12 @@ src/ui/                React arayüz (Zustand store, 9:16 kabuk, alttan açılan
 - 24:00: vadesi gelen senetler kasadan ödenir. Para yetmezse erteleme / kısmi ödeme / tefeci / protesto.
 - 2 protesto = icra (oyun biter). 30. gün sonunda net durum ≥ 0 ise kazandın.
 
+## Ritim (oyuncu boş kalmasın)
+
+- Bir oyun saati hiçbir şey olmazsa ritim yöneticisi devreye girer: kapı müşterisi (4. günden sonra, günde bir), fırsat balonu (toptancı, hurdacı, acil satıcı, ilan, esnaf çayı; her biri günde bir) ya da günde bir olay kartı (`src/engine/systems/rhythm.ts`).
+- Doğal olay şansı bu yüzden %32 düşük: olaylar artmadı, boşluklara yayıldı.
+- **Tezgâh:** maç sırasında 20 saniyelik kantin servis oyunu; maç başına bir kez, saat durur.
+
 ## Kariyer
 
 - **Bölümler:** 1. Batmamak (net ≥ 0) → 2. Borçtan kurtul (120 bin) → 3. Büyü (2 dükkân, 200 bin) → 4. Çarşının ağası (3 dükkân, 300 bin). Sonra serbest sezonlar.

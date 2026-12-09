@@ -1,4 +1,5 @@
 import { afterStep } from './systems/career';
+import { canTakeOpp, canTezgah, doTezgah, takeOpp, touch } from './systems/rhythm';
 import { advance, maybeFinalize, startNextDay } from './clock';
 import { DAY_END } from './constants';
 import { ensureDefsLoaded, resolveEvent } from './events';
@@ -14,7 +15,9 @@ import { buyGold, buyStock, canBuyGold, canBuyStock, canSellGold, canSellStock, 
 import { canMaintain, canUpgrade, doMaintain, doUpgrade, PRICE_MAX, PRICE_MIN } from './systems/pitch';
 
 export type Action =
-  | { type: 'TICK'; minutes: number }
+  | { type: 'TICK'; minutes: number; ff?: boolean }
+  | { type: 'OPP_TAKE'; id: string }
+  | { type: 'TEZGAH'; served: number; best: number }
   | { type: 'END_DAY' }
   | { type: 'RESOLVE'; choice: number }
   | { type: 'START_NEXT_DAY' }
@@ -55,7 +58,10 @@ export type Action =
 
 export function step(prev: GameState, action: Action): GameState {
   const next = stepInner(prev, action);
-  if (next !== prev) afterStep(prev, next);
+  if (next !== prev) {
+    if (action.type !== 'TICK' && action.type !== 'END_DAY' && next.phase === 'playing') touch(next);
+    afterStep(prev, next);
+  }
   return next;
 }
 
@@ -129,7 +135,15 @@ function stepInner(prev: GameState, action: Action): GameState {
   let spend = 0;
   switch (action.type) {
     case 'TICK':
-      advance(s, action.minutes);
+      advance(s, action.minutes, !!action.ff);
+      break;
+    case 'OPP_TAKE':
+      if (canTakeOpp(s, action.id)) return prev;
+      spend = takeOpp(s, action.id);
+      break;
+    case 'TEZGAH':
+      if (canTezgah(s)) return prev;
+      doTezgah(s, action.served, action.best);
       break;
     case 'END_DAY':
       advance(s, DAY_END - s.minute);
