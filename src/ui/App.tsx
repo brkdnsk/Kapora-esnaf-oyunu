@@ -255,17 +255,23 @@ function MomentPop() {
 }
 
 function Toasts() {
-  const { toasts, dropToast } = useGame();
+  const { toasts, dropToast, moment } = useGame();
+  const s = useS();
+  // pazarlık, karar kartı ya da kutlama açıkken bildirim bekler
+  const blocked = !!s.negotiation || !!s.activeEvent || !!moment || s.phase !== 'playing';
+  const t0 = toasts[0];
   useEffect(() => {
-    if (!toasts.length) return;
-    const t = setTimeout(() => dropToast(toasts[0].id), 2800);
+    if (!t0 || blocked) return;
+    const t = setTimeout(() => dropToast(t0.id), 2600);
     return () => clearTimeout(t);
-  }, [toasts, dropToast]);
+  }, [t0, blocked, dropToast]);
+  if (!t0 || blocked) return null;
   return (
     <div className="toasts" aria-live="polite">
-      {toasts.map((t) => (
-        <div key={t.id} className={`toast ${t.tone}`}>{clean(t.text)}</div>
-      ))}
+      <button key={t0.id} className={`toast ${t0.tone}`} onClick={() => dropToast(t0.id)}>
+        {clean(t0.text)}
+        {toasts.length > 1 && <small className="toast-more">+{toasts.length - 1}</small>}
+      </button>
     </div>
   );
 }

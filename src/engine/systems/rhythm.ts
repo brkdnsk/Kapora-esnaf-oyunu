@@ -15,10 +15,12 @@ import { gainXp } from './career';
 export type OppKind = 'acil_satici' | 'kola' | 'hurda' | 'sosyal' | 'cay';
 export interface Opp { id: string; kind: OppKind; until: number; day: number; cost: number; gain: number }
 
+/** Balon metni her gün değişsin: id'den sabit seçim */
+const vary = (o: Opp, list: string[]) => list[[...o.id].reduce((a, c) => a + c.charCodeAt(0), o.day) % list.length];
 export const OPP_INFO: Record<OppKind, { title: string; text: (o: Opp) => string }> = {
   acil_satici: { title: 'Acil satıcı', text: () => 'Biri arabasını hemen nakde çevirmek istiyor. Ucuza oto pazarına düşer.' },
-  kola: { title: 'Toptancı', text: (o) => `Kola-su kolisi indirimde: ${money(o.cost)}. Bu akşam kantin cirosu %50 artar.` },
-  hurda: { title: 'Hurdacı geçiyor', text: (o) => `Depodaki eski jantlar ve aküler: ${money(o.gain)} nakit.` },
+  kola: { title: 'Toptancı', text: (o) => `${vary(o, ['Kola-su kolisi', 'Simit-poğaça siparişi', 'Çekirdek-cips kolisi', 'Ayran kasası'])} indirimde: ${money(o.cost)}. Bu akşam kantin cirosu %50 artar.` },
+  hurda: { title: 'Hurdacı geçiyor', text: (o) => `Depodaki ${vary(o, ['eski jantlar ve aküler', 'sökülmüş egzozlar', 'kel lastikler', 'bakır kablolar'])}: ${money(o.gain)} nakit.` },
   sosyal: { title: 'İlanı paylaş', text: (o) => `Mahalle grubuna ilan at: ${money(o.cost)}. Bugün alıcılar daha sık uğrar.` },
   cay: { title: 'Esnaf çayı', text: () => 'Karşı dükkânda çay demlenmiş. Yarım saat otur, sohbet et: esnaf güveni +2.' },
 };

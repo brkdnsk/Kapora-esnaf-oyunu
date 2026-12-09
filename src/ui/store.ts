@@ -147,7 +147,7 @@ export const useGame = create<Store>((set, get) => ({
   dropToast: (id) => set({ toasts: get().toasts.filter((t) => t.id !== id) }),
   notify: (text, tone = 'warn') => {
     if (get().toasts.some((t) => t.text === text)) return;
-    set({ toasts: [...get().toasts, { id: ++toastSeq, text, tone }].slice(-3) });
+    set({ toasts: [...get().toasts, { id: ++toastSeq, text, tone }].slice(-5) });
   },
   ask: null,
   confirm: (a) => set({ ask: a }),

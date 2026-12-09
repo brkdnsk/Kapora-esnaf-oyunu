@@ -96,7 +96,8 @@ export function rollRandomEvents(s: GameState, force = false) {
   if (!def) return;
   const ctx = def.random!.prepare ? def.random!.prepare(s) : {};
   if (ctx === null) return;
-  s.cooldowns[def.id] = s.day + def.random!.cooldown;
+  // aynı kart en az 3 gün tekrar etmesin
+  s.cooldowns[def.id] = s.day + Math.max(3, def.random!.cooldown);
   if (def.news) {
     log(s, `${def.text(ctx, s)}`, 'info');
     def.choices(ctx, s)[0]?.apply(s);

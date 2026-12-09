@@ -76,7 +76,12 @@ export function generateVehicle(s: GameState, opts: { defectChance: number; maxB
   return v;
 }
 
-const SELLERS = ['Mahmut Bey', 'Gülay Hanım', 'Oto Yıldız (galeri)', 'Ramazan', 'Ozan Oto (galeri)', 'Sevgi Hanım', 'Kemal Usta', 'Bayram', 'Doğan Oto (galeri)', 'Necmi Amca', 'Aslı Hanım', 'Fikret'];
+/** Satıcı isimleri türe göre: aynı isim iki farklı ilanda görünmesin */
+const SELLERS: Record<SellerType, string[]> = {
+  sahibinden: ['Gülay Hanım', 'Ramazan', 'Sevgi Hanım', 'Kemal Usta', 'Necmi Amca', 'Aslı Hanım', 'Fikret', 'Hülya Hanım', 'Oğuz Bey', 'Tuncay', 'Nurten Teyze', 'Barış'],
+  galerici: ['Oto Yıldız (galeri)', 'Ozan Oto (galeri)', 'Doğan Oto (galeri)', 'Kartal Motors (galeri)', 'Güven Otomotiv (galeri)', 'Ekin Oto (galeri)'],
+  acil: ['Mahmut Bey', 'Bayram', 'Sinan', 'Erdal Abi', 'Murat', 'Zafer', 'Cengiz', 'Levent'],
+};
 const BLURBS: Record<SellerType, string[]> = {
   sahibinden: ['"Tek elden, bakımları servisten."', '"Eşimin arabası, az kullanıldı."', '"Yurt dışına gidiyorum, satılık."', '"Hanımın kullandığı araç, garaj arabası."'],
   galerici: ['"Takas olur, senet olur."', '"Sanayide bakımı yeni yapıldı."', '"Kendi ekspertizimiz var, temiz."', '"Esnafa esnaf fiyatı."'],
@@ -93,10 +98,9 @@ export function generateOffer(s: GameState): CarOffer {
   }[type];
   const v = generateVehicle(s, { defectChance: cfg.defect, noKm: type === 'galerici' });
   const visible = v.marketValue - v.revealed.reduce((a, d) => a + d.valueHit, 0);
-  let seller = pick(s, SELLERS);
-  const isGallery = seller.includes('galeri');
-  if (type === 'galerici' && !isGallery) seller = 'Ozan Oto (galeri)';
-  if (type !== 'galerici' && isGallery) seller = 'Mahmut Bey';
+  const taken = new Set(s.gallery.offers.map((o) => o.seller));
+  const pool = SELLERS[type].filter((n) => !taken.has(n));
+  const seller = pick(s, pool.length ? pool : SELLERS[type]);
   return {
     id: uid(s, 'o'),
     vehicle: v,
@@ -105,7 +109,7 @@ export function generateOffer(s: GameState): CarOffer {
     ask: round(visible * randRange(s, cfg.ask[0], cfg.ask[1]), 1000),
     reservation: round(visible * randRange(s, cfg.res[0], cfg.res[1]), 1000),
     patience: cfg.patience,
-    expiresDay: s.day + (rand(s) < 0.5 ? 1 : 2),
+    expiresDay: s.day + (rand(s) < 0.5 ? 0 : 1),
     acceptsSenet: rand(s) < cfg.senet,
     blurb: pick(s, BLURBS[type]),
   };

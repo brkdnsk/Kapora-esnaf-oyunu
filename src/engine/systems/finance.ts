@@ -122,6 +122,8 @@ function buildReport(s: GameState, highlights: string[]): DayReport {
     expense,
     net: s.cash - s.dayStartCash,
     startCash: s.dayStartCash,
+    startNet: s.dayStartNet,
+    endNet: Math.round(netWorth(s)),
     endCash: s.cash,
     matchesPlayed: matches,
     highlights,

@@ -2,7 +2,7 @@ import { DAY_END, DAY_START } from './constants';
 import { rollRandomEvents } from './events';
 import { log, pullQueue } from './helpers';
 import type { GameState } from './types';
-import { beginClose, checkEnd, financeDailyClose, finishReport, openNotes, settleOverdraft } from './systems/finance';
+import { beginClose, checkEnd, financeDailyClose, finishReport, netWorth, openNotes, settleOverdraft } from './systems/finance';
 import { galleryDailyClose, galleryHourly, galleryMorning } from './systems/gallery';
 import { marketDailyClose, morningNews } from './systems/market';
 import { generateSlots, pitchDailyClose, pitchHalfHourly, pitchHourly } from './systems/pitch';
@@ -71,6 +71,7 @@ export function startNextDay(s: GameState) {
   s.phase = 'playing';
   settleOverdraft(s);
   s.dayStartCash = s.cash;
+  s.dayStartNet = Math.round(netWorth(s));
   generateSlots(s);
   morningNews(s);
   galleryMorning(s);

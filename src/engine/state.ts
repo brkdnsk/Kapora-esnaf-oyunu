@@ -5,7 +5,7 @@ import { money } from './format';
 import { DIFFICULTY, type Difficulty } from './difficulty';
 import type { GameState, Team } from './types';
 import { emptySlot, generateSlots } from './systems/pitch';
-import { addNote } from './systems/finance';
+import { addNote, netWorth } from './systems/finance';
 import { initMarket } from './systems/market';
 import { galleryMorning } from './systems/gallery';
 import { makeStaff } from './systems/staff';
@@ -123,6 +123,7 @@ export function newGame(seed = Math.floor(Math.random() * 1e9), difficulty: Diff
   galleryMorning(s);
   rollJobs(s);
   s.life = { partner, huzur: 55, stage: 'yok', loveDay: 3, lastDay: 0, kerem: null, done: [] };
+  s.dayStartNet = Math.round(netWorth(s));
   log(s, 'Dükkanın kepengini açtın. Kolay gelsin.', 'info');
   log(s, `İlk senet 3. gün: Lastikçi Rıza, ${money(s.ledger.notes[0].amount)}.`, 'warn');
   return s;

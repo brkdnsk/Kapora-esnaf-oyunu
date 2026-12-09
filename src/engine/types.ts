@@ -202,6 +202,8 @@ export interface DayReport {
   net: Money;
   startCash: Money;
   endCash: Money;
+  startNet?: Money;
+  endNet?: Money;
   matchesPlayed: number;
   highlights: string[];
 }
@@ -234,6 +236,8 @@ export interface GameState {
   phase: 'playing' | 'dayEnd' | 'over';
   closing: boolean;
   dayStartCash: Money;
+  /** Gün başındaki net durum: raporda asıl başarı ölçüsü */
+  dayStartNet?: Money;
   report: DayReport | null;
   outcome: Outcome | null;
   uidCounter: number;

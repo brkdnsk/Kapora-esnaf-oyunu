@@ -160,8 +160,10 @@ const GALLERY_NEWS = [
 
 export function galleryMorning(s: GameState) {
   s.gallery.offers = s.gallery.offers.filter((o) => o.expiresDay >= s.day);
-  const want = Math.min(4, s.gallery.offers.length + (chance(s, 0.5) ? 3 : 2));
-  while (s.gallery.offers.length < want) s.gallery.offers.push(generateOffer(s));
+  // her sabah en az 2 yeni ilan; liste 5'i geçerse en eskisi düşer
+  const fresh = chance(s, 0.5) ? 3 : 2;
+  for (let i = 0; i < fresh; i++) s.gallery.offers.unshift(generateOffer(s));
+  s.gallery.offers = s.gallery.offers.slice(0, 5);
   // emanet teklifi: sermayesiz kazanç kapısı
   const hasConsign = s.gallery.vehicles.some((v) => v.consign && v.status !== 'satildi');
   if (!hasConsign && stockCount(s) < s.gallery.capacity && s.day >= 2 && s.day <= 26 && chance(s, 0.2)) {

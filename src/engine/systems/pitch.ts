@@ -94,7 +94,10 @@ export function lightCost(s: GameState) {
 function startMatch(s: GameState, slot: PitchSlot) {
   slot.status = 'oynaniyor';
   addCash(s, -lightCost(s), 'fatura', `Aydınlatma ${hourLabel(slot.hour)}`);
-  if (chance(s, 0.12)) queueEvent(s, 'eksik_oyuncu', { hour: slot.hour });
+  if ((s.cooldowns.eksik_oyuncu ?? 0) <= s.day && chance(s, 0.12)) {
+    s.cooldowns.eksik_oyuncu = s.day + 3;
+    queueEvent(s, 'eksik_oyuncu', { hour: slot.hour });
+  }
   const zemin = s.pitch.facilities.zemin.condition;
   if (zemin < 45 && chance(s, (45 - zemin) / 220)) queueEvent(s, 'sakatlik', { hour: slot.hour });
 }
