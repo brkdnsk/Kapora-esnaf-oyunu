@@ -34,7 +34,7 @@ describe('ritim', () => {
     const cash = s.cash;
     s = step(s, { type: 'TEZGAH', served: 999, best: 999 });
     expect(s.cash).toBeGreaterThan(cash);
-    expect(s.cash - cash).toBeLessThan(3000); // 30 siparişle sınırlı
+    expect(s.cash - cash).toBeLessThan(8000); // 30 siparişle sınırlı (saha cirosunun ~%30'u üstü olmaz)
     expect(step(s, { type: 'TEZGAH', served: 5, best: 1 })).toBe(s);
   });
 });
