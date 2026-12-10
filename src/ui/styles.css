@@ -771,3 +771,22 @@ h4.sec { margin: 4px 0 0; font-size: 12px; letter-spacing: 1px; text-transform: 
 .story-tag { font-size: 13px; color: var(--muted); margin: 4px 0 6px; line-height: 1.4; }
 .story-tag i { color: var(--text); }
 .story-tag.good b { color: var(--good); } .story-tag.bad b { color: var(--bad); }
+/* galeri alanı */
+.lot { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; padding: 10px; border-radius: var(--radius); background: repeating-linear-gradient(90deg, #8a8f96 0 2px, #6f747b 2px 100%); background-size: 100px 100%; background-color: #6f747b; border: 1px solid var(--line); }
+.lot-slot { min-height: 82px; border-radius: 10px; display: grid; justify-items: center; align-content: center; gap: 2px; padding: 6px 4px; font: inherit; color: #fff; }
+.lot-slot.empty { border: 2px dashed #ffffff55; }
+.lot-slot.car { background: #00000022; border: 0; cursor: pointer; }
+.lot-car { position: relative; width: 54px; height: 28px; border-radius: 12px 12px 8px 8px; background: var(--paint); box-shadow: inset 0 -5px 0 #00000033, 0 3px 6px #0005; }
+.lot-car .w { position: absolute; top: 5px; width: 14px; height: 10px; border-radius: 3px; background: #9fd0ffcc; }
+.lot-car .w.f { right: 8px; } .lot-car .w.b { left: 8px; }
+.lot-slot small { font-size: 11px; font-weight: 700; text-align: center; line-height: 1.15; text-shadow: 0 1px 2px #0008; }
+.lot-slot em { font-style: normal; font-size: 10px; padding: 1px 6px; border-radius: 6px; background: #0006; }
+.lot-slot.listed em { background: var(--good); }
+.lot-slot.tamirde em { background: #c98a1b; } .lot-slot.kaporali em { background: #3d7cc9; }
+.lot-slot.tamirde .lot-car { opacity: 0.6; }
+/* saha kenarı */
+.pitch-side { display: flex; align-items: center; gap: 4px; margin-top: 8px; min-height: 20px; font-size: 11px; }
+.kantin-sign, .biz-sign { padding: 2px 7px; border-radius: 6px; background: var(--well); color: var(--muted); font-weight: 700; }
+.q-dot { width: 9px; height: 9px; border-radius: 50%; background: #e9a23b; animation: qBob 1.6s ease-in-out infinite; animation-delay: calc(var(--i) * 0.2s); }
+.pitch-biz { margin-left: auto; display: flex; gap: 4px; }
+@keyframes qBob { 50% { transform: translateY(-2px); } }

@@ -15,11 +15,17 @@ const STATUS: Record<PitchSlot['status'], { label: string; cls: string }> = {
   gelmedi: { label: 'Gelmedi', cls: 'bad' },
 };
 
+const BIZ_SIGN = { kahvehane: 'Kahvehane', yikama: 'Oto yıkama', lastikci: 'Lastikçi' } as const;
+
 function PitchScene() {
   const s = useS();
   const live = s.pitch.slots.find((x) => x.status === 'oynaniyor');
   const night = s.minute >= 18 * 60;
   const q = pitch.quality(s);
+  // kantin kuyruğu: maç sırasında kalabalık, kantin seviyesine göre
+  const k = s.pitch.facilities.kantin.level;
+  const queue = live ? Math.min(6, 1 + k + (s.pitch.kantinBoostDays > 0 ? 2 : 0)) : night ? Math.min(2, k) : 0;
+  const bizOwned = (Object.keys(s.biz ?? {}) as (keyof typeof BIZ_SIGN)[]).filter((b) => (s.biz?.[b]?.level ?? 0) > 0);
   return (
     <div className={`pitch ${night ? 'night' : ''} ${live ? 'live' : ''}`} style={{ ['--grass' as string]: `${Math.round(q)}` }}>
       <div className="pitch-field">
@@ -47,6 +53,13 @@ function PitchScene() {
         )}
       </div>
       {night && <div className="lights" />}
+      <div className="pitch-side">
+        <span className="kantin-sign">Kantin</span>
+        {Array.from({ length: queue }).map((_, i) => <span key={i} className="q-dot" style={{ ['--i' as string]: i }} />)}
+        <span className="pitch-biz">
+          {bizOwned.map((b) => <span key={b} className="biz-sign">{BIZ_SIGN[b]}</span>)}
+        </span>
+      </div>
     </div>
   );
 }

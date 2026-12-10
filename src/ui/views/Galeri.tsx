@@ -67,7 +67,7 @@ function StockCar({ v }: { v: Vehicle }) {
   const margin = visible - v.boughtFor;
 
   return (
-    <section className={`card car ${open ? 'open' : ''}`}>
+    <section id={`car-${v.id}`} className={`card car ${open ? 'open' : ''}`}>
       <button className="car-sum" onClick={() => setOpen(!open)}>
         <span className="car-ico"><Ico icon={CarFront} size={22} /></span>
         <div>
@@ -211,6 +211,30 @@ function OfferCard({ o }: { o: CarOffer }) {
   );
 }
 
+const PAINT: Record<string, string> = { Beyaz: '#f4f1ea', Siyah: '#2b2b2e', 'Gümüş gri': '#b9bcc2', Füme: '#5d6168', Lacivert: '#24365e', Kırmızı: '#c0392b', Bej: '#d8c6a3', Mavi: '#3d7cc9' };
+const LOT_TAG: Record<Vehicle['status'], string> = { stokta: '', tamirde: 'Sanayide', kaporali: 'Kaparolu', satildi: '' };
+
+/** Galerinin üstten görünüşü: her araç renginde bir kart, boş yerler kesik çizgi */
+function CarLot({ vehicles, capacity }: { vehicles: Vehicle[]; capacity: number }) {
+  const slots = Math.max(capacity, vehicles.length);
+  return (
+    <div className="lot" aria-label="Galeri alanı">
+      {Array.from({ length: slots }).map((_, i) => {
+        const v = vehicles[i];
+        if (!v) return <span key={i} className="lot-slot empty" />;
+        const tag = LOT_TAG[v.status] || (v.listPrice ? 'İlanda' : 'Fiyat yok');
+        return (
+          <button key={v.id} onClick={() => document.getElementById(`car-${v.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })} className={`lot-slot car ${v.status} ${v.listPrice ? 'listed' : ''}`} style={{ ['--paint' as string]: PAINT[v.color] ?? '#999' }}>
+            <span className="lot-car"><i className="w f" /><i className="w b" /></span>
+            <small>{v.title.split(' ').slice(0, 2).join(' ')}</small>
+            <em>{tag}</em>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export function GaleriView() {
   const s = useS();
   const [sub, setSub] = useState<'stok' | 'pazar'>('stok');
@@ -241,6 +265,7 @@ export function GaleriView() {
 
       {sub === 'stok' && (
         <>
+          <CarLot vehicles={inStock} capacity={g.capacity} />
           {inStock.length === 0 && (
             <Card>
               <p className="note">Galeri boş. Oto pazarından araç bul; acil satılıklar ucuzdur ama ekspertizsiz alma.</p>
