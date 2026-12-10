@@ -8,9 +8,9 @@ export const WEEKDAYS = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma'
 export const START_WEEKDAY = 3; // 1. gün Perşembe
 
 export const BAL = {
-  rent: 1500,
+  rent: 4000,
   lightCostPerMatch: 250,
-  kantinPerMatch: [0, 650, 1000, 1400], // seviye -> ortalama brüt ciro
+  kantinPerMatch: [0, 1200, 1800, 2500], // seviye -> ortalama brüt ciro
   kantinCostRatio: 0.45,
   depositAmount: 500,
   bookingBaseChance: 0.085,

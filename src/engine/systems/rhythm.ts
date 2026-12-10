@@ -173,8 +173,10 @@ export function canTezgah(s: GameState): string | null {
 }
 /** Sipariş başına net kazanç */
 export function tezgahUnit(s: GameState) {
+  // o günün saha cirosuna bağlı: iyi bir tezgâh akşamın %10–20'si kadar getirir
+  const pot = s.pitch.slots.filter((x) => x.status === 'oynaniyor' || x.status === 'oynandi' || x.status === 'rezerve').reduce((a, x) => a + x.price, 0);
   const k = s.pitch.facilities.kantin;
-  return Math.round(30 * (1 + 0.3 * (Math.min(k.level, 3) - 1)) * (1 + 0.25 * ((s.season ?? 1) - 1)));
+  return Math.max(30, Math.round(pot * 0.006 * (1 + 0.2 * (Math.min(k.level, 3) - 1))));
 }
 export function doTezgah(s: GameState, served: number, best: number) {
   const slot = tezgahSlot(s)!;
@@ -184,9 +186,9 @@ export function doTezgah(s: GameState, served: number, best: number) {
   best = Math.max(0, Math.min(served, Math.floor(best)));
   const amount = Math.round(served * tezgahUnit(s) * (1 + Math.min(best, 10) * 0.05));
   if (amount > 0) addCash(s, amount, 'kantin', `Tezgâh · ${served} sipariş`);
-  adjSat(s, Math.min(2, served / 8));
+  adjSat(s, Math.min(2, served / 8) + (best >= 8 ? 3 : 0));
   gainXp(s, Math.floor(served / 2));
-  log(s, served ? `Tezgâhta ${served} sipariş yetiştirdin (en uzun seri ${best}): +${money(amount)}.` : 'Tezgâhta kimseye yetişemedin; müşteriler söylendi.', served ? 'good' : 'warn');
+  log(s, served ? `Tezgâhta ${served} sipariş yetiştirdin (en uzun seri ${best}): +${money(amount)}.${best >= 8 ? ' Müşteriler hizmete bayıldı: memnuniyet +3.' : ''}` : 'Tezgâhta kimseye yetişemedin; müşteriler söylendi.', served ? 'good' : 'warn');
 }
 
 /** Bot için: kapı müşterisine ne demeli */
