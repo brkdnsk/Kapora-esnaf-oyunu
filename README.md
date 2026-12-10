@@ -50,7 +50,7 @@ src/ui/                React arayüz (Zustand store, 9:16 kabuk, alttan açılan
 
 ## Ritim (oyuncu boş kalmasın)
 
-- Bir oyun saati hiçbir şey olmazsa ritim yöneticisi devreye girer: kapı müşterisi (4. günden sonra, günde bir), fırsat balonu (toptancı, hurdacı, acil satıcı, ilan, esnaf çayı; her biri günde bir) ya da günde bir olay kartı (`src/engine/systems/rhythm.ts`).
+- Bir oyun saati hiçbir şey olmazsa ritim yöneticisi devreye girer: kapı müşterisi (2. günden sonra, günde bir), fırsat balonu (toptancı, hurdacı, acil satıcı, ilan, esnaf çayı; her biri günde bir; toptancı/hurdacı/çay gerçek seçimli kart açar) ya da günde bir olay kartı (`src/engine/systems/rhythm.ts`).
 - Doğal olay şansı bu yüzden %32 düşük: olaylar artmadı, boşluklara yayıldı.
 - **Tezgâh:** maç sırasında 20 saniyelik kantin servis oyunu; maç başına bir kez, saat durur.
 
@@ -67,6 +67,11 @@ src/ui/                React arayüz (Zustand store, 9:16 kabuk, alttan açılan
 ## Nakit taktikleri ve riskli kararlar
 
 - **Senet kırdırma:** Kasa'daki alacak senetleri 09:00–18:00 arası Sarraf Nuri'ye iskontoyla satılır (vade ve riske göre %4–45). Gece senet krizinde "Sarrafı ara" seçeneği gece tarifesiyle hepsini kırdırır.
+- **Ek kartlar ve zincirler** (`src/engine/content/events7.ts`): 30 rastgele kart ve 3 zincir (Nermin Teyze → zabıta, rakip galeri → Tayfun Bey, çaycı Ali → annesi). Zincirler `follow()` ile n gün sonra takip kartı kuyruğa koyar.
+- **Araç geçmişi:** her ilanda satıcının anlattığı tek satırlık hikâye; gizli kusurlu araçların yarısında yalan. Ekspertiz yalanı ortaya çıkarırsa satıcının tabanı %6 iner.
+- **İlk günler:** 14:00'te makul fiyatlı ilana garanti alıcı (ilk 3 gün), ilk senet 4. gün, oto pazarında senetle alınabilir ucuz araç garanti. Akşam kartları saatte en fazla bir.
+- **Ekonomi:** tezgâh ödülü o günün saha cirosuna bağlı; uzun seri memnuniyet +3. Kira 4.000 ₺/gün (kolayda %30 az).
+- **Rütbe anı ve hikâye kartı:** rütbe atlayınca tam ekran ayrıcalık ekranı; bölüm sonunda Hikâyen satırlarıyla PNG paylaşım kartı (`src/ui/shareCard.ts`).
 - **Riskli kartlar** (`src/engine/content/events6.ts`): belediye ihalesi, Emlakçı Rıza ortaklığı, yerel TV reklamı, faturasız çay, köydeki tarla. Beklenen değer hafif artı, sapma yüksek; her kartta bedava çıkış var.
 - **Oto pazarı sıralaması:** Yeni / Piyasa altı / En ucuz; piyasanın %5+ altındaki ilanlara rozet.
 
