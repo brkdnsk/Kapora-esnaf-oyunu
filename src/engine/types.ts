@@ -88,6 +88,9 @@ export interface Vehicle {
   soldFor: Money | null;
   /** Emanet (konsinye) araç: satılınca sahibine payout ödenir, satılmazsa geri alır */
   consign?: { owner: string; payout: Money; untilDay: number } | null;
+  /** Satıcının anlattığı geçmiş; storyLie: ekspertiz yalanı ortaya çıkarır */
+  story?: string;
+  storyLie?: boolean;
 }
 
 export type SellerType = 'sahibinden' | 'galerici' | 'acil';

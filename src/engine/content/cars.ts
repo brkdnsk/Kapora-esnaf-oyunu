@@ -73,8 +73,30 @@ export function generateVehicle(s: GameState, opts: { defectChance: number; maxB
       (chance(s, g.visible) ? v.revealed : v.hidden).push(d);
     }
   }
+  // araç geçmişi: gizli kusurlu araçların bir kısmı "tertemiz" hikâyesiyle gelir (yalan)
+  if (v.hidden.length) {
+    if (chance(s, 0.55)) { v.story = pick(s, STORY_CLEAN); v.storyLie = true; }
+    else v.story = pick(s, STORY_HONEST);
+  } else v.story = pick(s, chance(s, 0.6) ? STORY_CLEAN : STORY_NEUTRAL);
   return v;
 }
+
+/** Satıcının anlattığı geçmiş: ekspertiz doğruluğunu ortaya çıkarır */
+const STORY_CLEAN = [
+  'Emekli öğretmenin, hep garajda yattı.',
+  'Doktor kullandı, sadece hastaneye gidip geldi.',
+  'Bayan kullanımı, bakımları yetkili serviste.',
+  'Hafta sonu arabası, uzun yol görmedi.',
+  'Tek sahibinden, faturası elimde.',
+  'Yurt dışındaki oğlunun, yılda bir ay kullanıldı.',
+];
+const STORY_HONEST = [
+  'Taksi çıkması, motor biraz yorgun.',
+  'Şirket filosundan çıktı, çok yol yaptı.',
+  'Çiftlikte kullanıldı, alt takımı gördü geçirdi.',
+  'Bir ara hasar aldı ama düzgün yapıldı dendi.',
+];
+const STORY_NEUTRAL = ['Aile arabası, çocuklar okula bununla gitti.', 'Memur arabası, işe gidip geldi.', 'Esnaf aracı, mal taşıdı biraz.'];
 
 /** Satıcı isimleri türe göre: aynı isim iki farklı ilanda görünmesin */
 const SELLERS: Record<SellerType, string[]> = {

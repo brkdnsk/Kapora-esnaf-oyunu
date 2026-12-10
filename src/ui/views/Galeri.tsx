@@ -12,6 +12,20 @@ const STATUS: Record<Vehicle['status'], { label: string; cls: string }> = {
   satildi: { label: 'Satıldı', cls: 'good' },
 };
 
+/** Satıcının anlattığı geçmiş; ekspertizden sonra doğru mu yalan mı belli olur */
+function StoryLine({ v }: { v: Vehicle }) {
+  if (!v.story) return null;
+  const verdict = !v.expertiseDone ? null : v.storyLie ? 'bad' : 'good';
+  return (
+    <p className={`story-tag ${verdict ?? ''}`}>
+      <i>"{v.story}"</i>
+      {verdict === 'good' && <b> · Ekspertiz doğruladı</b>}
+      {verdict === 'bad' && <b> · Ekspertiz yalanladı, pazarlıkta koz</b>}
+      {!verdict && <small> · doğruluğunu ekspertiz söyler</small>}
+    </p>
+  );
+}
+
 function DefectList({ v, repair }: { v: Vehicle; repair?: boolean }) {
   const s = useS();
   const dispatch = useGame((x) => x.dispatch);
@@ -174,6 +188,7 @@ function OfferCard({ o }: { o: CarOffer }) {
         {o.ask <= visible * 0.95 && <span className="chip good">Piyasa altı %{Math.round((1 - o.ask / visible) * 100)}</span>}
       </div>
       <p className="blurb">{o.seller}: {o.blurb}</p>
+      <StoryLine v={v} />
       <DefectList v={v} />
       <p className="note">
         Senin tahminin: <b>{money(visible)}</b> <span className={o.ask <= visible ? 'good' : 'bad'}>({pct(o.ask / visible - 1, 0)} ilan)</span>

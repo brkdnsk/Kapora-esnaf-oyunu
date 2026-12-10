@@ -142,6 +142,7 @@ export function doOfferExpertise(s: GameState, o: CarOffer): number {
   const v = o.vehicle;
   addCash(s, -expertisePrice(s), 'arac', `${v.title} (ilan) ekspertiz`);
   v.expertiseDone = true;
+  if (v.story) log(s, v.storyLie ? `${o.seller}'in "${v.story.replace(/\.$/, '')}" hikâyesi yalan çıktı. Pazarlıkta koz.` : `${o.seller}'in anlattıkları doğru çıktı.`, v.storyLie ? 'warn' : 'info');
   const hit = v.hidden.reduce((a, d) => a + d.valueHit, 0);
   if (v.hidden.length) {
     revealAll(s, v);

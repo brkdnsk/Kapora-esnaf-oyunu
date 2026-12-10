@@ -56,7 +56,8 @@ export function startBuy(s: GameState, offerId: string) {
     npc: o.seller,
     arch: o.sellerType,
     archLabel: SELLER_LABEL[o.sellerType],
-    reservation: o.reservation,
+    // ekspertiz satıcının hikâyesini yalanladıysa pazarlıkta koz: taban %6 iner
+    reservation: o.vehicle.expertiseDone && o.vehicle.storyLie ? Math.round((o.reservation * 0.94) / 1000) * 1000 : o.reservation,
     current: o.ask,
     lastMine: null,
     patience: Math.max(1, o.patience + patienceMod(s)),
@@ -74,6 +75,7 @@ export function startBuy(s: GameState, offerId: string) {
     dealPrice: null,
   };
   say(s.negotiation, `${pick(s, greet[o.sellerType])} İstediği: ${money(o.ask)}.`);
+  if (o.vehicle.expertiseDone && o.vehicle.storyLie) say(s.negotiation, `"${o.vehicle.story?.replace(/\.$/, '')}" demiştin; ekspertiz başka söylüyor.`, 'me');
   if (o.acceptsSenet && s.trust < 30) say(s.negotiation, 'Güvenin düşük olduğu için senetle satmıyor.', 'sys');
 }
 
