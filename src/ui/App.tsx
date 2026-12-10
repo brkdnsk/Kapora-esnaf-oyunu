@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Award, BookOpen, Car, MoonStar, SunMedium, CarFront, Download, FastForward, Goal, HardHat, Home, Menu, MessageSquare, Moon, Pause, Play, Scale, Store, Volume2, VolumeX, Wallet } from 'lucide-react';
+import { Award, BookOpen, Car, MoonStar, SunMedium, CarFront, Download, FastForward, Goal, HardHat, Home, Menu, MessageSquare, Moon, Pause, Play, Scale, Store, Volume2, VolumeX, Wallet, FileText, Handshake, Smile } from 'lucide-react';
 import { clean, Ico } from './icons';
 import { biz, clock, DAY_END, DIFFICULTY, finance, money, moneyShort, SCENARIO_INTRO, WEEKDAYS, weekday, type Difficulty, type GameState } from '../engine';
 import { useGame, useS, type Tab } from './store';
@@ -223,16 +223,18 @@ function TopBar() {
       <HuzurWhy />
       <div className="tb-stats">
         <div className={`stat ${s.cash < 0 ? 'bad' : ''}`}>
+          <span className="res-ico coin" aria-hidden>₺</span>
           <small>Kasa</small>
           <b>{moneyShort(s.cash)}</b>
           <CashDelta cash={s.cash} />
         </div>
         <div className={`stat ${dueIn !== null && dueIn <= 1 ? 'warn' : ''}`}>
-          <small>{next ? `Senet · ${dueIn === 0 ? 'bugün!' : `${dueIn} gün`}` : 'Senet yok'}</small>
+          <span className="res-ico doc" aria-hidden><Ico icon={FileText} size={13} /></span>
+          <small>{next ? (dueIn === 0 ? 'Senet bugün!' : `Senet ${dueIn} gün`) : 'Senet yok'}</small>
           <b>{next ? moneyShort(nextAmt) : 'Yok'}</b>
         </div>
-        <Meter label="Güven" v={s.trust} />
-        <Meter label="Memnun." v={s.satisfaction} />
+        <Meter label="Güven" v={s.trust} icon={Handshake} kind="trust" />
+        <Meter label="Memnun" v={s.satisfaction} icon={Smile} kind="sat" />
       </div>
     </header>
   );
@@ -293,10 +295,11 @@ function CashDelta({ cash }: { cash: number }) {
   );
 }
 
-function Meter({ label, v }: { label: string; v: number }) {
+function Meter({ label, v, icon, kind }: { label: string; v: number; icon: LucideIcon; kind: string }) {
   const tone = v < 25 ? 'bad' : v < 50 ? 'warn' : 'good';
   return (
     <div className="stat meter">
+      <span className={`res-ico ${kind}`} aria-hidden><Ico icon={icon} size={13} /></span>
       <small>{label}</small>
       <div className={`bar ${tone}`}>
         <i style={{ width: `${v}%` }} />
