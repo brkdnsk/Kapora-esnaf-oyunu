@@ -235,6 +235,8 @@ export interface GameState {
   activeEvent: EventInstance | null;
   eventQueue: EventInstance[];
   cooldowns: Record<string, number>; // eventId -> tekrar çıkabileceği gün
+  /** Zincir kartlar: belli gün sonra gelecek takip kartları */
+  followups?: { day: number; defId: string; ctx: Record<string, any> }[];
   log: LogEntry[];
   phase: 'playing' | 'dayEnd' | 'over';
   closing: boolean;

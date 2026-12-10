@@ -1,3 +1,4 @@
+import { follow } from './events7';
 import { rememberSale } from '../systems/life';
 import type { EventDef } from '../events';
 import { BAL } from '../constants';
@@ -319,11 +320,12 @@ export const EVENT_DEFS: EventDef[] = [
           label: 'Baklavayla gönlünü al (1.200 ₺)',
           apply: (s) => {
             addCash(s, -1200, 'diger', 'Komşuya baklava');
-            if (chance(s, 0.65)) { adjTrust(s, 1); log(s, 'Nermin Teyze yumuşadı: "Sen iyi çocuksun."', 'good'); }
+            if (chance(s, 0.65)) { adjTrust(s, 1); s.cooldowns.f_nermin_dost = 1; log(s, 'Nermin Teyze yumuşadı: "Sen iyi çocuksun."', 'good'); }
             else { adjTrust(s, -2); log(s, 'Baklavayı aldı ama söylenmeye devam etti.', 'warn'); }
+            follow(s, 'zabita_nermin', 5);
           },
         },
-        { label: 'Duymazdan gel', apply: (s) => { adjTrust(s, -5); } },
+        { label: 'Duymazdan gel', apply: (s) => { adjTrust(s, -5); follow(s, 'zabita_nermin', 4); } },
       ];
     },
   },

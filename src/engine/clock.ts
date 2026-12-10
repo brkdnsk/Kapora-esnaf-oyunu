@@ -11,6 +11,7 @@ import { staffDailyClose, staffMorning } from './systems/staff';
 import { bizDailyClose, bizHourly } from './systems/business';
 import { careerDayClose, rollJobs } from './systems/career';
 import { rhythmTick } from './systems/rhythm';
+import { runFollowups } from './content/events7';
 import { lifeDailyClose, lifeEpilogue, lifeHourly } from './systems/life';
 
 function onBoundary(s: GameState, ff: boolean) {
@@ -20,6 +21,7 @@ function onBoundary(s: GameState, ff: boolean) {
     pitchHourly(s, H);
     galleryHourly(s, H);
     bizHourly(s, H);
+    runFollowups(s, H);
     lifeHourly(s, H);
   }
   if (m < DAY_END) {
