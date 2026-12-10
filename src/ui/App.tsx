@@ -16,7 +16,7 @@ import { NegotiationSheet } from './Negotiation';
 import { HelpSheet } from './Help';
 import { CareerSheet, RankStrip } from './Career';
 import { ActionDock, TezgahGame } from './Tezgah';
-import { HuzurPill, LifeSheet, PartnerPick } from './Life';
+import { HuzurPill, HuzurWhy, LifeSheet, PartnerPick } from './Life';
 import { loadRecords } from './records';
 import { getTheme, setTheme } from './theme';
 
@@ -220,6 +220,7 @@ function TopBar() {
         <RankStrip />
         <HuzurPill />
       </div>
+      <HuzurWhy />
       <div className="tb-stats">
         <div className={`stat ${s.cash < 0 ? 'bad' : ''}`}>
           <small>Kasa</small>

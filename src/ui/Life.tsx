@@ -11,10 +11,25 @@ export function HuzurPill() {
   const s = useS();
   const setLife = useGame((x) => x.setLife);
   const h = Math.round(life.huzurOf(s));
+  const w = s.life?.why;
+  const fresh = w && s.day * 1440 + s.minute - w.at < 120 && w.d !== 0;
   return (
     <button className={`huzur-pill ${huzurTone(h)}`} onClick={() => setLife(true)} aria-label={`Huzur ${h}`}>
       <Ico icon={h < 25 ? HeartCrack : Heart} size={13} /> {h}
+      {fresh && <span className={`huzur-d ${w.d > 0 ? 'up' : 'down'}`}>{w.d > 0 ? `+${w.d}` : w.d}</span>}
     </button>
+  );
+}
+
+/** Üst barın altında: huzur neden değişti (2 oyun saati görünür) */
+export function HuzurWhy() {
+  const s = useS();
+  const w = s.life?.why;
+  if (!w || w.d === 0 || s.day * 1440 + s.minute - w.at >= 120) return null;
+  return (
+    <div className={`huzur-why ${w.d > 0 ? 'up' : 'down'}`}>
+      <Ico icon={Heart} size={12} /> Huzur {w.d > 0 ? `+${w.d}` : w.d}: {w.text}
+    </div>
   );
 }
 
@@ -46,6 +61,9 @@ export function LifeSheet() {
           </p>
         </section>
 
+        {s.life?.why && (
+          <p className="muted small">Son değişim: {s.life.why.d > 0 ? `+${s.life.why.d}` : s.life.why.d} · {s.life.why.text}</p>
+        )}
         <section className="card life-row">
           <span className={`life-ico ${l.stage === 'ayrildi' ? 'bad' : ''}`}><Ico icon={l.stage === 'ayrildi' ? HeartCrack : HeartHandshake} size={20} /></span>
           <div>

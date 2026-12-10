@@ -271,6 +271,7 @@ export interface GameState {
     done: string[];
     customers?: { name: string; car: string; day: number; defect: number; fair: boolean; back?: 'mutlu' | 'sikayet' }[];
     memDay?: number;
+    why?: { d: number; text: string; at: number };
   };
   /** Kariyer: rütbe puanı ve günün işleri */
   career?: {

@@ -75,7 +75,11 @@ export function resolveEvent(s: GameState, index: number): number {
   const choice = def.choices(ev.ctx, s)[index];
   if (!choice || choice.disabled) return 0;
   s.activeEvent = null;
-  return (choice.apply(s) as number | undefined) ?? 0;
+  const h0 = s.life?.huzur;
+  const title = def.title(ev.ctx, s);
+  const mins = (choice.apply(s) as number | undefined) ?? 0;
+  if (s.life && h0 !== undefined && Math.round(s.life.huzur) !== Math.round(h0)) s.life.why = { d: Math.round(s.life.huzur - h0), text: title, at: s.day * 1440 + s.minute };
+  return mins;
 }
 
 const RANDOM_POOL = EVENT_DEFS.filter((d) => d.random);
