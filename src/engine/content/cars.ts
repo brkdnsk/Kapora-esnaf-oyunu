@@ -89,14 +89,14 @@ const BLURBS: Record<SellerType, string[]> = {
 };
 export const SELLER_LABEL: Record<SellerType, string> = { sahibinden: 'Sahibinden', galerici: 'Galeriden', acil: 'Acil satılık' };
 
-export function generateOffer(s: GameState): CarOffer {
-  const type = weightedPick(s, ['sahibinden', 'galerici', 'acil'] as SellerType[], (t) => ({ sahibinden: 0.45, galerici: 0.35, acil: 0.2 })[t])!;
+export function generateOffer(s: GameState, opts: { cheapSenet?: boolean } = {}): CarOffer {
+  const type: SellerType = opts.cheapSenet ? 'sahibinden' : weightedPick(s, ['sahibinden', 'galerici', 'acil'] as SellerType[], (t) => ({ sahibinden: 0.45, galerici: 0.35, acil: 0.2 })[t])!;
   const cfg = {
     sahibinden: { defect: 0.4, ask: [1.03, 1.1], res: [0.85, 0.92], patience: 4, senet: 0.35 },
     galerici: { defect: 0.5, ask: [1.06, 1.12], res: [0.93, 0.98], patience: 3, senet: 1 },
     acil: { defect: 0.55, ask: [0.9, 0.98], res: [0.76, 0.85], patience: 5, senet: 0 },
   }[type];
-  const v = generateVehicle(s, { defectChance: cfg.defect, noKm: type === 'galerici' });
+  const v = generateVehicle(s, { defectChance: cfg.defect, noKm: type === 'galerici', maxBase: opts.cheapSenet ? 470000 : undefined });
   const visible = v.marketValue - v.revealed.reduce((a, d) => a + d.valueHit, 0);
   const taken = new Set(s.gallery.offers.map((o) => o.seller));
   const pool = SELLERS[type].filter((n) => !taken.has(n));
@@ -110,7 +110,7 @@ export function generateOffer(s: GameState): CarOffer {
     reservation: round(visible * randRange(s, cfg.res[0], cfg.res[1]), 1000),
     patience: cfg.patience,
     expiresDay: s.day + (rand(s) < 0.5 ? 0 : 1),
-    acceptsSenet: rand(s) < cfg.senet,
+    acceptsSenet: opts.cheapSenet || rand(s) < cfg.senet,
     blurb: pick(s, BLURBS[type]),
   };
 }

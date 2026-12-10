@@ -94,7 +94,7 @@ export function rhythmTick(s: GameState, fastForward: boolean) {
   }
   const v = s.minute >= 10 * 60 && s.minute <= 19 * 60 + 30 ? listedCar(s) : null;
   const x = rand(s);
-  if (v && s.day >= 4 && x < 0.4 && (r.door ?? 0) < 1) {
+  if (v && s.day >= 2 && x < 0.55 && (r.door ?? 0) < 1) {
     r.door = (r.door ?? 0) + 1;
     const visible = carVisibleValue(v);
     const list = v.listPrice!;
@@ -117,7 +117,7 @@ export function rhythmTick(s: GameState, fastForward: boolean) {
 export function canTakeOpp(s: GameState, id: string): string | null {
   const o = liveOpps(s).find((x) => x.id === id);
   if (!o) return 'Fırsat kaçtı';
-  if (s.cash < o.cost) return 'Kasada yeterli para yok';
+  if (o.kind !== 'kola' && s.cash < o.cost) return 'Kasada yeterli para yok';
   if (o.kind === 'acil_satici' && s.gallery.offers.length >= 6) return 'Oto pazarı dolu';
   return null;
 }
@@ -143,24 +143,20 @@ export function takeOpp(s: GameState, id: string): number {
       return 0;
     }
     case 'kola':
-      addCash(s, -o.cost, 'kantin', 'Toptancıdan kola-su');
-      s.pitch.kantinBoostDays = Math.max(s.pitch.kantinBoostDays, 1);
-      log(s, 'Kantin dolu: bu akşam ciro %50 fazla.', 'good');
-      return 0;
     case 'hurda':
-      addCash(s, o.gain, 'yan_gelir', 'Hurdacıya eski parçalar');
-      log(s, `Hurdacıya eski parçaları verdin: +${money(o.gain)}.`, 'good');
+    case 'cay': {
+      // gerçek seçim: balon bir karar kartı açar
+      const evening = s.pitch.slots.filter((x) => x.hour >= 18 && (x.status === 'rezerve' || x.status === 'oynaniyor')).length;
+      queueEvent(s, `balon_${o.kind}`, { cost: o.cost, gain: o.gain, text: OPP_INFO[o.kind].text(o), evening });
       return 0;
+    }
     case 'sosyal':
       addCash(s, -o.cost, 'diger', 'Mahalle grubuna ilan');
       r.buyerDay = s.day;
       log(s, 'İlan mahalle grubunda dönüyor: bugün alıcılar daha sık uğrar.', 'good');
       return 0;
-    case 'cay':
-      adjTrust(s, 2);
-      log(s, 'Esnafla çay içtin, dertleştiniz. Güven +2.', 'good');
-      return 30;
   }
+  return 0;
 }
 
 // ───────────── tezgâh ─────────────

@@ -1,6 +1,6 @@
 import type { EventDef } from '../events';
 import { money } from '../format';
-import { adjTrust, log } from '../helpers';
+import { addCash, adjTrust, log } from '../helpers';
 import { chance } from '../rng';
 import type { GameState } from '../types';
 import { carById, sellCar } from '../systems/gallery';
@@ -13,6 +13,39 @@ const carOk = (s: GameState, id: string) => {
 
 /** Ritim yöneticisinin çıkardığı kısa kartlar */
 export const RHYTHM_EVENTS: EventDef[] = [
+  {
+    id: 'balon_hurda',
+    tag: 'galeri',
+    icon: 'recycle',
+    title: () => 'Hurdacı kapıda',
+    text: (c) => `${c.text} Ya da parçaları saklarsın; sanayide bir sonraki tamir %20 ucuza gelir.`,
+    choices: (c) => [
+      { label: `Sat, ${money(c.gain)} al`, apply: (s) => { addCash(s, c.gain, 'yan_gelir', 'Hurdacıya eski parçalar'); log(s, `Hurdacıya parçaları verdin: +${money(c.gain)}.`, 'good'); } },
+      { label: 'Parçaları sakla', hint: 'Bir sonraki tamir %20 indirimli', apply: (s) => { if (s.rhythm) s.rhythm.parts = true; log(s, 'Parçalar depoda. Sıradaki tamir %20 ucuz.', 'info'); } },
+    ],
+  },
+  {
+    id: 'balon_cay',
+    tag: 'genel',
+    icon: 'coffee',
+    title: () => 'Esnaf çayı',
+    text: () => 'Karşı dükkânda çay demlenmiş, esnaf toplanmış. Oturursan güven kazanırsın; ama sen çaydayken galeriye gelen alıcı bekler mi bilinmez.',
+    choices: () => [
+      { label: 'Otur, yarım saat sohbet', hint: 'Güven +2 · 30 dk · ilandaki aracın alıcısı kaçabilir', apply: (s) => { adjTrust(s, 2); if (s.gallery.vehicles.some((v) => v.status === 'stokta' && v.listPrice) && chance(s, 0.3)) { if (s.rhythm) s.rhythm.skipBuyer = s.day; log(s, 'Sen çaydayken biri galeriye bakıp gitmiş; bugünkü sıradaki alıcı kaçtı.', 'warn'); } else log(s, 'Esnafla dertleştiniz. Güven +2.', 'good'); return 30; } },
+      { label: 'Ayaküstü selam ver', hint: 'Güven +0,5 · 5 dk', apply: (s) => { adjTrust(s, 0.5); return 5; } },
+    ],
+  },
+  {
+    id: 'balon_kola',
+    tag: 'saha',
+    icon: 'cup',
+    title: () => 'Toptancı',
+    text: (c) => `${c.text} Bu akşam rezerveli ${c.evening} maç var. ${c.evening ? 'Mal akşam satılır.' : 'Maç yoksa mal elde kalır, bozulur.'}`,
+    choices: (c, s) => [
+      { label: `Koliyi al (${money(c.cost)})`, hint: c.evening ? 'Bu akşam kantin cirosu %50 fazla' : 'Akşam maç yok: risk', disabled: s.cash < c.cost ? 'Kasada yeterli para yok' : null, apply: (s) => { addCash(s, -c.cost, 'kantin', 'Toptancıdan koli'); s.pitch.kantinBoostDays = Math.max(s.pitch.kantinBoostDays, 1); log(s, 'Kantin dolu: bu akşam ciro %50 fazla.', 'good'); } },
+      { label: 'Gerek yok', apply: () => {} },
+    ],
+  },
   {
     id: 'kapi_musterisi',
     tag: 'galeri',

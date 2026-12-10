@@ -254,7 +254,7 @@ export interface GameState {
     last: number;
     day: number;
     opps: { id: string; kind: 'acil_satici' | 'kola' | 'hurda' | 'sosyal' | 'cay'; until: number; day: number; cost: number; gain: number }[];
-    buyerDay: number; boostUntil?: number;
+    buyerDay: number; boostUntil?: number; parts?: boolean; lastCard?: number; skipBuyer?: number;
     /** Bugün çıkanlar: kapı müşterisi, zorla olay, balon türleri */
     door?: number;
     forced?: number;

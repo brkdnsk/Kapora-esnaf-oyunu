@@ -184,7 +184,8 @@ export function ActionDock() {
             key={o.id}
             className="dock-chip"
             onClick={() =>
-              confirm({
+              // seçimli balonlar doğrudan karar kartı açar
+              o.kind === 'kola' || o.kind === 'hurda' || o.kind === 'cay' ? dispatch({ type: 'OPP_TAKE', id: o.id }) : confirm({
                 title: info.title,
                 text: info.text(o),
                 ok: o.cost ? `Al · ${money(o.cost)}` : o.gain ? `Sat · +${money(o.gain)}` : o.kind === 'acil_satici' ? 'Pazara bak' : 'Otur',

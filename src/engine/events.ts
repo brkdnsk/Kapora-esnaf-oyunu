@@ -83,6 +83,9 @@ const RANDOM_POOL = EVENT_DEFS.filter((d) => d.random);
 export function rollRandomEvents(s: GameState, force = false) {
   // ritim yöneticisi boşlukları doldurduğu için doğal olay şansı biraz düşük
   if (!force && !chance(s, diff(s).eventChance * 0.68)) return;
+  // akşam kartları yığılmasın: 18:00 sonrası saatte en fazla bir kart
+  const lc = s.rhythm?.lastCard;
+  if (!force && s.minute >= 18 * 60 && lc !== undefined && lc > s.day * 1440 + s.minute - 60) return;
   const candidates = RANDOM_POOL.filter((d) => {
     const r = d.random!;
     if (s.minute < r.from || s.minute > r.to) return false;
@@ -104,6 +107,7 @@ export function rollRandomEvents(s: GameState, force = false) {
     return;
   }
   s.eventQueue.push({ uid: `ev${++s.uidCounter}`, defId: def.id, ctx });
+  if (s.rhythm) s.rhythm.lastCard = s.day * 1440 + s.minute;
 }
 
 export function ensureDefsLoaded(s: GameState) {

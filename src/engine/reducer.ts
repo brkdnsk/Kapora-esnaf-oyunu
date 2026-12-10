@@ -141,6 +141,7 @@ function stepInner(prev: GameState, action: Action): GameState {
     case 'OPP_TAKE':
       if (canTakeOpp(s, action.id)) return prev;
       spend = takeOpp(s, action.id);
+      pullQueue(s);
       break;
     case 'TEZGAH':
       if (canTezgah(s)) return prev;

@@ -103,7 +103,7 @@ export function newGame(seed = Math.floor(Math.random() * 1e9), difficulty: Diff
     uidCounter: 0,
   };
 
-  addNote(s, { direction: 'borc', amount: 35000 * D.debtMul, dueDay: 3, counterparty: 'Lastikçi Rıza', reason: 'Geçen ayın lastik senedi' });
+  addNote(s, { direction: 'borc', amount: 35000 * D.debtMul, dueDay: 4, counterparty: 'Lastikçi Rıza', reason: 'Geçen ayın lastik senedi' });
   addNote(s, { direction: 'borc', amount: 80000 * D.debtMul, dueDay: 6, counterparty: 'Oto pazarı Cevdet', reason: 'Sedan senedi 1/3' });
   addNote(s, { direction: 'borc', amount: 140000 * D.debtMul, dueDay: 11, counterparty: 'Oto pazarı Cevdet', reason: 'Sedan senedi 2/3' });
   addNote(s, { direction: 'borc', amount: 160000 * D.debtMul, dueDay: 17, counterparty: 'Oto pazarı Cevdet', reason: 'Sedan senedi 3/3' });
