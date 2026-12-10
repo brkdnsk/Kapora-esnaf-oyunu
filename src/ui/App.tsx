@@ -14,7 +14,7 @@ import { EkipView } from './views/Ekip';
 import { DayReportSheet, EndScreen, EventSheet } from './Sheets';
 import { NegotiationSheet } from './Negotiation';
 import { HelpSheet } from './Help';
-import { CareerSheet, RankStrip } from './Career';
+import { CareerSheet, RankStrip, RankUpSheet } from './Career';
 import { ActionDock, TezgahGame } from './Tezgah';
 import { HuzurPill, HuzurWhy, LifeSheet, PartnerPick } from './Life';
 import { loadRecords } from './records';
@@ -25,7 +25,7 @@ function useTicker() {
   const speed = useGame((x) => x.speed);
   const ff = useGame((x) => x.ff);
   const dispatch = useGame((x) => x.dispatch);
-  const paused = useGame((x) => x.menu || !!x.ask || x.careerOpen || x.lifeOpen || x.tezgahOpen);
+  const paused = useGame((x) => x.menu || !!x.ask || x.careerOpen || x.lifeOpen || x.tezgahOpen || x.rankUp !== null);
   const [hidden, setHidden] = useState(document.hidden);
   useEffect(() => {
     const on = () => setHidden(document.hidden);
@@ -392,6 +392,7 @@ function Game() {
       {menu && <MenuSheet />}
       {careerOpen && <CareerSheet />}
       {lifeOpen && <LifeSheet />}
+      <RankUpSheet />
       {tezgahOpen && <TezgahGame />}
       <AskSheet />
     </>

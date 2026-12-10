@@ -118,3 +118,28 @@ export function CareerSheet() {
     </div>
   );
 }
+
+/** Rütbe atlayınca tam ekran an: yeni ayrıcalık ve sıradaki hedef */
+export function RankUpSheet() {
+  const s = useS();
+  const ri = useGame((x) => x.rankUp);
+  const close = useGame((x) => x.closeRankUp);
+  if (ri === null || s.phase === 'over') return null;
+  const r = career.RANKS[ri];
+  const next = career.RANKS[ri + 1];
+  return (
+    <div className="overlay top rankup-wrap" onClick={close}>
+      <div className="sheet rankup" onClick={(e) => e.stopPropagation()}>
+        <div className="rankup-badge"><Ico icon={Award} size={46} /></div>
+        <small>Rütbe atladın</small>
+        <h2>{r.name}</h2>
+        <div className="rankup-perk">
+          <b>Yeni ayrıcalık</b>
+          <span>{r.perk}</span>
+        </div>
+        {next && <p className="note center">Sıradaki: <b>{next.name}</b> · {next.perk}</p>}
+        <button className="btn primary big" onClick={close}>Devam</button>
+      </div>
+    </div>
+  );
+}

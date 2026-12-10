@@ -76,6 +76,9 @@ interface Store {
   ff: boolean; // günü hızlı bitir
   toasts: Toast[];
   moment: Moment | null;
+  /** Rütbe atlayınca tam ekran an */
+  rankUp: number | null;
+  closeRankUp: () => void;
   dropMoment: () => void;
   tut: string[];
   tutHidden: boolean;
@@ -126,6 +129,8 @@ export const useGame = create<Store>((set, get) => ({
   ff: false,
   toasts: [],
   moment: null,
+  rankUp: null,
+  closeRankUp: () => set({ rankUp: null }),
   dropMoment: () => set({ moment: null }),
   ...loadTut(),
   markTut: (id) => {
@@ -178,10 +183,12 @@ export const useGame = create<Store>((set, get) => ({
       if (parts.length) fresh.push({ day: next.day, minute: next.minute, text: parts.join(' · '), tone: dc < 0 || dt < 0 || ds < 0 ? 'warn' : 'good' });
     }
     const toasts = fresh.length && next.phase === 'playing'
-      ? [...get().toasts, ...fresh.map((e) => ({ id: ++toastSeq, text: e.text, tone: e.tone }))].slice(-3)
+      ? [...get().toasts, ...fresh.map((e) => ({ id: ++toastSeq, text: e.text, tone: e.tone }))].slice(-5)
       : get().toasts;
     const moment = feel(cur, next, a) ?? get().moment;
-    set({ state: next, ff: next.phase === 'playing' ? get().ff : false, toasts, moment });
+    const r1 = career.rankIndex(next);
+    const rankUp = r1 > career.rankIndex(cur) ? r1 : get().rankUp;
+    set({ state: next, ff: next.phase === 'playing' && rankUp === null ? get().ff : false, toasts, moment: moment?.icon === 'rank' ? get().moment : moment, rankUp });
     if (next.phase === 'over' && cur.phase !== 'over') set({ newRecord: recordEnd(next) });
     if (a.type === 'MAINTAIN' || a.type === 'SET_PRICE' || a.type === 'UPGRADE') get().markTut('saha');
     if (a.type === 'RESOLVE') get().seeHint(cur.activeEvent?.defId ?? '');
@@ -214,7 +221,7 @@ export const useGame = create<Store>((set, get) => ({
       return false;
     }
   },
-  quit: () => set({ state: null, ff: false, menu: false, ask: null, careerOpen: false, lifeOpen: false, tezgahOpen: false }),
+  quit: () => set({ state: null, ff: false, menu: false, ask: null, careerOpen: false, lifeOpen: false, tezgahOpen: false, rankUp: null }),
   setTab: (tab) => {
     set({ tab });
     if (tab === 'kasa' || tab === 'ekip' || tab === 'galeri') get().markTut(tab);

@@ -5,12 +5,31 @@ import { Btn } from './common';
 import { useGame, useS } from './store';
 import { FirstHint } from './Tutorial';
 import { CareerRoad } from './Career';
+import { makeShareCard } from './shareCard';
 
 async function share(s: ReturnType<typeof useS>, notify: (t: string, tone?: 'good' | 'warn') => void) {
   const o = s.outcome!;
   const text = `Esnaf oyununda ${DIFFICULTY[s.difficulty ?? 'normal'].label} zorlukta ${o.won ? `${finance.season(s)}. sezonu kazandım` : `${s.day}. günde battım`}: net durum ${money(o.netWorth)}. Sen kaç gün dayanırsın?`;
   const url = 'https://brkdnsk.github.io/Kapora-esnaf-oyunu/';
   try {
+    // önce görsel kart: destekleyen telefonlarda resim olarak paylaşılır
+    const blob = await makeShareCard(s);
+    if (blob) {
+      const file = new File([blob], 'esnaf-hikayem.png', { type: 'image/png' });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: 'Esnaf', text: `${text} ${url}` });
+        return;
+      }
+      if (!navigator.share) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'esnaf-hikayem.png';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        notify('Hikâye kartın indirildi', 'good');
+        return;
+      }
+    }
     if (navigator.share) await navigator.share({ title: 'Esnaf', text, url });
     else {
       await navigator.clipboard.writeText(`${text} ${url}`);
@@ -179,7 +198,7 @@ export function EndScreen() {
             <p className="note center">Dükkânların, paran ve rütben seninle. Yeni senetler gelir, kira zamlanır. Sıradaki bölüm: {career.chapterOf(nextSn).goal}</p>
           </>
         )}
-        <Btn kind="ghost" onClick={() => void share(s, notify)}><Ico icon={Share2} size={16} /> Sonucu paylaş</Btn>
+        <Btn kind="ghost" onClick={() => void share(s, notify)}><Ico icon={Share2} size={16} /> Hikâye kartını paylaş</Btn>
         <Btn kind={o.won ? 'ghost' : 'primary big'} onClick={() => newGame()}>Yeniden başla</Btn>
         <Btn kind="ghost" onClick={() => quit()}>Ana menü</Btn>
       </div>

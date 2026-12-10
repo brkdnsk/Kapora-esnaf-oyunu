@@ -759,3 +759,12 @@ h4.sec { margin: 4px 0 0; font-size: 12px; letter-spacing: 1px; text-transform: 
 .huzur-d.up { color: var(--good); } .huzur-d.down { color: var(--bad); }
 .huzur-why { margin-top: 6px; font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .huzur-why.down svg { color: var(--bad); } .huzur-why.up svg { color: var(--good); }
+.sheet.rankup { text-align: center; padding: 28px 22px 22px; animation: rankPop 0.45s cubic-bezier(.2,1.4,.4,1); }
+.rankup-badge { display: grid; place-items: center; width: 92px; height: 92px; margin: 0 auto 10px; border-radius: 50%; background: radial-gradient(circle, #f5b83d55, #f5b83d11 70%); color: var(--accent); animation: rankGlow 1.8s ease-in-out infinite; }
+.sheet.rankup > small { color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; }
+.sheet.rankup h2 { font-size: 30px; margin: 4px 0 14px; }
+.rankup-perk { display: grid; gap: 4px; padding: 12px; border-radius: 14px; background: var(--well); margin-bottom: 10px; }
+.rankup-perk b { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.sheet.rankup .btn { width: 100%; margin-top: 8px; }
+@keyframes rankPop { from { transform: scale(0.7); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes rankGlow { 50% { box-shadow: 0 0 0 14px #f5b83d1c; } }
