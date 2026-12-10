@@ -12,7 +12,7 @@ export function getTheme(): Theme {
 
 export function applyTheme(t: Theme = getTheme()) {
   document.documentElement.dataset.theme = t;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#fdf3e1' : '#0d1420');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#1b6b78' : '#154a57');
 }
 
 export function setTheme(t: Theme) {

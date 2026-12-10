@@ -10,7 +10,7 @@ export async function makeShareCard(s: GameState): Promise<Blob | null> {
   c.height = H;
   const g = c.getContext('2d');
   if (!g) return null;
-  const font = (w: number, px: number) => `${w} ${px}px Inter, system-ui, sans-serif`;
+  const font = (w: number, px: number) => `${w} ${px}px 'Baloo 2', Nunito, system-ui, sans-serif`;
 
   // zemin
   const bg = g.createLinearGradient(0, 0, 0, H);

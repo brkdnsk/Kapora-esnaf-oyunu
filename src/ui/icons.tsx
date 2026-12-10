@@ -9,7 +9,7 @@ import type { BizId, StaffRole } from '../engine';
 
 /** Tek tip çizgi ikon: boyut ve kalınlık her yerde aynı */
 export function Ico({ icon: I, size = 18, ...p }: { icon: LucideIcon } & LucideProps) {
-  return <I size={size} strokeWidth={2} aria-hidden {...p} />;
+  return <I size={size} strokeWidth={2.6} aria-hidden {...p} />;
 }
 
 /** Olay kartı → ikon (yoksa etiketine göre) */

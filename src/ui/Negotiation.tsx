@@ -66,7 +66,10 @@ export function NegotiationSheet() {
     <div className="overlay">
       <div className="sheet neg">
         <div className="neg-head">
-          <span className={`chip ${n.side === 'alis' ? 'info' : 'good'}`}>{n.side === 'alis' ? 'Alış' : 'Satış'}</span>
+          <span className={`neg-av ${n.side === 'alis' ? 'buy' : 'sell'}`} aria-hidden>
+            {n.npc.replace(/\(.*\)/, '').trim().split(' ').map((w) => w[0]).slice(0, 2).join('')}
+            <em>{n.side === 'alis' ? 'Alış' : 'Satış'}</em>
+          </span>
           <div className="neg-who">
             <b>{n.npc}</b>
             <small>{n.archLabel} · {n.title}</small>
