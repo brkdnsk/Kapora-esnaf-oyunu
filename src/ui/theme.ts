@@ -4,15 +4,15 @@ const KEY = 'esnaf-theme';
 
 export function getTheme(): Theme {
   try {
-    return localStorage.getItem(KEY) === 'dark' ? 'dark' : 'light';
+    return localStorage.getItem(KEY) === 'light' ? 'light' : 'dark';
   } catch {
-    return 'light';
+    return 'dark';
   }
 }
 
 export function applyTheme(t: Theme = getTheme()) {
   document.documentElement.dataset.theme = t;
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#1b6b78' : '#154a57');
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', t === 'light' ? '#f1efe7' : '#0d130f');
 }
 
 export function setTheme(t: Theme) {
