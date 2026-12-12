@@ -37,6 +37,10 @@ export type Action =
   | { type: 'BRANCH_OPEN'; semt: SemtId; manager: Branch['manager'] }
   | { type: 'BRANCH_UPGRADE'; id: string }
   | { type: 'BRANCH_MAINT'; id: string }
+  | { type: 'BIZ_ADDON'; id: BizId; addon: string }
+  | { type: 'BIZ_MODE'; id: BizId; mode: string }
+  | { type: 'TIRES_BUY'; n: number }
+  | { type: 'WASH_GALLERY' }
   | { type: 'CLUB_FOUND'; name: string; color: string }
   | { type: 'CLUB_BUY'; id: string; haggle: boolean }
   | { type: 'CLUB_SELL'; id: string }
@@ -180,6 +184,22 @@ function stepInner(prev: GameState, action: Action): GameState {
     case 'EXTRA_BUY':
       if (tesis.canBuyExtra(s, action.key)) return prev;
       tesis.buyExtra(s, action.key);
+      break;
+    case 'BIZ_ADDON':
+      if (biz.canBuyAddon(s, action.id, action.addon)) return prev;
+      biz.buyAddon(s, action.id, action.addon);
+      break;
+    case 'BIZ_MODE':
+      if (!biz.owns(s, action.id)) return prev;
+      biz.setMode(s, action.id, action.mode);
+      break;
+    case 'TIRES_BUY':
+      if (biz.canBuyTires(s, action.n)) return prev;
+      biz.buyTires(s, action.n);
+      break;
+    case 'WASH_GALLERY':
+      if (biz.canWashGallery(s)) return prev;
+      spend = biz.washGallery(s);
       break;
     case 'CLUB_FOUND':
       if (kulup.canFound(s)) return prev;

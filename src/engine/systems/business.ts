@@ -122,6 +122,119 @@ export function maintainBiz(s: GameState, id: BizId) {
 }
 
 const levelMul = (lv: number) => [0, 1, 1.6, 2.1][lv] ?? 1;
+
+// ───────── işe özgü mekanikler ve eklentiler ─────────
+export interface AddonDef { id: string; name: string; cost: number; effect: string }
+export const ADDONS: Record<BizId, AddonDef[]> = {
+  kahvehane: [
+    { id: 'ekran', name: 'Dev ekran', cost: 25000, effect: 'Maç yayını gecesi %40 daha kalabalık.' },
+    { id: 'bahce', name: 'Bahçe', cost: 35000, effect: 'Her saat %25 daha çok müşteri.' },
+    { id: 'tost', name: 'Tost-çorba tezgâhı', cost: 20000, effect: 'Müşteri başı ciro %35 artar.' },
+  ],
+  yikama: [
+    { id: 'kopuk', name: 'Köpük makinesi', cost: 18000, effect: 'Yıpranma %40 azalır, %15 daha çok müşteri.' },
+    { id: 'kapali', name: 'Kapalı yıkama alanı', cost: 40000, effect: 'Hafta içi %20 daha çok müşteri.' },
+    { id: 'abonelik', name: 'Abonelik kartı', cost: 15000, effect: 'Aylık abonelerden her gün sabit gelir.' },
+  ],
+  lastikci: [
+    { id: 'balans', name: 'Balans makinesi', cost: 22000, effect: 'Müşteri başı ciro %20 artar.' },
+    { id: 'lift', name: 'Lift', cost: 45000, effect: '%30 daha çok müşteri.' },
+    { id: 'yag', name: 'Yağ değişim ünitesi', cost: 30000, effect: '%20 daha çok müşteri; galeri tamirleri %10 daha ucuz.' },
+  ],
+};
+export const MODES: Record<BizId, { id: string; name: string; hint: string }[]> = {
+  kahvehane: [
+    { id: 'cay', name: 'Çay-okey', hint: 'Sakin, her gün aynı.' },
+    { id: 'mac', name: 'Maç yayını', hint: 'Akşam kalabalık; yayın aboneliği günde 600 ₺.' },
+    { id: 'turnuva', name: 'Okey turnuvası', hint: 'Hafta sonu dolar, esnaf güveni artar.' },
+  ],
+  yikama: [
+    { id: 'hizli', name: 'Hızlı yıkama', hint: 'Ucuz, çok araba.' },
+    { id: 'standart', name: 'İç-dış', hint: 'Dengeli.' },
+    { id: 'detay', name: 'Detaylı temizlik', hint: 'Pahalı, az ama kârlı.' },
+  ],
+  lastikci: [],
+};
+export const hasAddon = (s: GameState, id: BizId, a: string) => !!bizOf(s, id)?.addons?.includes(a);
+export function canBuyAddon(s: GameState, id: BizId, a: string): string | null {
+  const b = bizOf(s, id);
+  const d = ADDONS[id].find((x) => x.id === a);
+  if (!b || !d) return 'Önce aç';
+  if (b.addons?.includes(a)) return 'Var';
+  if (s.cash < d.cost) return 'Kasada yeterli para yok';
+  return null;
+}
+export function buyAddon(s: GameState, id: BizId, a: string) {
+  const b = bizOf(s, id)!;
+  const d = ADDONS[id].find((x) => x.id === a)!;
+  addCash(s, -d.cost, 'isletme', `${BIZ[id].name}: ${d.name}`);
+  b.addons = [...(b.addons ?? []), a];
+  log(s, `${BIZ[id].name}'a ${d.name.toLowerCase()} geldi.`, 'good');
+}
+export function setMode(s: GameState, id: BizId, mode: string) {
+  const b = bizOf(s, id);
+  if (b && MODES[id].some((m) => m.id === mode)) b.mode = mode;
+}
+const modeOf = (s: GameState, id: BizId) => bizOf(s, id)?.mode ?? MODES[id][Math.min(1, MODES[id].length - 1)]?.id ?? '';
+
+/** Lastik deposu: fiyat gün gün oynar, mevsim geçişinde talep patlar */
+export const TIRE_SELL = 2600;
+export const tirePrice = (s: GameState) => Math.round(1500 + 450 * Math.sin(s.day * 0.9) + 150 * Math.cos(s.day * 2.3));
+export const tireSeason = (s: GameState) => { const d = ((s.day - 1) % 30) + 1; return (d >= 10 && d <= 14) || (d >= 25 && d <= 29); };
+export function canBuyTires(s: GameState, n: number): string | null {
+  const b = bizOf(s, 'lastikci');
+  if (!b) return 'Önce aç';
+  if ((b.stock ?? 0) + n > 40) return 'Depo dolu (40 takım)';
+  if (s.cash < tirePrice(s) * n) return 'Kasada yeterli para yok';
+  return null;
+}
+export function buyTires(s: GameState, n: number) {
+  const b = bizOf(s, 'lastikci')!;
+  addCash(s, -tirePrice(s) * n, 'isletme', `Toptan lastik (${n} takım)`);
+  b.stock = (b.stock ?? 0) + n;
+  log(s, `Depoya ${n} takım lastik girdi (takımı ${money(tirePrice(s))}).`, 'info');
+}
+
+/** Galerideki araçları yıka: birkaç gün vitrinde %2,5 daha değerli görünür */
+export const WASH_COST = 350;
+export const washable = (s: GameState) => s.gallery.vehicles.filter((v) => v.status === 'stokta' && !v.washedDay);
+export function canWashGallery(s: GameState): string | null {
+  if (!owns(s, 'yikama')) return 'Önce oto yıkama aç';
+  const n = washable(s).length;
+  if (!n) return 'Yıkanacak araç yok';
+  if (s.cash < n * WASH_COST) return 'Kasada yeterli para yok';
+  return null;
+}
+export function washGallery(s: GameState) {
+  const list = washable(s);
+  addCash(s, -list.length * WASH_COST, 'isletme', `Galeri araçları yıkandı (${list.length})`);
+  for (const v of list) v.washedDay = s.day;
+  log(s, `${list.length} araç pırıl pırıl: vitrinde daha değerli görünüyorlar.`, 'good');
+  return 30;
+}
+
+function bizMul(s: GameState, id: BizId, H: number) {
+  const wd = weekday(s.day);
+  const mode = modeOf(s, id);
+  let n = 1, t = 1;
+  if (id === 'kahvehane') {
+    if (mode === 'mac' && H >= 19) n *= 1.6 * (hasAddon(s, id, 'ekran') ? 1.4 : 1);
+    if (mode === 'turnuva' && wd >= 5 && H >= 13) { n *= 1.5; t *= 1.3; }
+    if (hasAddon(s, id, 'bahce')) n *= 1.25;
+    if (hasAddon(s, id, 'tost')) t *= 1.35;
+  } else if (id === 'yikama') {
+    if (mode === 'hizli') { n *= 1.3; t *= 0.7; }
+    if (mode === 'detay') { n *= 0.55; t *= 2.2; }
+    if (hasAddon(s, id, 'kopuk')) n *= 1.15;
+    if (hasAddon(s, id, 'kapali') && wd <= 4) n *= 1.2;
+  } else {
+    if (tireSeason(s)) n *= 1.8;
+    if (hasAddon(s, id, 'lift')) n *= 1.3;
+    if (hasAddon(s, id, 'yag')) n *= 1.2;
+    if (hasAddon(s, id, 'balans')) t *= 1.2;
+  }
+  return { n, t };
+}
 const condMul = (c: number) => 0.45 + 0.55 * (c / 100);
 
 /** Bir saatte beklenen müşteri (UI'da da gösterilir) */
@@ -130,7 +243,7 @@ export function expectedPerHour(s: GameState, id: BizId, H: number) {
   const d = BIZ[id];
   if (!b || H < d.hours[0] || H >= d.hours[1]) return 0;
   const sat = id === 'kahvehane' ? 0.7 + s.satisfaction / 170 : 1;
-  return d.rate(H) * WEEKDAY_DEMAND[weekday(s.day)] * levelMul(b.level) * condMul(b.condition) * sat * (b.boostDays > 0 ? 1.4 : 1);
+  return d.rate(H) * WEEKDAY_DEMAND[weekday(s.day)] * levelMul(b.level) * condMul(b.condition) * sat * (b.boostDays > 0 ? 1.4 : 1) * bizMul(s, id, H).n;
 }
 
 /** Her tam saatte: bir önceki saatin müşterileri */
@@ -145,11 +258,17 @@ export function bizHourly(s: GameState, H: number) {
     let k = 0;
     for (let i = 0; i < n; i++) if (chance(s, lam / n)) k++;
     if (!k) continue;
-    const gross = Math.round(k * BIZ[id].ticket * randRange(s, 0.85, 1.15));
+    let gross = Math.round(k * BIZ[id].ticket * bizMul(s, id, H - 1).t * randRange(s, 0.85, 1.15));
+    if (id === 'lastikci' && (b.stock ?? 0) > 0) {
+      // müşterilerin bir kısmı lastik de alır: depodan satılır
+      const sold = Math.min(b.stock!, Math.round(k * (tireSeason(s) ? 0.7 : 0.35)));
+      b.stock! -= sold;
+      gross += sold * TIRE_SELL;
+    }
     addCash(s, gross, 'isletme', `${BIZ[id].name} · ${k} müşteri`);
     b.todayCustomers += k;
     b.todayIncome += gross;
-    b.condition = clamp(b.condition - BIZ[id].wearPerCustomer * k, 0, 100);
+    b.condition = clamp(b.condition - BIZ[id].wearPerCustomer * k * (id === 'yikama' && hasAddon(s, id, 'kopuk') ? 0.6 : 1), 0, 100);
   }
 }
 
@@ -158,8 +277,14 @@ export function bizDailyClose(s: GameState) {
   for (const id of BIZ_IDS) {
     const b = s.biz[id];
     if (!b) continue;
-    const cost = BIZ[id].dailyCost * (1 + 0.35 * (b.level - 1));
+    const cost = BIZ[id].dailyCost * (1 + 0.35 * (b.level - 1)) + (id === 'kahvehane' && modeOf(s, id) === 'mac' ? 600 : 0);
     addCash(s, -cost, 'isletme', `${BIZ[id].name} malzeme + çırak`);
+    if (id === 'yikama' && hasAddon(s, id, 'abonelik')) {
+      const subs = 20 + b.level * 10;
+      addCash(s, subs * 45, 'isletme', `Yıkama abonelikleri (${subs} kart)`);
+      b.todayIncome += subs * 45;
+    }
+    if (id === 'kahvehane' && modeOf(s, id) === 'turnuva' && weekday(s.day) >= 5) adjTrust(s, 0.4);
     b.lastDayIncome = b.todayIncome - cost;
     b.todayIncome = 0;
     b.todayCustomers = 0;
@@ -167,6 +292,7 @@ export function bizDailyClose(s: GameState) {
     if (b.condition < 30) log(s, `${BIZ[id].name} bakımsız, müşteri kaçıyor (%${Math.round(b.condition)}).`, 'warn');
   }
   if (owns(s, 'kahvehane')) adjTrust(s, 0.3);
+  for (const v of s.gallery.vehicles) if (v.washedDay && s.day - v.washedDay >= 4) v.washedDay = undefined;
 }
 
 /** İşletme değeri (net durum için): kuruluş + büyütmelerin %50'si, bakıma göre */
@@ -186,7 +312,7 @@ export function bizValue(s: GameState) {
 // ── katkılar (diğer sistemler okur) ──
 export const buyerBoost = (s: GameState) => (owns(s, 'yikama') ? 1.2 : 1);
 export const kantinBoost = (s: GameState) => (owns(s, 'kahvehane') ? 1.2 : 1);
-export const repairDiscount = (s: GameState) => (owns(s, 'lastikci') ? 0.75 : 1);
+export const repairDiscount = (s: GameState) => (owns(s, 'lastikci') ? (hasAddon(s, 'lastikci', 'yag') ? 0.65 : 0.75) : 1);
 export const expertiseDiscount = (s: GameState) => (owns(s, 'lastikci') ? 0.5 : 1);
 
 export const bizSummary = (s: GameState) =>

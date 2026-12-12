@@ -18,6 +18,12 @@ export interface BizState {
   todayIncome: Money;
   lastDayIncome: Money; // dünkü net
   boostDays: number;
+  /** İşe özgü eklentiler (dev ekran, köpük makinesi, lift...) */
+  addons?: string[];
+  /** Kahvehane akşam programı / yıkama paketi */
+  mode?: string;
+  /** Lastikçi: depodaki lastik takımı */
+  stock?: number;
 }
 
 export interface Facility { level: number; condition: number }
@@ -122,6 +128,8 @@ export interface Vehicle {
   listPrice: Money | null;
   daysInStock: number;
   status: 'stokta' | 'tamirde' | 'kaporali' | 'satildi';
+  /** Oto yıkamada yıkandığı gün: birkaç gün vitrinde daha değerli görünür */
+  washedDay?: number;
   repairReadyDay: number | null;
   repairReadyHour?: number;
   peeked?: boolean;

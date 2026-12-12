@@ -36,7 +36,7 @@ export function buyerCheckChance(s: GameState, v: Vehicle, price: number) {
 }
 /** Bir günde (3 kontrol) en az bir alıcı gelme ihtimali: arayüzde dürüst etiket */
 export const buyerDayChance = (s: GameState, v: Vehicle, price: number) => 1 - (1 - Math.min(1, buyerCheckChance(s, v, price))) ** 3;
-export const carVisibleValue = (v: Vehicle) => v.marketValue - v.revealed.reduce((a, d) => a + d.valueHit, 0);
+export const carVisibleValue = (v: Vehicle) => (v.marketValue - v.revealed.reduce((a, d) => a + d.valueHit, 0)) * (v.washedDay ? 1.025 : 1);
 /** Gerçek değer: tüm kusurlar düşülmüş (toptancı bunu bilir) */
 export const carTrueValue = (v: Vehicle) => carVisibleValue(v) - v.hidden.reduce((a, d) => a + d.valueHit, 0);
 

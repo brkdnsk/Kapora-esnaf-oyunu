@@ -613,3 +613,19 @@ b { font-weight: 700; }
 .colors { display: flex; gap: 8px; margin: 4px 0 14px; }
 .colors button { width: 34px; height: 34px; border-radius: 10px; border: 2px solid transparent; }
 .colors button.on { border-color: var(--text); box-shadow: 0 0 0 2px var(--phone) inset; }
+
+/* yan iş eklentileri */
+.biz-x { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 10px; }
+.seg.sm button { font-size: 12.5px; padding: 7px 4px; }
+.tires { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; align-items: center; }
+.tires > div { background: var(--panel-2); border-radius: 10px; padding: 6px; text-align: center; display: flex; flex-direction: column; }
+.tires small { color: var(--muted); font-size: 11px; } .tires b { font: 800 15px var(--head-font); }
+.tires b.good { color: var(--good); } .tires b.bad { color: var(--bad); }
+.tires .btn, .tires .chip { grid-column: 1 / -1; }
+.addons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.addon { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 8px; border-radius: 10px; border: 1px solid var(--card-line); background: var(--panel-2); color: var(--text); min-width: 0; }
+.addon b { font-size: 12px; } .addon small { font-size: 10.5px; color: var(--muted); line-height: 1.25; flex: 1; }
+.addon em { font: 700 13px var(--head-font); font-style: normal; color: var(--gold); }
+.addon.has { border-color: color-mix(in srgb, var(--good) 50%, transparent); background: var(--good-bg); }
+.addon.has em { color: var(--good); }
+.addon:disabled { opacity: 0.55; }

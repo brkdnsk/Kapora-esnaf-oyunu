@@ -73,6 +73,7 @@ function BizCard({ id }: { id: BizId }) {
         <Bar v={b.condition} />
       </div>
       <p className="biz-syn"><Ico icon={Link2} size={14} /> {d.synergy}</p>
+      <BizExtras id={id} />
       <div className="row">
         <Btn kind="sm" onClick={() => dispatch({ type: 'BIZ_MAINTAIN', id })} disabled={biz.canMaintainBiz(s, id)}>
           Bakım · {money(d.maintCost)}
@@ -84,6 +85,52 @@ function BizCard({ id }: { id: BizId }) {
         )}
       </div>
     </section>
+  );
+}
+
+function BizExtras({ id }: { id: BizId }) {
+  const s = useS();
+  const dispatch = useGame((x) => x.dispatch);
+  const b = biz.bizOf(s, id)!;
+  const modes = biz.MODES[id];
+  const cur = b.mode ?? modes[Math.min(1, modes.length - 1)]?.id;
+  return (
+    <div className="biz-x">
+      {modes.length > 0 && (
+        <>
+          <div className="seg sm">
+            {modes.map((m) => <button key={m.id} className={cur === m.id ? 'on' : ''} onClick={() => dispatch({ type: 'BIZ_MODE', id, mode: m.id })}>{m.name}</button>)}
+          </div>
+          <small className="muted">{modes.find((m) => m.id === cur)?.hint}</small>
+        </>
+      )}
+      {id === 'lastikci' && (
+        <div className="tires">
+          <div><small>Depo</small><b>{b.stock ?? 0} takım</b></div>
+          <div><small>Toptan fiyat</small><b className={biz.tirePrice(s) < 1400 ? 'good' : biz.tirePrice(s) > 1750 ? 'bad' : ''}>{money(biz.tirePrice(s))}</b></div>
+          <div><small>Satış</small><b>{money(biz.TIRE_SELL)}</b></div>
+          <Btn kind="sm" onClick={() => dispatch({ type: 'TIRES_BUY', n: 5 })} disabled={biz.canBuyTires(s, 5)}>+5 takım</Btn>
+          {biz.tireSeason(s) && <span className="chip gold">Mevsim geçişi: talep çok yüksek</span>}
+        </div>
+      )}
+      {id === 'yikama' && (
+        <Btn kind="sm" onClick={() => dispatch({ type: 'WASH_GALLERY' })} disabled={biz.canWashGallery(s)}>
+          Galerideki araçları yıka · {biz.washable(s).length} araç × {money(biz.WASH_COST)}
+        </Btn>
+      )}
+      <div className="addons">
+        {biz.ADDONS[id].map((a) => {
+          const has = b.addons?.includes(a.id);
+          return (
+            <button key={a.id} className={`addon ${has ? 'has' : ''}`} disabled={!has && !!biz.canBuyAddon(s, id, a.id)} onClick={() => !has && dispatch({ type: 'BIZ_ADDON', id, addon: a.id })}>
+              <b>{a.name}</b>
+              <small>{a.effect}</small>
+              <em>{has ? 'Var' : money(a.cost)}</em>
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
