@@ -554,3 +554,5 @@ b { font-weight: 700; }
 .ts-cond { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); margin-bottom: 12px; }
 .ts-actions { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
 .scene svg g[class], .scene svg path { cursor: pointer; }
+.daytime { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 9px; }
+.chip.gold { background: color-mix(in srgb, var(--gold) 18%, transparent); color: var(--gold); }

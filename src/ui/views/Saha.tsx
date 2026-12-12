@@ -1,4 +1,4 @@
-import { clock, hourLabel, money, pitch } from '../../engine';
+import { clock, gunduz, hourLabel, money, pitch, tesis, weekday } from '../../engine';
 import { useEffect, useState } from 'react';
 import { Settings2, X } from 'lucide-react';
 import { PitchScene } from '../Scene';
@@ -37,6 +37,19 @@ function Ticker() {
   );
 }
 
+function Daytime() {
+  const s = useS();
+  const d = s.pitch.daytime;
+  const items: { k: string; t: string; tone?: string }[] = [];
+  if (tesis.lv(s, 'okul') > 0) items.push({ k: 'okul', t: d?.okulDay === s.day ? `Okul: ${d.okulKids} öğrenci` : weekday(s.day) <= 4 ? 'Okul 16:00' : 'Okul tatil' });
+  const t = d?.tournament;
+  if (t && !t.done && t.day >= s.day) items.push({ k: 'cup', t: t.day === s.day ? `Turnuva bugün · ${t.teams} takım` : `Turnuva yarın · ${t.teams} takım`, tone: 'gold' });
+  else if (gunduz.canHostTournament(s)) items.push({ k: 'cup', t: 'Turnuva: cuma teklif gelir' });
+  if (d?.corpDay === s.day) items.push({ k: 'corp', t: 'Şirket maçı bugün' });
+  if (!items.length) return null;
+  return <div className="daytime">{items.map((x) => <span key={x.k} className={`chip ${x.tone ?? ''}`}>{x.t}</span>)}</div>;
+}
+
 function Slots() {
   const s = useS();
   const [sel, setSel] = useState<number | null>(null);
@@ -53,6 +66,7 @@ function Slots() {
           </button>
         ))}
       </div>
+      <Daytime />
       {cur && (
         <div className="strip-detail">
           <b>{hourLabel(cur.hour)} · {cur.teamName || 'Boş saat'}</b>

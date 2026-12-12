@@ -13,6 +13,7 @@ import { careerDayClose, rollJobs } from './systems/career';
 import { rhythmTick } from './systems/rhythm';
 import { runFollowups } from './content/events7';
 import { lifeDailyClose, lifeEpilogue, lifeHourly } from './systems/life';
+import { gunduzHourly } from './systems/gunduz';
 
 function onBoundary(s: GameState, ff: boolean) {
   const m = s.minute;
@@ -23,6 +24,7 @@ function onBoundary(s: GameState, ff: boolean) {
     bizHourly(s, H);
     runFollowups(s, H);
     lifeHourly(s, H);
+    gunduzHourly(s, H);
   }
   if (m < DAY_END) {
     pitchHalfHourly(s);

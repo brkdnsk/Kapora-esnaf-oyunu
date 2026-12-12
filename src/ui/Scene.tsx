@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { hourLabel, pitch, type ExtraKey, type GameState } from '../engine';
+import { gunduz, hourLabel, pitch, type ExtraKey, type GameState } from '../engine';
 import { useS } from './store';
 
 /**
@@ -30,7 +30,8 @@ interface Mover { u: number; v: number; tu: number; tv: number; side: 0 | 1; rol
 
 export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
   const s = useS();
-  const live = s.pitch.slots.find((x) => x.status === 'oynaniyor');
+  const cup = gunduz.tournamentToday(s) && s.minute >= 13 * 60 && s.minute < 18 * 60;
+  const live = s.pitch.slots.find((x) => x.status === 'oynaniyor') ?? (cup ? { teamName: 'Mahalle turnuvası', hour: Math.floor(s.minute / 60) } : undefined);
   const night = s.minute >= 18 * 60 + 30;
   const dusk = !night && s.minute >= 17 * 60;
   const q = pitch.quality(s);

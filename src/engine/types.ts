@@ -63,6 +63,8 @@ export interface Pitch {
   bookingPolicy?: 'sor' | 'yaz' | 'kapora';
   curfewTonight: boolean;
   rainTonight: boolean;
+  /** Gündüz işleri: futbol okulu, şirket maçı, hafta sonu turnuvası */
+  daytime?: { okulDay?: number; okulKids?: number; corpDay?: number; tournament?: { day: number; teams: number; fee: number; done?: boolean } };
 }
 
 export type DefectPart = 'motor' | 'sanziman' | 'kaporta' | 'boya' | 'elektrik' | 'suspansiyon' | 'tramer' | 'km';
