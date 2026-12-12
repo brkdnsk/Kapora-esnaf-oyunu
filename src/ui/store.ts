@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { career, moneyShort, newGame, step, type Action, type Difficulty, type GameState, type LogEntry } from '../engine';
+import { career, moneyShort, newGame, step, type Action, type Difficulty, type GameState, type LogEntry, type TxCategory } from '../engine';
 
 import { buzz, sfx } from './sfx';
 import { recordEnd } from './records';
@@ -51,6 +51,20 @@ function newLogs(prev: GameState, next: GameState): LogEntry[] {
 }
 
 export type Tab = 'saha' | 'galeri' | 'kasa' | 'yatirim' | 'ekip';
+export interface Coin { id: number; amount: number; from: Tab }
+/** Gelir kalemi hangi sekmeden geldi: para o sekmenin düğmesinden kasaya uçar */
+const COIN_FROM: Partial<Record<TxCategory, Tab>> = {
+  saha: 'saha', kantin: 'saha', arac: 'galeri', isletme: 'yatirim', yan_gelir: 'kasa', alacak: 'kasa', borsa: 'yatirim', altin: 'yatirim',
+};
+function freshCoins(cur: GameState, next: GameState): Coin[] {
+  if (next.day !== cur.day || next.phase !== 'playing') return [];
+  const out: Coin[] = [];
+  for (const t of next.ledger.tx.slice(cur.ledger.tx.length)) {
+    const from = COIN_FROM[t.category];
+    if (from && t.amount >= 300) out.push({ id: ++toastSeq, amount: t.amount, from });
+  }
+  return out.slice(-3);
+}
 const SAVE_KEY = 'esnaf-save-v1';
 const TUT_KEY = 'esnaf-tut-v1';
 interface TutSave { tut: string[]; tutHidden: boolean; seenHints: string[] }
@@ -75,6 +89,9 @@ interface Store {
   speed: 0 | 1 | 2;
   ff: boolean; // günü hızlı bitir
   toasts: Toast[];
+  /** Kaynağından kasaya uçan paralar */
+  coins: Coin[];
+  dropCoin: (id: number) => void;
   moment: Moment | null;
   /** Rütbe atlayınca tam ekran an */
   rankUp: number | null;
@@ -128,6 +145,8 @@ export const useGame = create<Store>((set, get) => ({
   speed: 1,
   ff: false,
   toasts: [],
+  coins: [],
+  dropCoin: (id) => set({ coins: get().coins.filter((c) => c.id !== id) }),
   moment: null,
   rankUp: null,
   closeRankUp: () => set({ rankUp: null }),
@@ -188,7 +207,8 @@ export const useGame = create<Store>((set, get) => ({
     const moment = feel(cur, next, a) ?? get().moment;
     const r1 = career.rankIndex(next);
     const rankUp = r1 > career.rankIndex(cur) ? r1 : get().rankUp;
-    set({ state: next, ff: next.phase === 'playing' && rankUp === null ? get().ff : false, toasts, moment: moment?.icon === 'rank' ? get().moment : moment, rankUp });
+    const coins = get().ff ? get().coins : [...get().coins, ...freshCoins(cur, next)].slice(-6);
+    set({ state: next, ff: next.phase === 'playing' && rankUp === null ? get().ff : false, toasts, moment: moment?.icon === 'rank' ? get().moment : moment, rankUp, coins });
     if (next.phase === 'over' && cur.phase !== 'over') set({ newRecord: recordEnd(next) });
     if (a.type === 'MAINTAIN' || a.type === 'SET_PRICE' || a.type === 'UPGRADE') get().markTut('saha');
     if (a.type === 'RESOLVE') get().seeHint(cur.activeEvent?.defId ?? '');

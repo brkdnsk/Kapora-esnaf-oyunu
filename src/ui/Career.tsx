@@ -1,6 +1,8 @@
 import { Award, Check, CircleCheck, Circle, ClipboardList, Flag, Lock, X } from 'lucide-react';
 import { career, finance, money, type GameState } from '../engine';
+import { useEffect, useRef, useState } from 'react';
 import { Ico } from './icons';
+import { buzz, sfx } from './sfx';
 import { useGame, useS } from './store';
 
 /** Üst barda rütbe ve bir sonrakine ilerleme; dokununca kariyer ekranı */
@@ -23,10 +25,29 @@ export function RankStrip() {
 export function JobsCard() {
   const s = useS();
   const c = s.career;
+  const doneKey = c && c.jobsDay === s.day ? c.jobs.map((j) => (j.done ? 1 : 0)).join('') : '';
+  // Yeni biten işi ve hepsinin bittiği anı yakala: kısa kutlama
+  const prev = useRef({ day: s.day, key: doneKey });
+  const [fresh, setFresh] = useState<number[]>([]);
+  const [cheer, setCheer] = useState(false);
+  useEffect(() => {
+    const p = prev.current;
+    prev.current = { day: s.day, key: doneKey };
+    if (p.day !== s.day || p.key.length !== doneKey.length) return;
+    const newly = [...doneKey].flatMap((ch, i) => (ch === '1' && p.key[i] !== '1' ? [i] : []));
+    if (!newly.length) return;
+    setFresh(newly);
+    const all = !doneKey.includes('0');
+    if (all) { setCheer(true); sfx.win(); buzz([30, 40, 60]); } else sfx.coin();
+    const tm = setTimeout(() => { setFresh([]); setCheer(false); }, all ? 1800 : 1100);
+    return () => clearTimeout(tm);
+  }, [doneKey, s.day]);
   if (!c || c.jobsDay !== s.day || !c.jobs.length) return null;
   const done = c.jobs.filter((j) => j.done).length;
+  const allDone = done === c.jobs.length;
   return (
-    <section className={`card jobs ${done === c.jobs.length ? 'all' : ''}`}>
+    <section className={`card jobs ${allDone ? 'all' : ''} ${cheer ? 'cheer' : ''}`}>
+      {cheer && <div className="jobs-burst" aria-hidden>{Array.from({ length: 14 }, (_, i) => <i key={i} style={{ ['--a' as string]: `${i * 26}deg`, ['--d' as string]: `${i % 3 * 60}ms` }} />)}</div>}
       <div className="card-h">
         <h3><Ico icon={ClipboardList} size={17} /> Günün işleri</h3>
         <small className="muted">{done}/{c.jobs.length}</small>
@@ -35,12 +56,14 @@ export function JobsCard() {
         {c.jobs.map((j, i) => {
           const [v, t] = career.jobProgress(s, j);
           const pct = Math.max(0, Math.min(1, v / t));
+          const near = !j.done && t > 1 && pct >= 0.6;
           return (
-            <li key={i} className={j.done ? 'done' : ''}>
+            <li key={i} className={`${j.done ? 'done' : ''} ${near ? 'near' : ''} ${fresh.includes(i) ? 'just' : ''}`}>
               <Ico icon={j.done ? CircleCheck : Circle} size={18} />
               <div>
                 <span>{career.jobText(j)}</span>
                 {!j.done && t > 1 && <i className="job-bar"><b style={{ width: `${pct * 100}%` }} /></i>}
+                {near && <em className="job-near">{t >= 1000 ? `Az kaldı: ${money(Math.max(0, t - v))}` : `Az kaldı: ${Math.max(0, Math.round(t - v))}`}</em>}
               </div>
               <small>+{career.JOB_XP}</small>
             </li>
@@ -48,7 +71,7 @@ export function JobsCard() {
         })}
       </ul>
       <p className="note">
-        {done === c.jobs.length ? 'Hepsi tamam! Dayı harçlığını verdi.' : `Üçü de biterse dayıdan ${money(career.ALL_JOBS_CASH)} harçlık ve +${career.ALL_JOBS_XP} puan.`}
+        {allDone ? 'Hepsi tamam! Dayı harçlığını verdi.' : done === c.jobs.length - 1 ? `Bir iş kaldı, dayının ${money(career.ALL_JOBS_CASH)} harçlığı kapıda.` : `Üçü de biterse dayıdan ${money(career.ALL_JOBS_CASH)} harçlık ve +${career.ALL_JOBS_XP} puan.`}
       </p>
     </section>
   );

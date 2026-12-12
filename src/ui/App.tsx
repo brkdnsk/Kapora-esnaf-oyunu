@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { Award, BookOpen, Car, MoonStar, SunMedium, CarFront, Download, FastForward, Goal, HardHat, Home, Menu, MessageSquare, Moon, Pause, Play, Scale, Store, Volume2, VolumeX, Wallet, FileText, Handshake, Smile } from 'lucide-react';
 import { clean, Ico } from './icons';
+import { CoinFlyers } from './Coins';
 import { biz, clock, DAY_END, DIFFICULTY, finance, money, moneyShort, SCENARIO_INTRO, WEEKDAYS, weekday, type Difficulty, type GameState } from '../engine';
 import { useGame, useS, type Tab } from './store';
 import { isMuted, setMuted } from './sfx';
@@ -222,7 +223,7 @@ function TopBar() {
       </div>
       <HuzurWhy />
       <div className="tb-stats">
-        <div className={`stat ${s.cash < 0 ? 'bad' : ''}`}>
+        <div className={`stat cash ${s.cash < 0 ? 'bad' : ''}`}>
           <span className="res-ico coin" aria-hidden>₺</span>
           <small>Kasa</small>
           <b>{moneyShort(s.cash)}</b>
@@ -353,7 +354,7 @@ function BottomNav() {
   return (
     <nav className="bottomnav">
       {TABS.map((t) => (
-        <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)} aria-label={t.label}>
+        <button key={t.id} data-tab={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)} aria-label={t.label}>
           <span><Ico icon={t.icon} size={21} />{b[t.id] && tab !== t.id && <i className={`badge ${b[t.id]!.kind}`}>{b[t.id]!.n || ''}</i>}</span>
           <small>{t.label}</small>
         </button>
@@ -388,6 +389,7 @@ function Game() {
       <BottomNav />
       <Toasts />
       <MomentPop />
+      <CoinFlyers />
       {s.negotiation && <NegotiationSheet />}
       {s.activeEvent && !s.negotiation && <EventSheet />}
       {s.phase === 'dayEnd' && <DayReportSheet />}
