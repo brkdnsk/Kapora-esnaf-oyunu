@@ -175,7 +175,8 @@ export function setMode(s: GameState, id: BizId, mode: string) {
   const b = bizOf(s, id);
   if (b && MODES[id].some((m) => m.id === mode)) b.mode = mode;
 }
-const modeOf = (s: GameState, id: BizId) => bizOf(s, id)?.mode ?? MODES[id][Math.min(1, MODES[id].length - 1)]?.id ?? '';
+export const DEFAULT_MODE: Record<BizId, string> = { kahvehane: 'cay', yikama: 'standart', lastikci: '' };
+export const modeOf = (s: GameState, id: BizId) => bizOf(s, id)?.mode ?? DEFAULT_MODE[id];
 
 /** Lastik deposu: fiyat gün gün oynar, mevsim geçişinde talep patlar */
 export const TIRE_SELL = 2600;

@@ -93,7 +93,7 @@ function BizExtras({ id }: { id: BizId }) {
   const dispatch = useGame((x) => x.dispatch);
   const b = biz.bizOf(s, id)!;
   const modes = biz.MODES[id];
-  const cur = b.mode ?? modes[Math.min(1, modes.length - 1)]?.id;
+  const cur = biz.modeOf(s, id);
   return (
     <div className="biz-x">
       {modes.length > 0 && (
