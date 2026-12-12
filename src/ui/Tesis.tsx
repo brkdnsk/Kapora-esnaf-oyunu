@@ -1,6 +1,6 @@
 import { Armchair, Cctv, Coffee, Fence, GraduationCap, Heater, HeartPulse, Lightbulb, Lock, Shirt, ShowerHead, Speaker, Sprout, SquareParking, Warehouse, Wrench, type LucideIcon } from 'lucide-react';
 import { FACILITY_LABEL, MAINTENANCE, money, pitch, staff, tesis, UPGRADES, type ExtraKey, type FacilityKey, type GameState } from '../engine';
-import { Bar, Btn, Card } from './common';
+import { Bar, Btn, Card, Overlay } from './common';
 import { Ico } from './icons';
 import { useGame, useS } from './store';
 
@@ -70,8 +70,7 @@ export function TesisSheet({ k, onClose }: { k: FacilityKey | ExtraKey; onClose:
   const st = state(s, k);
   const sahaci = staff.staffOf(s, 'sahaci');
   return (
-    <div className="overlay" onClick={onClose}>
-      <div className="sheet tesis-sheet" onClick={(e) => e.stopPropagation()}>
+    <Overlay onClose={onClose} className="tesis-sheet">
         <div className="ts-h">
           <span className={`t-ico big ${st.locked ? 'locked' : ''}`}><Ico icon={st.locked ? Lock : TESIS_ICON[k]} size={24} /></span>
           <div>
@@ -112,7 +111,6 @@ export function TesisSheet({ k, onClose }: { k: FacilityKey | ExtraKey; onClose:
         </div>
         {k === 'zemin' && <p className="note">{sahaci ? <>Sahacı <b>{sahaci.name}</b>{sahaci.absentToday ? ' bugün yok' : `, moral %${Math.round(sahaci.mood)}`}</> : <b className="bad">Sahacı yok, saha hızlı yıpranıyor</b>}</p>}
         <Btn kind="ghost" onClick={onClose}>Kapat</Btn>
-      </div>
-    </div>
+    </Overlay>
   );
 }

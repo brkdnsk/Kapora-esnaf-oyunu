@@ -4,8 +4,9 @@ import { Settings2, X } from 'lucide-react';
 import { PitchScene } from '../Scene';
 import { isTesis, TesisGrid, TesisSheet } from '../Tesis';
 import { BranchesCard } from '../Sube';
+import { ClubCard } from '../Kulup';
 import { clean, Ico } from '../icons';
-import { Btn, Card, LogFeed } from '../common';
+import { Btn, Card, LogFeed, Overlay } from '../common';
 import { useGame, useS } from '../store';
 import { TutorialCard } from '../Tutorial';
 import { JobsCard } from '../Career';
@@ -75,12 +76,10 @@ function Slots() {
         </div>
       )}
       {settings && (
-        <div className="overlay" onClick={() => setSettings(false)}>
-          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <Overlay onClose={() => setSettings(false)}>
             <PriceControl />
             <Btn kind="ghost" onClick={() => setSettings(false)}>Tamam</Btn>
-          </div>
-        </div>
+        </Overlay>
       )}
     </Card>
   );
@@ -141,6 +140,7 @@ export function SahaView() {
       <JobsCard />
       <Slots />
       <TesisGrid onOpen={setOpen} />
+      <ClubCard />
       <BranchesCard />
       {open && <TesisSheet k={open as never} onClose={() => setOpen(null)} />}
     </div>

@@ -15,6 +15,7 @@ import { runFollowups } from './content/events7';
 import { lifeDailyClose, lifeEpilogue, lifeHourly } from './systems/life';
 import { gunduzHourly } from './systems/gunduz';
 import { branchesDailyClose } from './systems/sube';
+import { clubDailyClose, clubHourly } from './systems/kulup';
 
 function onBoundary(s: GameState, ff: boolean) {
   const m = s.minute;
@@ -26,6 +27,7 @@ function onBoundary(s: GameState, ff: boolean) {
     runFollowups(s, H);
     lifeHourly(s, H);
     gunduzHourly(s, H);
+    clubHourly(s, H);
   }
   if (m < DAY_END) {
     pitchHalfHourly(s);
@@ -62,6 +64,7 @@ export function maybeFinalize(s: GameState) {
   marketDailyClose(s);
   bizDailyClose(s);
   branchesDailyClose(s);
+  clubDailyClose(s);
   careerDayClose(s);
   lifeDailyClose(s);
   finishReport(s, hl);

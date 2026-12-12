@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest';
+import { kulup, newGame, step, type GameState } from './index';
+
+function day(s: GameState): GameState {
+  for (let i = 0; i < 400 && s.phase === 'playing'; i++) {
+    if (s.negotiation) s = step(s, s.negotiation.result ? { type: 'NEG_CLOSE' } : { type: 'NEG_LEAVE' });
+    else if (s.activeEvent) s = step(s, { type: 'RESOLVE', choice: 0 });
+    else s = step(s, { type: 'END_DAY' });
+  }
+  return s.phase === 'dayEnd' ? step(s, { type: 'START_NEXT_DAY' }) : s;
+}
+
+describe('kulüp ve lig', () => {
+  it('tribünsüz kurulamaz; kurulunca 14 kişilik kadro ve 8 takımlı lig', () => {
+    let s = newGame(11);
+    s.cash = 3_000_000;
+    expect(kulup.canFound(s)).toMatch(/tribün/);
+    s.pitch.extras = { tribun: { level: 1, condition: 100 } };
+    s = step(s, { type: 'CLUB_FOUND', name: 'Dayıspor', color: '#f3c94b' });
+    expect(s.club!.players.length).toBe(14);
+    expect(s.club!.table.length).toBe(8);
+    expect(s.club!.fixtures.length).toBe(28);
+  });
+
+  it('maç günleri oynanır, 7 hafta sonunda lig yenilenir; transfer çalışır', () => {
+    let s = newGame(12);
+    s.cash = 5_000_000;
+    s.pitch.extras = { tribun: { level: 2, condition: 100 } };
+    s = step(s, { type: 'CLUB_FOUND', name: 'Dayıspor', color: '#f3c94b' });
+    const target = s.club!.market[0];
+    s = step(s, { type: 'CLUB_BUY', id: target.id, haggle: false });
+    expect(s.club!.players.some((p) => p.id === target.id)).toBe(true);
+    for (let d = 0; d < 26 && s.phase !== 'over'; d++) { s.cash = Math.max(s.cash, 1_000_000); s = day(s); }
+    expect(s.club!.history.length).toBeGreaterThanOrEqual(1);
+    expect(s.ledger.tx.some((t) => t.category === 'kulup')).toBe(true);
+  });
+});

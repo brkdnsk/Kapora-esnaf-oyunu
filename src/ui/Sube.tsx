@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Lock, MapPin, Plus, Wrench } from 'lucide-react';
 import { money, sube, type Branch, type SemtId } from '../engine';
-import { Btn, Card } from './common';
+import { Btn, Card, Overlay } from './common';
 import { Ico } from './icons';
 import { useGame, useS } from './store';
 
@@ -67,8 +67,7 @@ function OpenSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (semt: Se
   const [semt, setSemt] = useState<SemtId | null>(null);
   const [mgr, setMgr] = useState<Branch['manager']>('usta');
   return (
-    <div className="overlay" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+    <Overlay onClose={onClose}>
         <h2>Yeni şube</h2>
         <div className="semt-list">
           {sube.SEMT_IDS.map((id) => {
@@ -96,7 +95,6 @@ function OpenSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (semt: Se
           {semt ? `${sube.SEMTLER[semt].name} aç · ${money(sube.SEMTLER[semt].cost)}` : 'Semt seç'}
         </Btn>
         <Btn kind="ghost" onClick={onClose}>Vazgeç</Btn>
-      </div>
-    </div>
+    </Overlay>
   );
 }

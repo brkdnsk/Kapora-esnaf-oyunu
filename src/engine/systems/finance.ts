@@ -1,5 +1,6 @@
 import { extrasValue } from './tesis';
 import { branchesValue } from './sube';
+import { clubValue } from './kulup';
 import { BAL, MAX_DAY } from '../constants';
 import { money, round } from '../format';
 import { addCash, adjTrust, log, queueEvent, uid } from '../helpers';
@@ -41,7 +42,7 @@ export function netWorth(s: GameState) {
     .filter((v) => v.status !== 'satildi')
     .reduce((a, v) => a + (v.consign ? Math.max(0, carVisibleValue(v) * 0.9 - v.consign.payout) : carVisibleValue(v) * 0.9), 0);
   const pending = s.market.pending.reduce((a, p) => a + p.amount, 0);
-  return s.cash + cars + portfolioValue(s) + pending + totalReceivable(s) * 0.7 + bizValue(s) + extrasValue(s) + branchesValue(s) - totalDebt(s);
+  return s.cash + cars + portfolioValue(s) + pending + totalReceivable(s) * 0.7 + bizValue(s) + extrasValue(s) + branchesValue(s) + clubValue(s) - totalDebt(s);
 }
 
 export function payNote(s: GameState, note: Note) {

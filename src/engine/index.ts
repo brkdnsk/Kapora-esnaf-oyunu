@@ -20,3 +20,4 @@ export { SELLER_LABEL } from './content/cars';
 export * as tesis from './systems/tesis';
 export * as gunduz from './systems/gunduz';
 export * as sube from './systems/sube';
+export * as kulup from './systems/kulup';

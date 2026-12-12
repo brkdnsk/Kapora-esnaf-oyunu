@@ -7,6 +7,7 @@ import { pullQueue } from './helpers';
 import type { BizId, Branch, ExtraKey, FacilityKey, GameState, PayMode, SemtId } from './types';
 import * as tesis from './systems/tesis';
 import * as sube from './systems/sube';
+import * as kulup from './systems/kulup';
 import * as biz from './systems/business';
 import * as neg from './systems/negotiation';
 import * as staff from './systems/staff';
@@ -36,6 +37,10 @@ export type Action =
   | { type: 'BRANCH_OPEN'; semt: SemtId; manager: Branch['manager'] }
   | { type: 'BRANCH_UPGRADE'; id: string }
   | { type: 'BRANCH_MAINT'; id: string }
+  | { type: 'CLUB_FOUND'; name: string; color: string }
+  | { type: 'CLUB_BUY'; id: string; haggle: boolean }
+  | { type: 'CLUB_SELL'; id: string }
+  | { type: 'CLUB_TACTIC'; tactic: 'savunma' | 'dengeli' | 'hucum' }
   | { type: 'CAR_EXPERTISE'; id: string }
   | { type: 'CAR_REPAIR'; id: string; defectId: string }
   | { type: 'CAR_LIST'; id: string; price: number }
@@ -175,6 +180,22 @@ function stepInner(prev: GameState, action: Action): GameState {
     case 'EXTRA_BUY':
       if (tesis.canBuyExtra(s, action.key)) return prev;
       tesis.buyExtra(s, action.key);
+      break;
+    case 'CLUB_FOUND':
+      if (kulup.canFound(s)) return prev;
+      kulup.foundClub(s, action.name, action.color);
+      break;
+    case 'CLUB_BUY':
+      if (kulup.canBuy(s, action.id)) return prev;
+      kulup.buyPlayer(s, action.id, action.haggle);
+      break;
+    case 'CLUB_SELL':
+      if (kulup.canSell(s, action.id)) return prev;
+      kulup.sellPlayer(s, action.id);
+      break;
+    case 'CLUB_TACTIC':
+      if (!s.club) return prev;
+      kulup.setTactic(s, action.tactic);
       break;
     case 'BRANCH_OPEN':
       if (sube.canOpenBranch(s, action.semt)) return prev;

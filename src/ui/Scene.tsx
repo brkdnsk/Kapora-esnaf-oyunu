@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { gunduz, hourLabel, pitch, type ExtraKey, type GameState } from '../engine';
+import { gunduz, hourLabel, kulup, pitch, type ExtraKey, type GameState } from '../engine';
 import { useS } from './store';
 
 /**
@@ -31,7 +31,9 @@ interface Mover { u: number; v: number; tu: number; tv: number; side: 0 | 1; rol
 export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
   const s = useS();
   const cup = gunduz.tournamentToday(s) && s.minute >= 13 * 60 && s.minute < 18 * 60;
-  const live = s.pitch.slots.find((x) => x.status === 'oynaniyor') ?? (cup ? { teamName: 'Mahalle turnuvası', hour: Math.floor(s.minute / 60) } : undefined);
+  const nm = s.club && kulup.isMatchDay(s) ? kulup.nextMatch(s.club) : undefined;
+  const clubHome = !!nm && nm.home === s.club!.name && s.minute >= kulup.MATCH_HOUR * 60 && s.minute < (kulup.MATCH_HOUR + 2) * 60;
+  const live = s.pitch.slots.find((x) => x.status === 'oynaniyor') ?? (clubHome ? { teamName: `${s.club!.name} – ${nm!.away}`, hour: kulup.MATCH_HOUR } : cup ? { teamName: 'Mahalle turnuvası', hour: Math.floor(s.minute / 60) } : undefined);
   const night = s.minute >= 18 * 60 + 30;
   const dusk = !night && s.minute >= 17 * 60;
   const q = pitch.quality(s);
@@ -40,7 +42,7 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
   const e = (k: ExtraKey) => ext(s, k);
   const school = e('okul') > 0 && !live && s.minute >= 16 * 60 && s.minute < 18 * 60 && s.day % 7 < 5;
   const mode: 'match' | 'school' | 'idle' = live ? 'match' : school ? 'school' : 'idle';
-  const kitA = live ? kitOf(live.teamName, 1) : '#f3c94b';
+  const kitA = clubHome ? s.club!.color : live ? kitOf(live.teamName, 1) : '#f3c94b';
   let kitB = live ? kitOf(live.teamName, 7) : '#f4f4f4';
   if (kitB === kitA) kitB = kitA === '#f4f4f4' ? '#ff6355' : '#f4f4f4';
   const queue = live ? Math.min(7, 1 + kantinLv + (s.pitch.kantinBoostDays > 0 ? 2 : 0) + (e('tribun') ? 2 : 0)) : night ? Math.min(2, kantinLv) : 0;

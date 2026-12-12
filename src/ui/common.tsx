@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
 import { clock, type LogEntry } from '../engine';
 import { clean } from './icons';
@@ -88,5 +89,16 @@ export function NetChart({ data, h = 96 }: { data: number[]; h?: number }) {
       <polyline points={line} className="ln" vectorEffect="non-scaling-stroke" />
       <circle cx={x(data.length - 1)} cy={y(last)} r="3.5" className="dot" />
     </svg>
+  );
+}
+
+/** Kart içinden açılan alt paneller: uygulama köküne çizilir ki diğer kartların altında kalmasın */
+export function Overlay({ onClose, children, className = '' }: { onClose: () => void; children: ReactNode; className?: string }) {
+  const root = document.querySelector('.phone') ?? document.body;
+  return createPortal(
+    <div className="overlay" onClick={onClose}>
+      <div className={`sheet ${className}`} onClick={(e) => e.stopPropagation()}>{children}</div>
+    </div>,
+    root,
   );
 }
