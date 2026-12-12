@@ -7,7 +7,7 @@ export type SlotStatus = 'bos' | 'rezerve' | 'oynaniyor' | 'oynandi' | 'iptal' |
 export type TxCategory =
   | 'saha' | 'kantin' | 'arac' | 'tamir' | 'bakim' | 'yatirim_tesis'
   | 'maas' | 'kira' | 'fatura' | 'senet' | 'alacak' | 'borc_alim'
-  | 'borsa' | 'altin' | 'yan_gelir' | 'ceza' | 'diger' | 'isletme' | 'hayat';
+  | 'borsa' | 'altin' | 'yan_gelir' | 'ceza' | 'diger' | 'isletme' | 'hayat' | 'sube' | 'kulup';
 
 export type BizId = 'kahvehane' | 'yikama' | 'lastikci';
 export interface BizState {
@@ -21,6 +21,41 @@ export interface BizState {
 }
 
 export interface Facility { level: number; condition: number }
+
+export type SemtId = 'merkez' | 'sanayi' | 'sahil';
+export interface Branch {
+  id: string;
+  semt: SemtId;
+  level: number;
+  condition: number;
+  openedDay: number;
+  manager: 'usta' | 'akraba';
+  price: Money;
+  lastMatches: number;
+  lastNet: Money;
+  /** toplam yatırım (net durum için) */
+  invested: Money;
+}
+
+export interface Player { id: string; name: string; pos: 'K' | 'D' | 'O' | 'F'; age: number; power: number; wage: Money; mood: number; injured: number }
+export interface LeagueTeam { name: string; power: number; pts: number; gf: number; ga: number; played: number; me?: boolean }
+export interface ClubMatch { week: number; home: string; away: string; hg?: number; ag?: number }
+export interface Club {
+  name: string;
+  color: string;
+  founded: number;
+  tier: number;
+  week: number;
+  players: Player[];
+  market: Player[];
+  marketDay: number;
+  table: LeagueTeam[];
+  fixtures: ClubMatch[];
+  tactic: 'savunma' | 'dengeli' | 'hucum';
+  lastResult?: { opp: string; gf: number; ga: number; week: number; goals: string[] };
+  sponsor: Money;
+  history: { season: number; tier: number; pos: number }[];
+}
 
 export interface Team {
   id: string;
@@ -252,6 +287,10 @@ export interface GameState {
   report: DayReport | null;
   outcome: Outcome | null;
   uidCounter: number;
+  /** Halı saha şubeleri */
+  branches?: Branch[];
+  /** Kendi futbol takımı ve lig */
+  club?: Club;
   /** Açılmış yeni işletmeler (eski kayıtlarda yok) */
   biz?: Partial<Record<BizId, BizState>>;
   /** Sezon: 1. sezon 30 gün; kazanınca devam edilebilir */

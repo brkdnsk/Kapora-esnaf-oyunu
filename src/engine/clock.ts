@@ -14,6 +14,7 @@ import { rhythmTick } from './systems/rhythm';
 import { runFollowups } from './content/events7';
 import { lifeDailyClose, lifeEpilogue, lifeHourly } from './systems/life';
 import { gunduzHourly } from './systems/gunduz';
+import { branchesDailyClose } from './systems/sube';
 
 function onBoundary(s: GameState, ff: boolean) {
   const m = s.minute;
@@ -60,6 +61,7 @@ export function maybeFinalize(s: GameState) {
   pitchDailyClose(s);
   marketDailyClose(s);
   bizDailyClose(s);
+  branchesDailyClose(s);
   careerDayClose(s);
   lifeDailyClose(s);
   finishReport(s, hl);

@@ -143,3 +143,15 @@ export function extrasDailyClose(s: GameState) {
   }
   if (upkeep > 0) addCash(s, -upkeep, 'fatura', 'Tesis giderleri (elektrik, su, sigorta)');
 }
+
+/** Net duruma katkı: ek tesislere yapılan yatırımın yarısı, bakıma göre */
+export function extrasValue(s: GameState) {
+  let v = 0;
+  for (const k of EXTRA_KEYS) {
+    const f = extraOf(s, k);
+    if (!f) continue;
+    const paid = EXTRAS[k].costs.slice(0, f.level).reduce((a, c) => a + c, 0);
+    v += paid * 0.5 * (0.6 + f.condition / 250);
+  }
+  return v;
+}

@@ -1,0 +1,101 @@
+/**
+ * Halı saha şubeleri: 2. sezondan sonra ya da Esnaf rütbesinde açılır. Her şubeyi bir müdür
+ * işletir; gün içinde detaylı oynanmaz, gece ciro ve sorunlar özetlenir.
+ */
+import { WEEKDAY_DEMAND } from '../constants';
+import { money } from '../format';
+import { addCash, adjTrust, clamp, log, queueEvent, uid, weekday } from '../helpers';
+import { chance, randRange } from '../rng';
+import type { Branch, GameState, SemtId } from '../types';
+import { rankIndex } from './career';
+import { season } from './finance';
+
+export interface SemtDef { id: SemtId; name: string; pitch: string; cost: number; rent: number; demand: number; price: number; weekendMul: number }
+export const SEMTLER: Record<SemtId, SemtDef> = {
+  sanayi: { id: 'sanayi', name: 'Sanayi şubesi', pitch: 'Ucuz kira, işçi takımları. Talep orta, fiyat düşük.', cost: 150000, rent: 2200, demand: 0.75, price: 2000, weekendMul: 1.1 },
+  sahil: { id: 'sahil', name: 'Sahil şubesi', pitch: 'Hafta sonu dolup taşar, hafta içi sakin.', cost: 210000, rent: 3200, demand: 0.85, price: 2600, weekendMul: 1.55 },
+  merkez: { id: 'merkez', name: 'Merkez şubesi', pitch: 'Kira pahalı ama her akşam dolu, fiyat yüksek.', cost: 290000, rent: 4800, demand: 1.05, price: 3000, weekendMul: 1.2 },
+};
+export const SEMT_IDS = Object.keys(SEMTLER) as SemtId[];
+export const MANAGER = {
+  usta: { label: 'Deneyimli müdür', wage: 1800, eff: 1, desc: 'Maaşı yüksek, işini bilir.' },
+  akraba: { label: 'Kuzen Yusuf', wage: 900, eff: 0.78, desc: 'Ucuz ama kasaya bazen eksik koyar.' },
+} as const;
+export const BRANCH_MAX_LEVEL = 3;
+export const branchUpgradeCost = (b: Branch) => Math.round(SEMTLER[b.semt].cost * 0.45 * b.level);
+export const BRANCH_MAINT = 6000;
+
+export const branches = (s: GameState) => s.branches ?? [];
+export function branchLocked(s: GameState): string | null {
+  if (season(s) >= 2 || rankIndex(s) >= 3) return null;
+  return '2. sezonda ya da Esnaf rütbesinde açılır';
+}
+export function canOpenBranch(s: GameState, semt: SemtId): string | null {
+  const l = branchLocked(s);
+  if (l) return l;
+  if (branches(s).some((b) => b.semt === semt)) return 'Bu semtte zaten şuben var';
+  if (s.cash < SEMTLER[semt].cost) return 'Kasada yeterli para yok';
+  return null;
+}
+export function openBranch(s: GameState, semt: SemtId, manager: Branch['manager']) {
+  const d = SEMTLER[semt];
+  addCash(s, -d.cost, 'sube', `${d.name} kuruluşu`);
+  s.branches ??= [];
+  s.branches.push({ id: uid(s, 'br'), semt, level: 1, condition: 100, openedDay: s.day, manager, price: d.price, lastMatches: 0, lastNet: 0, invested: d.cost });
+  adjTrust(s, 3);
+  log(s, `${d.name} açıldı! Müdür: ${MANAGER[manager].label}.`, 'good');
+}
+export const branchById = (s: GameState, id: string) => branches(s).find((b) => b.id === id);
+export function canUpgradeBranch(s: GameState, b: Branch): string | null {
+  if (b.level >= BRANCH_MAX_LEVEL) return 'En üst seviye';
+  if (s.cash < branchUpgradeCost(b)) return 'Kasada yeterli para yok';
+  return null;
+}
+export function upgradeBranch(s: GameState, b: Branch) {
+  const c = branchUpgradeCost(b);
+  addCash(s, -c, 'sube', `${SEMTLER[b.semt].name} büyütme`);
+  b.level++;
+  b.condition = 100;
+  b.invested += c;
+  log(s, `${SEMTLER[b.semt].name} ${b.level}. seviyeye çıktı: ${b.level === 2 ? 'ikinci saha' : 'kapalı saha ve kafe'}.`, 'good');
+}
+export function canMaintainBranch(s: GameState, b: Branch): string | null {
+  if (b.condition >= 92) return 'Zaten iyi durumda';
+  if (s.cash < BRANCH_MAINT) return 'Kasada yeterli para yok';
+  return null;
+}
+export function maintainBranch(s: GameState, b: Branch) {
+  addCash(s, -BRANCH_MAINT, 'bakim', `${SEMTLER[b.semt].name} bakımı`);
+  b.condition = clamp(b.condition + 40, 0, 100);
+  log(s, `${SEMTLER[b.semt].name} bakımı yapıldı.`, 'info');
+}
+
+/** Gece: her şubenin günü özetlenir */
+export function branchesDailyClose(s: GameState) {
+  for (const b of branches(s)) {
+    const d = SEMTLER[b.semt];
+    const m = MANAGER[b.manager];
+    const wd = weekday(s.day);
+    const slots = 5 * b.level; // her seviye bir saha daha
+    const occ = clamp(d.demand * WEEKDAY_DEMAND[wd] * (wd >= 4 ? d.weekendMul / 1.3 : 1) * (0.45 + b.condition / 180) * m.eff * randRange(s, 0.8, 1.15), 0.1, 1);
+    const matches = Math.round(slots * occ);
+    const kantin = matches * 650 * (b.level >= 3 ? 1.5 : 1);
+    let income = matches * b.price + kantin * 0.55;
+    if (b.manager === 'akraba' && chance(s, 0.12)) {
+      const miss = Math.round(income * randRange(s, 0.1, 0.25));
+      income -= miss;
+      log(s, `${d.name}: kasada ${money(miss)} eksik çıktı. Yusuf "hesapta yanlışlık olmuş" diyor.`, 'warn');
+    }
+    const cost = d.rent * (1 + 0.5 * (b.level - 1)) + m.wage + matches * 180;
+    addCash(s, income, 'sube', `${d.name}: ${matches} maç`);
+    addCash(s, -cost, 'sube', `${d.name}: kira, müdür, elektrik`);
+    b.lastMatches = matches;
+    b.lastNet = Math.round(income - cost);
+    b.condition = clamp(b.condition - (1.2 + matches * 0.25), 0, 100);
+    if (b.condition < 35) log(s, `${d.name} bakımsız, takımlar şikâyetçi (%${Math.round(b.condition)}).`, 'warn');
+    if (chance(s, 0.06)) queueEvent(s, 'sube_sorun', { id: b.id, name: d.name });
+  }
+}
+
+/** Net duruma katkı: yatırımın yarısı, bakıma göre */
+export const branchesValue = (s: GameState) => branches(s).reduce((a, b) => a + b.invested * 0.5 * (0.6 + b.condition / 250), 0);

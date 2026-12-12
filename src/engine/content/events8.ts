@@ -4,9 +4,34 @@ import { addCash, adjSat, adjTrust, clamp, log } from '../helpers';
 import { chance } from '../rng';
 import { planTournament, TOURNAMENT_COST } from '../systems/gunduz';
 import { lv } from '../systems/tesis';
+import { branchById } from '../systems/sube';
 
 /** Saha büyümesi kartları: gündüz işleri, şube, takım, yan işler */
 export const GROWTH_EVENTS: EventDef[] = [
+  {
+    id: 'sube_sorun',
+    tag: 'saha',
+    icon: '🏟️',
+    title: (c) => `${c.name}: müdür arıyor`,
+    text: (c, s) => {
+      const b = branchById(s, c.id);
+      return b && b.condition < 50
+        ? 'Müdür telefonda: "Abi zemin yarılmış, iki takım bu hafta gelmeyeceğini söyledi. Ne yapalım?"'
+        : 'Müdür telefonda: "Abi karşıya yeni bir saha açılıyor, fiyat kırıyorlar. Biz de indirim yapalım mı?"';
+    },
+    choices: (c, s) => {
+      const b = branchById(s, c.id);
+      if (b && b.condition < 50) return [
+        { label: 'Acil bakım (8.000 ₺)', apply: (st) => { const x = branchById(st, c.id); if (!x) return; addCash(st, -8000, 'bakim', `${c.name} acil bakım`); x.condition = clamp(x.condition + 50, 0, 100); log(st, `${c.name} toparlandı.`, 'good'); } },
+        { label: 'Haftaya bakarız', apply: (st) => { const x = branchById(st, c.id); if (x) x.condition = Math.max(0, x.condition - 10); adjTrust(st, -1); } },
+      ];
+      return [
+        { label: 'Fiyatı %10 kır', apply: (st) => { const x = branchById(st, c.id); if (x) { x.price = Math.round((x.price * 0.9) / 100) * 100; log(st, `${c.name} fiyatı ${money(x.price)} oldu.`, 'info'); } } },
+        { label: 'Kaliteyle rekabet et (bakım 6.000 ₺)', apply: (st) => { const x = branchById(st, c.id); if (!x) return; addCash(st, -6000, 'bakim', `${c.name} bakım`); x.condition = clamp(x.condition + 30, 0, 100); } },
+        { label: 'Fiyatı koru', apply: (st) => { if (chance(st, 0.5)) { const x = branchById(st, c.id); if (x) x.condition = Math.max(0, x.condition - 8); log(st, `${c.name}: birkaç takım karşıya kaydı.`, 'warn'); } } },
+      ];
+    },
+  },
   {
     id: 'kurumsal_mac',
     tag: 'saha',

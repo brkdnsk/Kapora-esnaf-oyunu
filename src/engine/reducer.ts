@@ -4,8 +4,9 @@ import { advance, maybeFinalize, startNextDay } from './clock';
 import { DAY_END } from './constants';
 import { ensureDefsLoaded, resolveEvent } from './events';
 import { pullQueue } from './helpers';
-import type { BizId, ExtraKey, FacilityKey, GameState, PayMode } from './types';
+import type { BizId, Branch, ExtraKey, FacilityKey, GameState, PayMode, SemtId } from './types';
 import * as tesis from './systems/tesis';
+import * as sube from './systems/sube';
 import * as biz from './systems/business';
 import * as neg from './systems/negotiation';
 import * as staff from './systems/staff';
@@ -32,6 +33,9 @@ export type Action =
   | { type: 'UPGRADE'; key: FacilityKey }
   | { type: 'EXTRA_BUY'; key: ExtraKey }
   | { type: 'EXTRA_MAINT' }
+  | { type: 'BRANCH_OPEN'; semt: SemtId; manager: Branch['manager'] }
+  | { type: 'BRANCH_UPGRADE'; id: string }
+  | { type: 'BRANCH_MAINT'; id: string }
   | { type: 'CAR_EXPERTISE'; id: string }
   | { type: 'CAR_REPAIR'; id: string; defectId: string }
   | { type: 'CAR_LIST'; id: string; price: number }
@@ -172,6 +176,22 @@ function stepInner(prev: GameState, action: Action): GameState {
       if (tesis.canBuyExtra(s, action.key)) return prev;
       tesis.buyExtra(s, action.key);
       break;
+    case 'BRANCH_OPEN':
+      if (sube.canOpenBranch(s, action.semt)) return prev;
+      sube.openBranch(s, action.semt, action.manager);
+      break;
+    case 'BRANCH_UPGRADE': {
+      const b = sube.branchById(s, action.id);
+      if (!b || sube.canUpgradeBranch(s, b)) return prev;
+      sube.upgradeBranch(s, b);
+      break;
+    }
+    case 'BRANCH_MAINT': {
+      const b = sube.branchById(s, action.id);
+      if (!b || sube.canMaintainBranch(s, b)) return prev;
+      sube.maintainBranch(s, b);
+      break;
+    }
     case 'EXTRA_MAINT':
       if (tesis.canMaintainExtras(s)) return prev;
       spend = tesis.maintainExtras(s);

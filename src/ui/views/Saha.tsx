@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Settings2, X } from 'lucide-react';
 import { PitchScene } from '../Scene';
 import { isTesis, TesisGrid, TesisSheet } from '../Tesis';
+import { BranchesCard } from '../Sube';
 import { clean, Ico } from '../icons';
 import { Btn, Card, LogFeed } from '../common';
 import { useGame, useS } from '../store';
@@ -140,6 +141,7 @@ export function SahaView() {
       <JobsCard />
       <Slots />
       <TesisGrid onOpen={setOpen} />
+      <BranchesCard />
       {open && <TesisSheet k={open as never} onClose={() => setOpen(null)} />}
     </div>
   );
