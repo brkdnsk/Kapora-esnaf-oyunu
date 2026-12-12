@@ -17,3 +17,4 @@ export * as career from './systems/career';
 export * as rhythm from './systems/rhythm';
 export * as life from './systems/life';
 export { SELLER_LABEL } from './content/cars';
+export * as tesis from './systems/tesis';

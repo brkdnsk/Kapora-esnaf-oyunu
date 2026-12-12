@@ -1,21 +1,14 @@
-import { clock, FACILITY_LABEL, hourLabel, MAINTENANCE, money, pitch, staff, UPGRADES, type FacilityKey, type PitchSlot } from '../../engine';
+import { clock, hourLabel, money, pitch } from '../../engine';
 import { useEffect, useState } from 'react';
-import { ArrowUpCircle, Settings2, X } from 'lucide-react';
+import { Settings2, X } from 'lucide-react';
 import { PitchScene } from '../Scene';
+import { isTesis, TesisGrid, TesisSheet } from '../Tesis';
 import { clean, Ico } from '../icons';
-import { Bar, Btn, Card, LogFeed } from '../common';
+import { Btn, Card, LogFeed } from '../common';
 import { useGame, useS } from '../store';
 import { TutorialCard } from '../Tutorial';
 import { JobsCard } from '../Career';
 
-const STATUS: Record<PitchSlot['status'], { label: string; cls: string }> = {
-  bos: { label: 'Boş', cls: 'muted' },
-  rezerve: { label: 'Rezerve', cls: 'info' },
-  oynaniyor: { label: 'Sahada', cls: 'live' },
-  oynandi: { label: 'Oynandı', cls: 'good' },
-  iptal: { label: 'İptal', cls: 'bad' },
-  gelmedi: { label: 'Gelmedi', cls: 'bad' },
-};
 
 function Ticker() {
   const s = useS();
@@ -118,58 +111,22 @@ function PriceControl() {
   );
 }
 
-function Facilities() {
-  const s = useS();
-  const dispatch = useGame((x) => x.dispatch);
-  const ask = useGame((x) => x.confirm);
-  const keys: FacilityKey[] = ['zemin', 'isik', 'soyunma', 'kantin'];
-  const sahaci = staff.staffOf(s, 'sahaci');
-  return (
-    <Card title="Tesis" right={<span className="chip">Kalite {Math.round(pitch.quality(s))}</span>}>
-      <ul className="facilities">
-        {keys.map((k) => {
-          const f = s.pitch.facilities[k];
-          const m = MAINTENANCE[k];
-          const u = UPGRADES[k];
-          return (
-            <li key={k}>
-              <div className="fac-h">
-                <b>{FACILITY_LABEL[k]}</b>
-                <small>Sv.{f.level} · %{Math.round(f.condition)}</small>
-              </div>
-              <Bar v={f.condition} />
-              <div className="fac-a">
-                <Btn kind="sm" onClick={() => dispatch({ type: 'MAINTAIN', key: k })} disabled={pitch.canMaintain(s, k)}>
-                  {m.label} · {money(m.cost)}
-                </Btn>
-                {f.level < 2 && (
-                  <Btn kind="sm ghost" onClick={() => ask({ title: `${u.label} yapılsın mı?`, text: `${u.desc}\nMaliyet: ${money(u.cost)}`, ok: `Yap · ${money(u.cost)}`, onOk: () => dispatch({ type: 'UPGRADE', key: k }) })} disabled={pitch.canUpgrade(s, k)}>
-                    <Ico icon={ArrowUpCircle} size={14} /> {money(u.cost)}
-                  </Btn>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="note">
-        {sahaci ? <>Sahacı <b>{sahaci.name}</b>{sahaci.absentToday ? ' bugün yok' : ` · moral %${Math.round(sahaci.mood)}`}</> : <b className="bad">Sahacı yok, saha hızlı yıpranıyor</b>}
-        {s.pitch.kantinBoostDays > 0 && ` · Kantin kampanyası ${s.pitch.kantinBoostDays} gün`}
-      </p>
-    </Card>
-  );
-}
-
 export function SahaView() {
-  const s = useS();
+  const [open, setOpen] = useState<string | null>(null);
+  const setTab = useGame((x) => x.setTab);
+  const onPick = (w: string) => {
+    if (isTesis(w)) setOpen(w);
+    else if (w === 'kahvehane' || w === 'yikama' || w === 'lastikci') setTab('yatirim');
+  };
   return (
     <div className="stack">
-      <PitchScene />
+      <PitchScene onPick={onPick} />
       <TutorialCard />
       <Ticker />
       <JobsCard />
       <Slots />
-      <Facilities />
+      <TesisGrid onOpen={setOpen} />
+      {open && <TesisSheet k={open as never} onClose={() => setOpen(null)} />}
     </div>
   );
 }

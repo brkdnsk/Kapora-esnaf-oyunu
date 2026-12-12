@@ -34,8 +34,8 @@ export const HOUR_DEMAND: Record<number, number> = { 19: 0.8, 20: 1.2, 21: 1.3, 
 export const FACILITY_LABEL: Record<FacilityKey, string> = {
   zemin: 'Zemin',
   isik: 'Aydınlatma',
-  soyunma: 'Soyunma / Duş',
-  kantin: 'Kantin / Çay Ocağı',
+  soyunma: 'Soyunma odası',
+  kantin: 'Kantin',
 };
 
 export const MAINTENANCE: Record<FacilityKey, { label: string; cost: number; gain: number; minutes: number }> = {

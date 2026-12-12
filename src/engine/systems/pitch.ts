@@ -6,6 +6,7 @@ import { kantinBoost } from './business';
 import { diff } from '../difficulty';
 import { chance, pick, rand, randRange } from '../rng';
 import type { FacilityKey, GameState, PitchSlot, Team } from '../types';
+import * as tesis from './tesis';
 
 const TEAM_A = ['Sanayi', 'Çarşı', 'Mahalle', 'Esnaf', 'Kuyumcular', 'Muhtarlık', 'Belediye', 'Öğretmenler', 'Yazılımcılar', 'Kasaplar', 'Pazarcılar', 'Emlakçılar', 'Lise 2009', 'Hastane', 'Sigortacılar', 'Kargocular', 'Berberler', 'Çaycılar'];
 const TEAM_B = ['Spor', 'Gücü', 'FK', 'United', 'Veteranlar', 'Yıldızları', 'SK', 'Kartalları'];
@@ -30,18 +31,19 @@ export function facilityScore(s: GameState, key: FacilityKey) {
 
 /** 0..100 saha kalitesi */
 export function quality(s: GameState) {
-  return (
+  return Math.min(110,
     facilityScore(s, 'zemin') * 0.4 +
     facilityScore(s, 'isik') * 0.2 +
     facilityScore(s, 'soyunma') * 0.25 +
-    facilityScore(s, 'kantin') * 0.15
+    facilityScore(s, 'kantin') * 0.15 +
+    tesis.qualityBonus(s)
   );
 }
 
 export function demand(s: GameState, hour: number) {
   const priceF = Math.pow(2500 / s.pitch.basePrice, 1.6);
   const qualityF = 0.45 + (quality(s) / 100) * 0.8 + (s.satisfaction - 50) / 200;
-  return WEEKDAY_DEMAND[weekday(s.day)] * (HOUR_DEMAND[hour] ?? 1) * priceF * Math.max(0.2, qualityF);
+  return WEEKDAY_DEMAND[weekday(s.day)] * (HOUR_DEMAND[hour] ?? 1) * priceF * Math.max(0.2, qualityF) * tesis.demandMul(s, hour);
 }
 
 export function emptySlot(hour: number, price: number): PitchSlot {
@@ -88,7 +90,8 @@ export function generateSlots(s: GameState) {
 }
 
 export function lightCost(s: GameState) {
-  return BAL.lightCostPerMatch * (s.pitch.facilities.isik.level >= 2 ? 0.6 : 1);
+  const l = s.pitch.facilities.isik.level;
+  return BAL.lightCostPerMatch * (l >= 3 ? 0.45 : l >= 2 ? 0.6 : 1);
 }
 
 function startMatch(s: GameState, slot: PitchSlot) {
@@ -99,7 +102,7 @@ function startMatch(s: GameState, slot: PitchSlot) {
     queueEvent(s, 'eksik_oyuncu', { hour: slot.hour });
   }
   const zemin = s.pitch.facilities.zemin.condition;
-  if (zemin < 45 && chance(s, (45 - zemin) / 220)) queueEvent(s, 'sakatlik', { hour: slot.hour });
+  if (zemin < 45 && chance(s, ((45 - zemin) / 220) * tesis.injuryMul(s))) queueEvent(s, 'sakatlik', { hour: slot.hour });
 }
 
 function endMatch(s: GameState, slot: PitchSlot) {
@@ -113,8 +116,11 @@ function endMatch(s: GameState, slot: PitchSlot) {
   }
   // kantin
   const k = s.pitch.facilities.kantin;
-  const gross = BAL.kantinPerMatch[Math.min(k.level, 3)] * (0.35 + 0.65 * (k.condition / 100)) * (s.pitch.kantinBoostDays > 0 ? 1.5 : 1) * kantinFactor(s) * kantinBoost(s) * randRange(s, 0.7, 1.3);
+  const gross = BAL.kantinPerMatch[Math.min(k.level, 3)] * (0.35 + 0.65 * (k.condition / 100)) * (s.pitch.kantinBoostDays > 0 ? 1.5 : 1) * kantinFactor(s) * kantinBoost(s) * tesis.kantinMul(s) * randRange(s, 0.7, 1.3);
   addCash(s, gross * (1 - BAL.kantinCostRatio), 'kantin', `Kantin · ${hourLabel(slot.hour)}`);
+  const bilet = tesis.tribuneIncome(s);
+  if (bilet > 0) addCash(s, bilet, 'saha', `Tribün bileti · ${hourLabel(slot.hour)}`);
+  tesis.extrasMatchWear(s);
   // yıpranma
   const f = s.pitch.facilities;
   const w = wearFactor(s);
@@ -185,6 +191,7 @@ export function pitchDailyClose(s: GameState) {
   f.soyunma.condition = clamp(f.soyunma.condition - 0.5 * w, 0, 100);
   f.isik.condition = clamp(f.isik.condition - 0.3, 0, 100);
   if (s.pitch.kantinBoostDays > 0) s.pitch.kantinBoostDays--;
+  tesis.extrasDailyClose(s);
   s.pitch.curfewTonight = false;
   s.pitch.rainTonight = false;
 }
@@ -212,17 +219,26 @@ export function doMaintain(s: GameState, key: FacilityKey): number {
 }
 
 export function canUpgrade(s: GameState, key: FacilityKey): string | null {
-  if (s.pitch.facilities[key].level >= 2) return 'Bu sürümde en üst seviye';
-  if (s.cash < UPGRADES[key].cost) return 'Kasada yeterli para yok';
+  if (s.pitch.facilities[key].level >= 3) return 'En üst seviye';
+  if (s.cash < upgradeCost(s, key)) return 'Kasada yeterli para yok';
   return null;
 }
 
+/** Sv.1→2 listedeki fiyat, Sv.2→3 bunun 1,8 katı */
+export function upgradeCost(s: GameState, key: FacilityKey) {
+  return Math.round(UPGRADES[key].cost * (s.pitch.facilities[key].level >= 2 ? 1.8 : 1));
+}
+export const upgradeLabel = (s: GameState, key: FacilityKey) => (s.pitch.facilities[key].level >= 2 ? UPGRADES3[key] : UPGRADES[key].label);
+const UPGRADES3: Record<FacilityKey, string> = { zemin: 'FIFA onaylı hibrit çim', isik: 'Turnuva aydınlatması', soyunma: 'Lüks soyunma, dolaplar', kantin: 'Kafe-kantin, oturma alanı' };
+
 export function doUpgrade(s: GameState, key: FacilityKey) {
   const u = UPGRADES[key];
-  addCash(s, -u.cost, 'yatirim_tesis', u.label);
+  const label = upgradeLabel(s, key);
+  addCash(s, -upgradeCost(s, key), 'yatirim_tesis', label);
   const f = s.pitch.facilities[key];
   f.level += 1;
   f.condition = 100;
   adjSat(s, 4);
-  log(s, `Yatırım: ${u.label} tamam!`, 'good');
+  void u;
+  log(s, `Yatırım: ${label} tamam!`, 'good');
 }

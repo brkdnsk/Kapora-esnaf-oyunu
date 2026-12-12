@@ -2,6 +2,7 @@ import { diff } from './difficulty';
 import { log, pullQueue } from './helpers';
 import { chance, weightedPick } from './rng';
 import type { GameState } from './types';
+import { eventBlocked } from './systems/tesis';
 import { EVENT_DEFS as BASE_DEFS } from './content/events';
 import { MORE_EVENTS } from './content/events2';
 import { BIZ_EVENTS } from './content/events3';
@@ -97,6 +98,7 @@ export function rollRandomEvents(s: GameState, force = false) {
     if ((s.cooldowns[d.id] ?? 0) > s.day) return false;
     if (r.minDay && s.day < r.minDay) return false;
     if (r.can && !r.can(s)) return false;
+    if (eventBlocked(s, d.id)) return false;
     if (s.eventQueue.some((e) => e.defId === d.id) || s.activeEvent?.defId === d.id) return false;
     return true;
   });

@@ -4,7 +4,8 @@ import { advance, maybeFinalize, startNextDay } from './clock';
 import { DAY_END } from './constants';
 import { ensureDefsLoaded, resolveEvent } from './events';
 import { pullQueue } from './helpers';
-import type { BizId, FacilityKey, GameState, PayMode } from './types';
+import type { BizId, ExtraKey, FacilityKey, GameState, PayMode } from './types';
+import * as tesis from './systems/tesis';
 import * as biz from './systems/business';
 import * as neg from './systems/negotiation';
 import * as staff from './systems/staff';
@@ -29,6 +30,8 @@ export type Action =
   | { type: 'BIZ_UPGRADE'; id: BizId }
   | { type: 'BIZ_MAINTAIN'; id: BizId }
   | { type: 'UPGRADE'; key: FacilityKey }
+  | { type: 'EXTRA_BUY'; key: ExtraKey }
+  | { type: 'EXTRA_MAINT' }
   | { type: 'CAR_EXPERTISE'; id: string }
   | { type: 'CAR_REPAIR'; id: string; defectId: string }
   | { type: 'CAR_LIST'; id: string; price: number }
@@ -164,6 +167,14 @@ function stepInner(prev: GameState, action: Action): GameState {
     case 'UPGRADE':
       if (canUpgrade(s, action.key)) return prev;
       doUpgrade(s, action.key);
+      break;
+    case 'EXTRA_BUY':
+      if (tesis.canBuyExtra(s, action.key)) return prev;
+      tesis.buyExtra(s, action.key);
+      break;
+    case 'EXTRA_MAINT':
+      if (tesis.canMaintainExtras(s)) return prev;
+      spend = tesis.maintainExtras(s);
       break;
     case 'CAR_EXPERTISE': {
       const v = carById(s, action.id);
