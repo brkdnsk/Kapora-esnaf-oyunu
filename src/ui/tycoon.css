@@ -458,3 +458,71 @@ b { font-weight: 700; }
   100% { transform: rotate(var(--a)) translateY(-120px) rotate(200deg) scale(1); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .jobs-burst { display: none; } .job-list li.near .job-bar b, .jobs.cheer, .job-list li.just { animation: none; } }
+
+/* ===== canlı saha sahnesi ===== */
+.scene { position: relative; border-radius: 16px; overflow: hidden; border: 1px solid var(--card-line); background: #0d1a12; }
+.scene svg { display: block; width: 100%; height: auto; }
+.scene svg g[onclick], .scene svg g { cursor: default; }
+.scene-cap {
+  position: absolute; left: 10px; top: 7px; right: 10px; display: flex; gap: 6px; align-items: center;
+  font-size: 12.5px; color: #d9e4dc; text-shadow: 0 1px 2px #000;
+}
+.scene-cap b { color: #fff; font-family: var(--head-font); font-weight: 800; font-size: 14px; letter-spacing: .02em; }
+.scene-cap span { margin-left: auto; font-family: var(--head-font); font-weight: 700; color: var(--gold); }
+.scene-biz { position: absolute; bottom: 8px; right: 8px; display: flex; gap: 4px; }
+.scene-biz button { font: 700 11px var(--body-font); padding: 2px 7px; border-radius: 6px; border: 0; background: #0009; color: #e9efe9; }
+.sc-lbl { font: 700 8px var(--body-font); fill: #c9d6cd; }
+.sc-lbl.gold { fill: var(--gold); }
+.scene .fan { animation: fanBob 0.9s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -0.13s); transform-box: fill-box; }
+@keyframes fanBob { to { transform: translateY(-2px); } }
+.scene .queuer { animation: qStep 1.8s ease-in-out infinite; animation-delay: calc(var(--i) * -0.3s); }
+@keyframes qStep { 50% { opacity: 0.85; } }
+.scene .steam { opacity: 0; animation: steam 2.4s ease-out infinite; animation-delay: calc(var(--i) * 0.6s); transform-box: fill-box; }
+@keyframes steam { 0% { opacity: 0.35; transform: translateY(0) scale(0.6); } 100% { opacity: 0; transform: translateY(-12px) scale(1.4); } }
+.scene .rec { animation: rec 1.2s steps(2) infinite; }
+@keyframes rec { 50% { opacity: 0.15; } }
+.scene .wave { animation: wave 0.8s ease-out infinite; transform-box: fill-box; transform-origin: right center; }
+@keyframes wave { from { opacity: 1; } to { opacity: 0; transform: scale(1.8); } }
+.scene .lamp.on { filter: drop-shadow(0 0 4px #ffe9a8); }
+.scene .beams { mix-blend-mode: screen; animation: beamOn 0.6s ease-out; }
+@keyframes beamOn { from { opacity: 0; } }
+.scene .heater { animation: heat 2s ease-in-out infinite alternate; }
+@keyframes heat { to { opacity: 0.35; } }
+.scene .goalnet.shake { animation: netShake 0.5s ease-out 2; transform-box: fill-box; transform-origin: center; }
+@keyframes netShake { 25% { transform: translateX(-1.5px) scaleY(1.06); } 75% { transform: translateX(1.5px); } }
+.goal-pop text { font: 800 34px var(--head-font); fill: var(--gold); paint-order: stroke; stroke: #0b130e; stroke-width: 4px; letter-spacing: .04em; }
+.goal-pop { animation: goalPop 1.3s cubic-bezier(.2,1.4,.4,1) forwards; transform-box: fill-box; transform-origin: center; }
+@keyframes goalPop { 0% { transform: scale(0.3); opacity: 0; } 18% { transform: scale(1.1); opacity: 1; } 75% { transform: scale(1); opacity: 1; } 100% { transform: scale(1) translateY(-10px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .scene * { animation: none !important; } }
+
+/* haber bandı */
+.ticker { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 12px; background: var(--panel); border: 1px solid var(--card-line); min-height: 38px; overflow: hidden; }
+.ticker time { font-family: var(--head-font); font-weight: 700; color: var(--muted); font-size: 13px; flex: none; }
+.ticker span { font-size: 13px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: tickIn .4s ease-out; }
+.ticker.good span { color: var(--good); } .ticker.bad span { color: var(--bad); } .ticker.warn span { color: var(--warn); }
+.ticker button { margin-left: auto; flex: none; background: none; border: 0; color: var(--muted); font: 700 12px var(--body-font); padding: 2px 4px; }
+@keyframes tickIn { from { transform: translateY(8px); opacity: 0; } }
+
+/* akşam şeridi */
+.strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.strip button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px 7px; border-radius: 10px; border: 1px solid var(--card-line); background: var(--panel-2); color: var(--text); min-width: 0; }
+.strip time { font: 700 15px var(--head-font); }
+.strip small { font-size: 10.5px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 3px; }
+.strip .rezerve { border-color: color-mix(in srgb, var(--info) 50%, transparent); background: var(--info-bg); }
+.strip .rezerve small { color: var(--info); }
+.strip .oynaniyor { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 16%, var(--panel-2)); }
+.strip .oynaniyor small { color: var(--gold); }
+.strip .oynandi { background: var(--good-bg); border-color: transparent; }
+.strip .oynandi small { color: var(--good); }
+.strip .iptal, .strip .gelmedi { background: var(--bad-bg); border-color: transparent; }
+.strip .iptal small, .strip .gelmedi small { color: var(--bad); }
+.strip-detail { margin-top: 10px; display: flex; flex-direction: column; gap: 3px; font-size: 13px; color: var(--text-2); }
+.strip-detail b { color: var(--text); }
+.icon-btn { background: var(--panel-2); border: 1px solid var(--card-line); color: var(--text-2); border-radius: 10px; width: 34px; height: 30px; display: grid; place-items: center; }
+
+/* kısa defter */
+.tut-mini { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--panel); border: 1px solid color-mix(in srgb, var(--gold) 35%, var(--card-line)); }
+.tut-mini .tut-n { font: 800 13px var(--head-font); color: var(--gold-ink); background: var(--gold); border-radius: 6px; padding: 2px 6px; flex: none; }
+.tut-mini button.go { flex: 1; text-align: left; background: none; border: 0; color: var(--text); font: 600 13.5px var(--body-font); padding: 0; }
+.tut-mini button.go small { display: block; color: var(--muted); font-weight: 500; font-size: 12px; margin-top: 2px; }
+.tut-mini .tut-x { flex: none; background: none; border: 0; }

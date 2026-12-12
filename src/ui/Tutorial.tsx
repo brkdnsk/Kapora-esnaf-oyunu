@@ -1,5 +1,6 @@
 import { useGame, useS } from './store';
-import { Circle, CircleCheck, Lightbulb, NotebookPen, X } from 'lucide-react';
+import { useState } from 'react';
+import { Lightbulb, NotebookPen, X } from 'lucide-react';
 import { Ico } from './icons';
 
 /** Dayının defteri: ilk günlerde yol gösteren, kendiliğinden işaretlenen yapılacaklar listesi */
@@ -15,6 +16,7 @@ export const TUT_STEPS: { id: string; title: string; tip: string; tab?: string }
 export function TutorialCard() {
   const s = useS();
   const { tut, tutHidden, hideTut, setTab } = useGame();
+  const [open, setOpen] = useState(false);
   if (tutHidden || s.day > 3) return null;
   const done = new Set(tut);
   if (s.day > 1) done.add('gun');
@@ -22,21 +24,13 @@ export function TutorialCard() {
   if (!left.length) return null;
   const cur = left[0];
   return (
-    <section className="card tut">
-      <div className="tut-h">
-        <b><Ico icon={NotebookPen} size={17} /> Dayının defteri</b>
-        <small>{TUT_STEPS.length - left.length}/{TUT_STEPS.length}</small>
-        <button className="tut-x" onClick={hideTut} aria-label="Defteri kapat"><Ico icon={X} size={16} /></button>
-      </div>
-      <ul>
-        {TUT_STEPS.map((x) => (
-          <li key={x.id} className={done.has(x.id) ? 'done' : x.id === cur.id ? 'cur' : ''}>
-            <span><Ico icon={done.has(x.id) ? CircleCheck : Circle} size={16} /></span>
-            {x.tab && !done.has(x.id) ? <button onClick={() => setTab(x.tab as never)}>{x.title}</button> : <em>{x.title}</em>}
-          </li>
-        ))}
-      </ul>
-      <p className="tut-tip"><Ico icon={Lightbulb} size={15} /> <span>{cur.tip}</span></p>
+    <section className="tut-mini">
+      <span className="tut-n">{TUT_STEPS.length - left.length + 1}/{TUT_STEPS.length}</span>
+      <button className="go" onClick={() => (open || !cur.tab ? setOpen(!open) : (setOpen(true), setTab(cur.tab as never)))}>
+        <Ico icon={NotebookPen} size={14} /> {cur.title}
+        {open && <small>{cur.tip}</small>}
+      </button>
+      <button className="tut-x" onClick={hideTut} aria-label="Defteri kapat"><Ico icon={X} size={16} /></button>
     </section>
   );
 }

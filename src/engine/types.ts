@@ -1,6 +1,8 @@
 export type Money = number;
 export type Tone = 'info' | 'good' | 'bad' | 'warn';
 export type FacilityKey = 'zemin' | 'isik' | 'soyunma' | 'kantin';
+/** Sonradan satın alınıp kilidi açılan tesisler */
+export type ExtraKey = 'cit' | 'dus' | 'kamera' | 'ses' | 'otopark' | 'cati' | 'isitma' | 'tribun' | 'okul' | 'fizyo';
 export type SlotStatus = 'bos' | 'rezerve' | 'oynaniyor' | 'oynandi' | 'iptal' | 'gelmedi';
 export type TxCategory =
   | 'saha' | 'kantin' | 'arac' | 'tamir' | 'bakim' | 'yatirim_tesis'
@@ -52,6 +54,8 @@ export interface PitchSlot {
 export interface Pitch {
   basePrice: Money;
   facilities: Record<FacilityKey, Facility>;
+  /** Satın alınmış ek tesisler (eski kayıtlarda yok) */
+  extras?: Partial<Record<ExtraKey, Facility>>;
   slots: PitchSlot[];
   teams: Team[];
   kantinBoostDays: number;

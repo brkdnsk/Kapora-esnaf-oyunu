@@ -1,6 +1,8 @@
-import { FACILITY_LABEL, hourLabel, MAINTENANCE, money, pitch, staff, UPGRADES, type FacilityKey, type PitchSlot } from '../../engine';
-import { ArrowUpCircle } from 'lucide-react';
-import { Ico } from '../icons';
+import { clock, FACILITY_LABEL, hourLabel, MAINTENANCE, money, pitch, staff, UPGRADES, type FacilityKey, type PitchSlot } from '../../engine';
+import { useEffect, useState } from 'react';
+import { ArrowUpCircle, Settings2, X } from 'lucide-react';
+import { PitchScene } from '../Scene';
+import { clean, Ico } from '../icons';
 import { Bar, Btn, Card, LogFeed } from '../common';
 import { useGame, useS } from '../store';
 import { TutorialCard } from '../Tutorial';
@@ -15,79 +17,63 @@ const STATUS: Record<PitchSlot['status'], { label: string; cls: string }> = {
   gelmedi: { label: 'Gelmedi', cls: 'bad' },
 };
 
-const BIZ_SIGN = { kahvehane: 'Kahvehane', yikama: 'Oto yıkama', lastikci: 'Lastikçi' } as const;
-
-function PitchScene() {
+function Ticker() {
   const s = useS();
-  const live = s.pitch.slots.find((x) => x.status === 'oynaniyor');
-  const night = s.minute >= 18 * 60;
-  const q = pitch.quality(s);
-  // kantin kuyruğu: maç sırasında kalabalık, kantin seviyesine göre
-  const k = s.pitch.facilities.kantin.level;
-  const queue = live ? Math.min(6, 1 + k + (s.pitch.kantinBoostDays > 0 ? 2 : 0)) : night ? Math.min(2, k) : 0;
-  const bizOwned = (Object.keys(s.biz ?? {}) as (keyof typeof BIZ_SIGN)[]).filter((b) => (s.biz?.[b]?.level ?? 0) > 0);
+  const [i, setI] = useState(0);
+  const [all, setAll] = useState(false);
+  const recent = s.log.slice(-4).reverse();
+  useEffect(() => { setI(0); }, [s.log.length]);
+  useEffect(() => {
+    if (recent.length < 2) return;
+    const t = setInterval(() => setI((x) => (x + 1) % recent.length), 4200);
+    return () => clearInterval(t);
+  }, [recent.length]);
+  const l = recent[i];
+  if (!l) return null;
+  if (all) return (
+    <Card title="Son olaylar" right={<button className="icon-btn" onClick={() => setAll(false)} aria-label="Kapat"><Ico icon={X} size={16} /></button>}>
+      <LogFeed entries={s.log} limit={8} />
+    </Card>
+  );
   return (
-    <div className={`pitch ${night ? 'night' : ''} ${live ? 'live' : ''}`} style={{ ['--grass' as string]: `${Math.round(q)}` }}>
-      <div className="pitch-field">
-        <span className="pitch-center" />
-        <span className="pitch-box l" />
-        <span className="pitch-box r" />
-        {live && (
-          <>
-            <span className="ball" />
-            {Array.from({ length: 10 }).map((_, i) => (
-              <span key={i} className={`dot ${i < 5 ? 'a' : 'b'}`} style={{ ['--i' as string]: i }} />
-            ))}
-          </>
-        )}
-      </div>
-      <div className="pitch-caption">
-        {live ? (
-          <>
-            <b>{live.teamName}</b> sahada · {hourLabel(live.hour)}
-          </>
-        ) : night ? (
-          'Projektörler hazır, sıradaki maç bekleniyor'
-        ) : (
-          'Saha gündüz boş. Akşam 19:00–24:00 maç saatleri.'
-        )}
-      </div>
-      {night && <div className="lights" />}
-      <div className="pitch-side">
-        <span className="kantin-sign">Kantin</span>
-        {Array.from({ length: queue }).map((_, i) => <span key={i} className="q-dot" style={{ ['--i' as string]: i }} />)}
-        <span className="pitch-biz">
-          {bizOwned.map((b) => <span key={b} className="biz-sign">{BIZ_SIGN[b]}</span>)}
-        </span>
-      </div>
+    <div className={`ticker ${l.tone}`} onClick={() => setAll(true)}>
+      <time>{clock(l.minute)}</time>
+      <span key={`${l.day}-${l.minute}-${i}`}>{clean(l.text)}</span>
+      <button aria-label="Tüm olaylar">Tümü</button>
     </div>
   );
 }
 
 function Slots() {
   const s = useS();
+  const [sel, setSel] = useState<number | null>(null);
+  const [settings, setSettings] = useState(false);
   const filled = s.pitch.slots.filter((x) => x.status !== 'bos' && x.status !== 'iptal').length;
+  const cur = s.pitch.slots.find((x) => x.hour === sel);
   return (
-    <Card title="Bu akşamın maçları" right={<span className="chip">{filled}/5 dolu</span>}>
-      <ul className="slots">
-        {s.pitch.slots.map((sl) => {
-          const st = STATUS[sl.status];
-          return (
-            <li key={sl.hour} className={`slot ${sl.status}`}>
-              <time>{hourLabel(sl.hour)}</time>
-              <div className="slot-main">
-                <b>{sl.teamName || (sl.callPending ? 'Telefonda biri var' : 'Boş')}</b>
-                <small>
-                  {sl.status === 'bos' ? `Talep ${pitch.demand(s, sl.hour) > 1.1 ? 'yüksek' : pitch.demand(s, sl.hour) > 0.7 ? 'orta' : 'düşük'}` : money(sl.price)}
-                  {sl.regular && ' · sabit'}
-                  {sl.deposit > 0 && ' · kaporalı'}
-                </small>
-              </div>
-              <span className={`chip ${st.cls}`}>{st.label}</span>
-            </li>
-          );
-        })}
-      </ul>
+    <Card title="Bu akşam" right={<><span className="chip">{filled}/5 dolu</span><button className="icon-btn" onClick={() => setSettings(true)} aria-label="Saha ayarları"><Ico icon={Settings2} size={16} /></button></>}>
+      <div className="strip">
+        {s.pitch.slots.map((sl) => (
+          <button key={sl.hour} className={sl.status} onClick={() => setSel(sel === sl.hour ? null : sl.hour)}>
+            <time>{hourLabel(sl.hour).slice(0, 2)}</time>
+            <small>{sl.status === 'bos' ? (sl.callPending ? 'Telefon' : 'Boş') : sl.status === 'oynaniyor' ? 'Sahada' : sl.status === 'oynandi' ? '✓ ' + money(sl.price).replace(' ₺', '') : sl.status === 'iptal' ? 'İptal' : sl.status === 'gelmedi' ? 'Gelmedi' : sl.teamName.split(' ')[0]}</small>
+          </button>
+        ))}
+      </div>
+      {cur && (
+        <div className="strip-detail">
+          <b>{hourLabel(cur.hour)} · {cur.teamName || 'Boş saat'}</b>
+          <span>{cur.status === 'bos' ? `Talep ${pitch.demand(s, cur.hour) > 1.1 ? 'yüksek' : pitch.demand(s, cur.hour) > 0.7 ? 'orta' : 'düşük'}, fiyat ${money(s.pitch.basePrice)}` : `${money(cur.price)}${cur.regular ? ', sabit takım' : ''}${cur.deposit > 0 ? ', kaporalı' : ''}${cur.captain ? `, kaptan ${cur.captain}` : ''}`}</span>
+        </div>
+      )}
+      {settings && (
+        <div className="overlay" onClick={() => setSettings(false)}>
+          <div className="sheet" onClick={(e) => e.stopPropagation()}>
+            <PriceControl />
+            <Btn kind="ghost" onClick={() => setSettings(false)}>Tamam</Btn>
+          </div>
+        </div>
+      )}
     </Card>
   );
 }
@@ -178,14 +164,11 @@ export function SahaView() {
   const s = useS();
   return (
     <div className="stack">
-      <TutorialCard />
-      <JobsCard />
       <PitchScene />
-      <Card title="Son olaylar">
-        <LogFeed entries={s.log} limit={5} />
-      </Card>
+      <TutorialCard />
+      <Ticker />
+      <JobsCard />
       <Slots />
-      <PriceControl />
       <Facilities />
     </div>
   );

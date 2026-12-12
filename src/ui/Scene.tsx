@@ -1,0 +1,313 @@
+import { useEffect, useRef, useState } from 'react';
+import { hourLabel, pitch, type ExtraKey, type GameState } from '../engine';
+import { useS } from './store';
+
+/**
+ * Ana sayfadaki canlı saha. Hafif yukarıdan bakış (yamuk saha), gündüz sahacı ve
+ * çocuklar, akşam maç, gece projektör ışığı. Satın alınan her tesis sahnede görünür.
+ */
+
+const W = 360, H = 250;
+// sahanın yamuk köşeleri
+const TOP = 62, BOT = 196, TL = 78, TR = 282, BL = 30, BR = 330;
+function P(u: number, v: number): [number, number] {
+  const y = TOP + v * (BOT - TOP);
+  const xl = TL + (BL - TL) * v, xr = TR + (BR - TR) * v;
+  return [xl + u * (xr - xl), y];
+}
+const depth = (v: number) => 1.05 + 0.4 * v;
+
+const KITS = ['#f3c94b', '#ff6355', '#5fb3ff', '#f4f4f4', '#b18cff', '#44d27a', '#ff9f43', '#1f2a24'];
+function kitOf(name: string, salt = 0) {
+  let h = salt;
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return KITS[h % KITS.length];
+}
+
+export const ext = (s: GameState, k: ExtraKey) => s.pitch.extras?.[k]?.level ?? 0;
+
+interface Mover { u: number; v: number; tu: number; tv: number; side: 0 | 1; role: number }
+
+export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
+  const s = useS();
+  const live = s.pitch.slots.find((x) => x.status === 'oynaniyor');
+  const night = s.minute >= 18 * 60 + 30;
+  const dusk = !night && s.minute >= 17 * 60;
+  const q = pitch.quality(s);
+  const isik = s.pitch.facilities.isik.level;
+  const kantinLv = s.pitch.facilities.kantin.level;
+  const e = (k: ExtraKey) => ext(s, k);
+  const school = e('okul') > 0 && !live && s.minute >= 16 * 60 && s.minute < 18 * 60 && s.day % 7 < 5;
+  const mode: 'match' | 'school' | 'idle' = live ? 'match' : school ? 'school' : 'idle';
+  const kitA = live ? kitOf(live.teamName, 1) : '#f3c94b';
+  let kitB = live ? kitOf(live.teamName, 7) : '#f4f4f4';
+  if (kitB === kitA) kitB = kitA === '#f4f4f4' ? '#ff6355' : '#f4f4f4';
+  const queue = live ? Math.min(7, 1 + kantinLv + (s.pitch.kantinBoostDays > 0 ? 2 : 0) + (e('tribun') ? 2 : 0)) : night ? Math.min(2, kantinLv) : 0;
+  const cars = Math.min(8, (live ? 4 : night ? 2 : 1) + e('otopark') * 2);
+  const crowd = live && e('tribun') ? 10 + e('tribun') * 8 : 0;
+  const grass = `hsl(${118 + q / 10}, ${28 + q / 3.2}%, ${night ? 20 + q / 12 : 26 + q / 9}%)`;
+  const bizOwned = (['kahvehane', 'yikama', 'lastikci'] as const).filter((b) => (s.biz?.[b]?.level ?? 0) > 0);
+
+  // --- hareket: oyuncular, top, gol ---
+  const svg = useRef<SVGSVGElement>(null);
+  const [goal, setGoal] = useState<{ k: number; side: 0 | 1 } | null>(null);
+  useEffect(() => {
+    const root = svg.current;
+    if (!root) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const n = mode === 'match' ? 10 : mode === 'school' ? 7 : 2;
+    const movers: Mover[] = Array.from({ length: n }, (_, i) => {
+      const side = (i % 2) as 0 | 1;
+      const u = mode === 'match' ? (side ? 0.62 : 0.38) + (Math.random() - 0.5) * 0.3 : 0.2 + Math.random() * 0.5;
+      const v = 0.15 + Math.random() * 0.7;
+      return { u, v, tu: u, tv: v, side, role: i };
+    });
+    const ball = { u: 0.5, v: 0.5, tu: 0.5, tv: 0.5 };
+    let holder = 0, nextPass = 0, nextGoal = performance.now() + 7000 + Math.random() * 7000, raf = 0, last = performance.now();
+    const els = [...root.querySelectorAll<SVGGElement>('.mv')];
+    const ballEl = root.querySelector<SVGCircleElement>('.ballc');
+    const draw = () => {
+      movers.forEach((m, i) => {
+        const el = els[i];
+        if (!el) return;
+        const [x, y] = P(m.u, m.v);
+        el.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${depth(m.v).toFixed(2)})`);
+      });
+      if (ballEl) {
+        const [x, y] = P(ball.u, ball.v);
+        ballEl.setAttribute('cx', x.toFixed(1));
+        ballEl.setAttribute('cy', y.toFixed(1));
+        ballEl.setAttribute('r', (2.6 * depth(ball.v)).toFixed(2));
+      }
+    };
+    const tick = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      if (mode === 'match') {
+        if (now > nextGoal) {
+          // atak: top kaleye
+          const side = movers[holder].side;
+          ball.tu = side ? 0.015 : 0.985;
+          ball.tv = 0.42 + Math.random() * 0.16;
+          nextGoal = now + 9000 + Math.random() * 9000;
+          nextPass = now + 1600;
+          setTimeout(() => setGoal({ k: now, side }), 450);
+        } else if (now > nextPass) {
+          holder = Math.floor(Math.random() * movers.length);
+          const h = movers[holder];
+          ball.tu = h.u; ball.tv = h.v;
+          nextPass = now + 700 + Math.random() * 900;
+        }
+        movers.forEach((m, i) => {
+          if (Math.random() < dt * 0.9) {
+            const pull = i === holder ? 0 : 0.55;
+            m.tu = Math.min(0.95, Math.max(0.05, ball.u * pull + (m.side ? 0.6 : 0.4) * (1 - pull) + (Math.random() - 0.5) * 0.35));
+            m.tv = Math.min(0.92, Math.max(0.08, ball.v * pull + m.v * (1 - pull) + (Math.random() - 0.5) * 0.4));
+          }
+        });
+      } else if (mode === 'school') {
+        // çocuklar koni arasında dripling
+        movers.forEach((m, i) => {
+          if (Math.random() < dt * 0.7) { m.tu = 0.15 + (i / movers.length) * 0.35 + Math.random() * 0.08; m.tv = 0.2 + Math.random() * 0.6; }
+        });
+        if (now > nextPass) { const h = movers[Math.floor(Math.random() * movers.length)]; ball.tu = h.u; ball.tv = h.v; nextPass = now + 900; }
+      } else {
+        // gündüz: sahacı fırça çekiyor, biri top sektiriyor
+        const sw = movers[0];
+        if (Math.abs(sw.u - sw.tu) < 0.01) { sw.tu = sw.tu > 0.5 ? 0.1 : 0.9; sw.tv = Math.min(0.9, sw.v + 0.08 > 0.9 ? 0.15 : sw.v + 0.08); }
+        const kid = movers[1];
+        if (kid && Math.random() < dt * 0.4) { kid.tu = 0.6 + Math.random() * 0.3; kid.tv = 0.3 + Math.random() * 0.4; }
+        if (kid) { ball.tu = kid.u + 0.02; ball.tv = kid.v + Math.sin(now / 160) * 0.015; }
+      }
+      const sp = mode === 'idle' ? 0.9 : 2.2;
+      movers.forEach((m, i) => {
+        const k = mode === 'idle' && i === 0 ? 0.6 : sp;
+        m.u += (m.tu - m.u) * Math.min(1, dt * k);
+        m.v += (m.tv - m.v) * Math.min(1, dt * k);
+      });
+      ball.u += (ball.tu - ball.u) * Math.min(1, dt * 5);
+      ball.v += (ball.tv - ball.v) * Math.min(1, dt * 5);
+      draw();
+      if (!document.hidden) raf = requestAnimationFrame(tick);
+    };
+    draw();
+    if (reduce) return;
+    raf = requestAnimationFrame(tick);
+    const vis = () => { if (!document.hidden) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+    document.addEventListener('visibilitychange', vis);
+    return () => { cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', vis); };
+  }, [mode, live?.hour]);
+
+  const pick = (w: string) => () => onPick?.(w);
+  const n = mode === 'match' ? 10 : mode === 'school' ? 7 : 2;
+  const corners: [number, number, number][] = [[TL - 14, TOP - 6, 0.8], [TR + 14, TOP - 6, 0.8], [BL - 16, BOT + 10, 1], [BR + 16, BOT + 10, 1]];
+  const lightsOn = night && (live || s.minute < 24 * 60);
+  const fieldPath = `M${TL},${TOP} L${TR},${TOP} L${BR},${BOT} L${BL},${BOT} Z`;
+  const [cx, cy] = P(0.5, 0.5);
+
+  return (
+    <div className={`scene ${night ? 'night' : dusk ? 'dusk' : 'day'} ${live ? 'live' : ''}`}>
+      <svg ref={svg} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={live ? `${live.teamName} sahada` : 'Halı saha'}>
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={night ? '#07100b' : dusk ? '#2a2316' : '#16251b'} />
+            <stop offset="1" stopColor={night ? '#0d1a12' : '#1b2c20'} />
+          </linearGradient>
+          <radialGradient id="beam" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0" stopColor="#ffe9a8" stopOpacity={isik >= 2 ? 0.34 : 0.26} />
+            <stop offset="1" stopColor="#ffe9a8" stopOpacity="0" />
+          </radialGradient>
+          <pattern id="stripes" width="24" height="250" patternUnits="userSpaceOnUse">
+            <rect width="12" height="250" fill="#ffffff" opacity="0.045" />
+          </pattern>
+          <clipPath id="fieldclip"><path d={fieldPath} /></clipPath>
+        </defs>
+        <rect width={W} height={H} fill="url(#sky)" />
+
+        {/* arka plan: şehir silueti ya da tribün */}
+        {e('tribun') ? (
+          <g className="tribune" onClick={pick('tribun')}>
+            {[0, 1, 2].map((r) => (
+              <rect key={r} x={TL - 20 + r * 4} y={14 + r * 12} width={TR - TL + 40 - r * 8} height={11} rx="2" fill={r % 2 ? '#2b3b30' : '#33463a'} />
+            ))}
+            {Array.from({ length: crowd }).map((_, i) => (
+              <circle key={i} className="fan" cx={TL - 12 + ((i * 37) % (TR - TL + 24))} cy={20 + (i % 3) * 12} r="3.2" fill={KITS[i % 6]} style={{ ['--i' as string]: i % 7 }} />
+            ))}
+          </g>
+        ) : (
+          <g opacity="0.55">
+            {[[20, 28], [52, 18], [84, 34], [250, 22], [286, 30], [318, 16]].map(([x, h], i) => (
+              <rect key={i} x={x} y={52 - h} width="26" height={h} fill="#0a140e" />
+            ))}
+            {night && [[28, 34], [60, 26], [292, 38], [324, 24]].map(([x, y], i) => <rect key={i} x={x} y={y} width="4" height="4" fill="#f3c94b" opacity="0.6" />)}
+          </g>
+        )}
+
+        {/* otopark */}
+        <g className="parking" onClick={pick('otopark')}>
+          {e('otopark') > 0 && <rect x={W - 86} y={BOT + 18} width="80" height="30" rx="3" fill="#1a231d" stroke="#2c3a31" />}
+          {Array.from({ length: e('otopark') ? cars : Math.min(cars, 2) }).map((_, i) => (
+            <rect key={i} x={W - 82 + (i % 4) * 19} y={BOT + 21 + Math.floor(i / 4) * 13} width="15" height="9" rx="2.5" fill={KITS[(i * 3 + 2) % KITS.length]} opacity="0.85" />
+          ))}
+        </g>
+
+        {/* çit */}
+        {e('cit') > 0 && (
+          <path d={`M${TL - 10},${TOP - 8} L${TR + 10},${TOP - 8} L${BR + 14},${BOT + 8} L${BL - 14},${BOT + 8} Z`} fill="none" stroke="#9fb3a4" strokeOpacity="0.45" strokeWidth="1.5" strokeDasharray="3 2" onClick={pick('cit')} />
+        )}
+
+        {/* saha */}
+        <g onClick={pick('zemin')}>
+          <path d={fieldPath} fill={grass} />
+          <g clipPath="url(#fieldclip)"><rect width={W} height={H} fill="url(#stripes)" /></g>
+          <path d={fieldPath} fill="none" stroke="#fff" strokeOpacity="0.75" strokeWidth="1.6" />
+          <line x1={(TL + TR) / 2} y1={TOP} x2={(BL + BR) / 2} y2={BOT} stroke="#fff" strokeOpacity="0.7" strokeWidth="1.4" />
+          <ellipse cx={cx} cy={cy} rx="24" ry="15" fill="none" stroke="#fff" strokeOpacity="0.7" strokeWidth="1.4" />
+          {/* ceza sahaları */}
+          {[0, 1].map((sd) => {
+            const u0 = sd ? 0.86 : 0, u1 = sd ? 1 : 0.14;
+            const a = P(u0, 0.28), b = P(u1, 0.28), c = P(u1, 0.72), d = P(u0, 0.72);
+            return <path key={sd} d={`M${a} L${b} L${c} L${d} Z`} fill="none" stroke="#fff" strokeOpacity="0.6" strokeWidth="1.3" />;
+          })}
+          {/* kaleler */}
+          {[0, 1].map((sd) => {
+            const [x1, y1] = P(sd, 0.42), [x2, y2] = P(sd, 0.58);
+            const dx = sd ? 9 : -9;
+            return (
+              <g key={sd} className={`goalnet ${goal && goal.side === (sd ? 0 : 1) ? 'shake' : ''}`} key-goal={goal?.k}>
+                <path d={`M${x1},${y1} L${x1 + dx},${y1 - 4} L${x2 + dx},${y2 - 4} L${x2},${y2}`} fill="#ffffff22" stroke="#fff" strokeWidth="1.6" />
+              </g>
+            );
+          })}
+          {school && [0.18, 0.28, 0.38, 0.48].map((u, i) => { const [x, y] = P(u, 0.3 + (i % 2) * 0.4); return <path key={i} d={`M${x - 3},${y} L${x},${y - 6} L${x + 3},${y} Z`} fill="#ff9f43" />; })}
+          {/* oyuncular */}
+          {Array.from({ length: n }).map((_, i) => (
+            <g key={`${mode}-${i}`} className="mv">
+              <ellipse cx="0" cy="1" rx="4" ry="1.6" fill="#000" opacity="0.3" />
+              {mode === 'idle' && i === 0 ? (
+                <>
+                  <rect x="-2.5" y="-9" width="5" height="9" rx="2" fill="#5fb3ff" />
+                  <circle cx="0" cy="-11" r="2.4" fill="#e8c39e" />
+                  <line x1="2" y1="-4" x2="8" y2="1" stroke="#c9a46a" strokeWidth="1.5" />
+                </>
+              ) : (
+                <>
+                  <rect x="-2.6" y="-9" width="5.2" height="8" rx="2" fill={mode === 'match' ? (i % 2 ? kitB : kitA) : mode === 'school' ? '#ff9f43' : '#f4f4f4'} stroke="#0006" strokeWidth="0.6" />
+                  <circle cx="0" cy="-11" r={mode === 'school' ? 2 : 2.4} fill="#e8c39e" />
+                </>
+              )}
+            </g>
+          ))}
+          <circle className="ballc" r="2.6" fill="#fff" stroke="#0008" strokeWidth="0.6" />
+        </g>
+
+        {/* çatı */}
+        {e('cati') > 0 && (
+          <g className="roof" onClick={pick('cati')} pointerEvents="visibleStroke">
+            {[0.15, 0.38, 0.62, 0.85].map((u, i) => {
+              const [x1, y1] = P(u, 0), [x2, y2] = P(u, 1);
+              return <path key={i} d={`M${x1},${y1 - 6} Q${(x1 + x2) / 2},${(y1 + y2) / 2 - 70} ${x2},${y2 + 4}`} fill="none" stroke="#c8d6cc" strokeOpacity="0.28" strokeWidth="2" />;
+            })}
+            {e('isitma') > 0 && [0.25, 0.75].map((u, i) => { const [x, y] = P(u, 0); return <rect key={i} x={x - 6} y={y - 30} width="12" height="5" rx="2" fill="#ff9f43" opacity={night ? 0.9 : 0.6} className="heater" />; })}
+          </g>
+        )}
+
+        {/* projektörler */}
+        {lightsOn && <g className="beams" clipPath="url(#fieldclip)">
+          {corners.map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx="150" ry="95" fill="url(#beam)" />)}
+        </g>}
+        {corners.map(([x, y, sc], i) => (
+          <g key={i} transform={`translate(${x} ${y}) scale(${sc})`} onClick={pick('isik')}>
+            <line x1="0" y1="0" x2="0" y2="-38" stroke="#7d8c82" strokeWidth="2" />
+            <rect x="-7" y="-44" width="14" height="7" rx="1.5" fill={lightsOn ? '#fff4c8' : '#56645a'} className={lightsOn ? 'lamp on' : 'lamp'} />
+            {lightsOn && <circle cx="0" cy="-40" r="12" fill="#ffe9a8" opacity="0.18" />}
+            {e('kamera') > 0 && i < 2 && <g onClick={pick('kamera')}><rect x="3" y="-30" width="7" height="4" rx="1" fill="#cfd8d2" /><circle cx="10.5" cy="-28" r="1.2" fill="#ff6355" className="rec" /></g>}
+            {e('ses') > 0 && i >= 2 && <g onClick={pick('ses')}><rect x="-9" y="-28" width="5" height="7" rx="1" fill="#2a332d" stroke="#8a978e" strokeWidth="0.6" />{live && <path className="wave" d="M-11,-27 q-4,2.5 0,5" fill="none" stroke="#f3c94b" strokeWidth="1" />}</g>}
+          </g>
+        ))}
+
+        {/* alt şerit: soyunma, kantin, ek binalar */}
+        <g className="buildings">
+          <g onClick={pick('soyunma')}>
+            <rect x="6" y={BOT + 18} width="46" height="26" rx="3" fill="#24332a" stroke="#34473b" />
+            <text x="29" y={BOT + 34} textAnchor="middle" className="sc-lbl">Soyunma</text>
+            {e('dus') > 0 && (live || night) && [0, 1, 2].map((i) => <circle key={i} className="steam" cx={18 + i * 9} cy={BOT + 14} r="3" fill="#fff" style={{ ['--i' as string]: i }} />)}
+          </g>
+          <g onClick={pick('kantin')}>
+            <rect x="58" y={BOT + 18} width="50" height="26" rx="3" fill="#2d2a1c" stroke="#4a4426" />
+            <path d={`M56,${BOT + 18} h54 l-4,-6 h-46 z`} fill="#f3c94b" />
+            <text x="83" y={BOT + 36} textAnchor="middle" className="sc-lbl gold">Kantin</text>
+            {Array.from({ length: queue }).map((_, i) => (
+              <g key={i} className="queuer" style={{ ['--i' as string]: i }} transform={`translate(${116 + i * 9} ${BOT + 40})`}>
+                <rect x="-2.4" y="-8" width="4.8" height="7" rx="2" fill={KITS[(i + 2) % KITS.length]} />
+                <circle cx="0" cy="-10" r="2.2" fill="#e8c39e" />
+              </g>
+            ))}
+          </g>
+          {e('fizyo') > 0 && (
+            <g onClick={pick('fizyo')}>
+              <rect x={W - 150} y={BOT + 22} width="34" height="22" rx="3" fill="#1f2d36" stroke="#2f4552" />
+              <path d={`M${W - 135},${BOT + 27} h4 v4 h4 v4 h-4 v4 h-4 v-4 h-4 v-4 h4 z`} fill="#44d27a" />
+            </g>
+          )}
+        </g>
+
+        {/* GOL */}
+        {goal && (
+          <g key={goal.k} className="goal-pop" onAnimationEnd={() => setGoal(null)}>
+            <text x={W / 2} y={TOP + 64} textAnchor="middle">GOL!</text>
+          </g>
+        )}
+      </svg>
+
+      {bizOwned.length > 0 && (
+        <div className="scene-biz">
+          {bizOwned.map((b) => <button key={b} onClick={pick(b)}>{b === 'kahvehane' ? 'Kahvehane' : b === 'yikama' ? 'Oto yıkama' : 'Lastikçi'}</button>)}
+        </div>
+      )}
+      <div className="scene-cap">
+        {live ? <><b>{live.teamName}</b> sahada <span>{hourLabel(live.hour)}</span></> : school ? <>Futbol okulu antrenmanda</> : night ? <>Projektörler yandı, sıradaki maç bekleniyor</> : <>Sahacı zemini hazırlıyor · maçlar 19:00'da</>}
+      </div>
+    </div>
+  );
+}
