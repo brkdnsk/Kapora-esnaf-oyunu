@@ -1,5 +1,7 @@
 # Halı saha büyüme planı
 
+> **Durum (12 Aralık 2026):** Altı fazın hepsi ilk sürüm olarak uygulandı ve yayında. Sonraki adım gerçek oyuncu testiyle sayıları ayarlamak.
+
 ## Bugünkü durum ve sorun
 
 - **Tesis:** zemin, ışık, soyunma ve kantin var. Her birinin tek bir yükseltmesi (Sv.2) ve bakım düğmesi var. Satın alınıp açılan, büyüdükçe genişleyen bir tesis yok.

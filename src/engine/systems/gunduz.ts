@@ -24,7 +24,7 @@ export function gunduzHourly(s: GameState, H: number) {
   s.pitch.daytime ??= {};
   const d = s.pitch.daytime;
   // şirket maçı teklifi: hafta içi öğlen
-  if (H === 11 && wd <= 4 && d.corpDay !== s.day && chance(s, 0.12 + quality(s) / 500)) {
+  if (H === 11 && wd <= 4 && d.corpDay !== s.day && (d.corpDay ?? -9) < s.day - 3 && chance(s, 0.07 + quality(s) / 900)) {
     d.corpDay = s.day;
     queueEvent(s, 'kurumsal_mac', { price: Math.round((s.pitch.basePrice * 1.25) / 100) * 100 });
   }
