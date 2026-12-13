@@ -9,12 +9,17 @@ import type { FacilityKey, GameState, PitchSlot, Team } from '../types';
 import * as tesis from './tesis';
 import { ek } from '../tr';
 import { menuDailyClose, menuMatchSales } from './kantin';
+import * as takim from './takim';
+import { LIG_KANTIN_MUL, ligMorning, ligPlayed } from './lig';
 
 const TEAM_A = ['Sanayi', 'Çarşı', 'Mahalle', 'Esnaf', 'Kuyumcular', 'Muhtarlık', 'Belediye', 'Öğretmenler', 'Yazılımcılar', 'Kasaplar', 'Pazarcılar', 'Emlakçılar', 'Lise 2009', 'Hastane', 'Sigortacılar', 'Kargocular', 'Berberler', 'Çaycılar'];
 const TEAM_B = ['Spor', 'Gücü', 'FK', 'United', 'Veteranlar', 'Yıldızları', 'SK', 'Kartalları'];
 export const CAPTAINS = ['Murat', 'Emre', 'Serkan', 'Hakan', 'Volkan', 'Okan', 'Tolga', 'Kerem', 'Onur', 'Cem', 'Uğur', 'Barış', 'Selim', 'Taner', 'Ferhat', 'Sinan', 'Erdem', 'Gökhan'];
 
-export function randomTeam(s: GameState) {
+/** Arayan takım: çoğunlukla tanıdık mahalle takımı, arada yabancı bir takım */
+export function randomTeam(s: GameState): { name: string; captain: string; reliability: number; team?: Team } {
+  const t = takim.callerTeam(s);
+  if (t) return { name: t.name, captain: t.captain, reliability: t.reliability, team: t };
   return {
     name: `${pick(s, TEAM_A)} ${pick(s, TEAM_B)}`,
     captain: pick(s, CAPTAINS),
@@ -50,7 +55,7 @@ export function demand(s: GameState, hour: number) {
 }
 
 export function emptySlot(hour: number, price: number): PitchSlot {
-  return { hour, price, status: 'bos', teamId: null, teamName: '', captain: '', regular: false, reliability: 0.8, deposit: 0, cancelChecked: false, callPending: false };
+  return { hour, price, status: 'bos', teamId: null, teamName: '', captain: '', regular: false, reliability: 0.8, deposit: 0, cancelChecked: false, callPending: false, lig: undefined };
 }
 
 export function bookSlot(
@@ -64,12 +69,14 @@ export function bookSlot(
   slot.teamName = t.name;
   slot.captain = t.captain;
   slot.reliability = t.reliability;
-  slot.price = t.price;
+  // mahalle takımının huyu fiyata yansır (pazarlıkçı indirim ister, titiz fazla öder)
+  slot.price = t.team && !t.team.regular ? round(t.price * takim.priceMul(t.team), 100) : t.price;
   slot.deposit = t.deposit ?? 0;
   slot.teamId = t.team?.id ?? null;
-  slot.regular = !!t.team;
+  slot.regular = !!t.team?.regular;
   slot.callPending = false;
   slot.cancelChecked = false;
+  slot.lig = undefined;
   if (slot.deposit > 0) addCash(s, slot.deposit, 'saha', `${t.name} kapora`);
 }
 
@@ -110,6 +117,7 @@ export function generateSlots(s: GameState) {
       bookSlot(s, team.hour, { name: team.name, captain: team.captain, reliability: team.reliability, price: team.price, team });
     }
   }
+  ligMorning(s);
 }
 
 export function lightCost(s: GameState) {
@@ -131,7 +139,8 @@ function startMatch(s: GameState, slot: PitchSlot) {
 function endMatch(s: GameState, slot: PitchSlot) {
   slot.status = 'oynandi';
   const due = Math.max(0, slot.price - slot.deposit);
-  const lateP = (1 - slot.reliability) * (slot.regular ? 0.25 : 0.32);
+  const team = teamOf(s, slot);
+  const lateP = (1 - slot.reliability) * (slot.regular ? 0.25 : 0.32) * takim.lateMul(team);
   if (due > 0 && (s.cooldowns.haftaya_vereyim ?? 0) <= s.day && chance(s, lateP)) {
     s.cooldowns.haftaya_vereyim = s.day + 3;
     queueEvent(s, 'haftaya_vereyim', { hour: slot.hour, amount: due, team: slot.teamName, captain: slot.captain });
@@ -140,7 +149,7 @@ function endMatch(s: GameState, slot: PitchSlot) {
   }
   // kantin
   const k = s.pitch.facilities.kantin;
-  const gross = BAL.kantinPerMatch[Math.min(k.level, 3)] * (0.35 + 0.65 * (k.condition / 100)) * (s.pitch.kantinBoostDays > 0 ? 1.5 : 1) * kantinFactor(s) * kantinBoost(s) * tesis.kantinMul(s) * randRange(s, 0.7, 1.3);
+  const gross = BAL.kantinPerMatch[Math.min(k.level, 3)] * (0.35 + 0.65 * (k.condition / 100)) * (s.pitch.kantinBoostDays > 0 ? 1.5 : 1) * kantinFactor(s) * kantinBoost(s) * tesis.kantinMul(s) * takim.kantinMul(team) * (slot.lig !== undefined ? LIG_KANTIN_MUL : 1) * randRange(s, 0.7, 1.3);
   addCash(s, gross * (1 - BAL.kantinCostRatio), 'kantin', `Kantin · ${hourLabel(slot.hour)}`);
   const bilet = tesis.tribuneIncome(s);
   if (bilet > 0) addCash(s, bilet, 'saha', `Tribün bileti · ${hourLabel(slot.hour)}`);
@@ -148,9 +157,10 @@ function endMatch(s: GameState, slot: PitchSlot) {
   if (hizmet > 0) addCash(s, hizmet, 'saha', `Tesis hizmetleri (havlu, park, video) · ${hourLabel(slot.hour)}`);
   menuMatchSales(s);
   tesis.extrasMatchWear(s);
+  if (slot.lig !== undefined) ligPlayed(s, slot.lig);
   // yıpranma
   const f = s.pitch.facilities;
-  const w = wearFactor(s);
+  const w = wearFactor(s) * takim.wearMul(team);
   f.zemin.condition = clamp(f.zemin.condition - 1.3 * w, 0, 100);
   f.soyunma.condition = clamp(f.soyunma.condition - 1.1 * w, 0, 100);
   f.isik.condition = clamp(f.isik.condition - 0.5 * w, 0, 100);
@@ -160,9 +170,8 @@ function endMatch(s: GameState, slot: PitchSlot) {
   // pahalı ama kötü saha: fiyat/kalite farkı memnuniyeti yer (2.500 ₺ ve kalite 50 denge)
   const overprice = Math.max(0, slot.price / 2500 - 1) * 40 - Math.max(0, q - 50) * 0.5;
   adjSat(s, (q - s.satisfaction) * 0.05 - Math.max(0, overprice) * 0.05);
-  const team = teamOf(s, slot);
   if (team) {
-    team.satisfaction = clamp(team.satisfaction + (q - 55) / 12 - Math.max(0, overprice) / 10, 0, 100);
+    takim.afterMatch(s, team, (q - 55) / 12 - Math.max(0, overprice) / 10);
     if (team.satisfaction < 25 && team.active) {
       team.active = false;
       log(s, overprice > 8 ? `${team.name} "bu paraya bu saha olmaz" deyip başka sahaya geçti.` : `${team.name} "saha bakımsız" diyip başka sahaya geçti.`, 'bad');
@@ -231,7 +240,7 @@ export function pitchHalfHourly(s: GameState) {
       } else log(s, `${t.name} kapora deyince vazgeçti.`, 'warn');
     } else {
       slot.callPending = true;
-      queueEvent(s, 'rezervasyon_talebi', { hour: slot.hour, team: t.name, captain: t.captain, rel: t.reliability, price: s.pitch.basePrice });
+      queueEvent(s, 'rezervasyon_talebi', { hour: slot.hour, team: t.name, captain: t.captain, rel: t.reliability, price: s.pitch.basePrice, teamId: t.team?.id });
     }
   }
 }

@@ -15,6 +15,7 @@ import { canContinueSeason, canDiscount, canPayNote, continueSeason, discountNot
 import { diff } from './difficulty';
 import { galleryOpen, canExpertise, canList, canOfferExpertise, canQuickSell, canRepair, carById, doExpertise, doList, doOfferExpertise, doQuickSell, doRepair, offerById } from './systems/gallery';
 import * as dayi from './systems/dayi';
+import * as lig from './systems/lig';
 import { canMaintain, canUpgrade, doMaintain, doUpgrade, PRICE_MAX, PRICE_MIN } from './systems/pitch';
 import * as kantin from './systems/kantin';
 import type { MenuKey } from './types';
@@ -58,6 +59,7 @@ export type Action =
   | { type: 'CAR_UNLIST'; id: string }
   | { type: 'CAR_QUICK_SELL'; id: string }
   | { type: 'DAYI_BORROW' }
+  | { type: 'LIG_START' }
   | { type: 'DAYI_DEPOSIT'; amount: number }
   | { type: 'NOTE_PAY'; id: string }
   | { type: 'NOTE_DISCOUNT'; id: string }
@@ -292,6 +294,10 @@ function stepInner(prev: GameState, action: Action): GameState {
       doQuickSell(s, v);
       break;
     }
+    case 'LIG_START':
+      if (lig.canStartLig(s)) return prev;
+      lig.startLig(s);
+      break;
     case 'DAYI_BORROW':
       if (dayi.canBorrow(s)) return prev;
       dayi.borrow(s);

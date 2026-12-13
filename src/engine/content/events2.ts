@@ -24,19 +24,24 @@ export const MORE_EVENTS: EventDef[] = [
       weight: 3, from: H(11), to: H(18), cooldown: 6, minDay: 2,
       can: (s) => s.pitch.teams.filter((t) => t.active && t.regular).length < 9,
       prepare: (s) => {
+        // sadakati yüksek, henüz sabit olmayan bir mahalle takımı
+        const cands = s.pitch.teams.filter((t) => t.active && !t.regular && t.satisfaction >= 55 && (t.played ?? 0) >= 2);
+        if (!cands.length) return null;
+        const tm = pick(s, cands);
         const wd = randInt(s, 0, 6);
         const taken = new Set(s.pitch.teams.filter((t) => t.active && t.regular && t.weekday === wd).map((t) => t.hour));
         const free = [20, 21, 22, 19].filter((h) => !taken.has(h));
         if (!free.length) return null;
-        const t = randomTeam(s);
-        return { ...t, wd, hour: free[0] };
+        return { id: tm.id, name: tm.name, captain: tm.captain, reliability: tm.reliability, wd, hour: free[0] };
       },
     },
     title: () => 'Sabit takım olmak istiyorlar',
     text: (c) => `${c.captain} (${c.name}): "Abi her ${WEEKDAYS[c.wd]} ${hourLabel(c.hour)} bizim olsun. Düzenli geliriz ama esnaf indirimi yaparsın artık."`,
     choices: (c, s) => {
       const add = (s: GameState, price: number, rel: number) => {
-        s.pitch.teams.push({ id: uid(s, 't'), name: c.name, captain: c.captain, regular: true, weekday: c.wd, hour: c.hour, price, reliability: rel, satisfaction: 60, active: true });
+        const tm = s.pitch.teams.find((t) => t.id === c.id);
+        if (tm) Object.assign(tm, { regular: true, weekday: c.wd, hour: c.hour, price, reliability: rel, satisfaction: Math.max(tm.satisfaction, 60) });
+        else s.pitch.teams.push({ id: uid(s, 't'), name: c.name, captain: c.captain, regular: true, weekday: c.wd, hour: c.hour, price, reliability: rel, satisfaction: 60, active: true });
         log(s, `${c.name} artık her ${WEEKDAYS[c.wd]} ${hourLabel(c.hour)} sabit (${money(price)}).`, 'good');
       };
       const p = s.pitch.basePrice;

@@ -12,6 +12,7 @@ import { ARCHETYPES, carById, carVisibleValue, payConsignor, revealAll, sellCar,
 import { startSell, type SellCtx } from '../systems/negotiation';
 import { borrow as dayiBorrow, canBorrow as dayiCan, isDayi, loanAmount as dayiAmount } from '../systems/dayi';
 import { bookSlot, demand, freeSlot, randomTeam, slotAt, teamOf } from '../systems/pitch';
+import { priceMul, TRAITS } from '../systems/takim';
 import { ek } from '../tr';
 
 const H = (h: number) => h * 60;
@@ -26,16 +27,23 @@ export const EVENT_DEFS: EventDef[] = [
     tag: 'saha',
     icon: '📞',
     title: () => 'Telefon çalıyor',
-    text: (c) => `${c.captain} (${c.team}): "Abi bu akşam ${hourLabel(c.hour)} boş mu? Bir saat yazar mısın?"`,
-    choices: (c) => {
+    text: (c, s) => {
+      const tm = s.pitch.teams.find((x) => x.id === c.teamId);
+      const who = tm?.played ? ` ${tm.played} maçtır bizde oynuyorlar.` : '';
+      return `${c.captain} (${c.team}): "Abi bu akşam ${hourLabel(c.hour)} boş mu? Bir saat yazar mısın?"${who}`;
+    },
+    choices: (c, s) => {
       const release = (s: GameState) => {
         const sl = slotAt(s, c.hour);
         if (sl) sl.callPending = false;
       };
-      const t = { name: c.team, captain: c.captain, reliability: c.rel };
+      const team = s.pitch.teams.find((x) => x.id === c.teamId);
+      const t = { name: c.team, captain: c.captain, reliability: c.rel, team };
+      const shown = team ? round(c.price * priceMul(team), 100) : c.price;
       return [
         {
-          label: `Yazdım, ${money(c.price)}`,
+          label: `Yazdım, ${money(shown)}`,
+          hint: team?.trait ? `${TRAITS[team.trait].label}: ${TRAITS[team.trait].hint}` : undefined,
           apply: (s) => {
             bookSlot(s, c.hour, { ...t, price: c.price });
             log(s, `${c.team} → ${hourLabel(c.hour)} yazıldı.`, 'good');

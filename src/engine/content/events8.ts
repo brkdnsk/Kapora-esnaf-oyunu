@@ -11,6 +11,22 @@ import { branchById } from '../systems/sube';
 /** Saha büyümesi kartları: gündüz işleri, şube, takım, yan işler */
 export const GROWTH_EVENTS: EventDef[] = [
   {
+    id: 'lig_sampiyon',
+    tag: 'saha',
+    icon: '🏆',
+    title: (c) => `Mahalle Ligi ${c.n}: şampiyon ${c.champ}`,
+    text: (c) => `Son düdük çaldı; ${c.champ} ${c.p} puanla şampiyon! Kaptan ${c.captain} sahanın ortasında: "Abi kupayı senin elinden alalım, tribüne de bir şeyler ikram et, mahalle burada."`,
+    choices: (_c, s) => [
+      {
+        label: 'Kupa töreni ve kantin ikramı',
+        hint: '3.000 ₺ · güven ve memnuniyet artar, yarın kantin dolu',
+        disabled: s.cash < 3000 ? 'Kasada yeterli para yok' : null,
+        apply: (s) => { addCash(s, -3000, 'saha', 'Lig kupa töreni'); adjTrust(s, 3); adjSat(s, 4); s.pitch.kantinBoostDays = Math.max(s.pitch.kantinBoostDays, 1); log(s, 'Konfeti, davul zurna, kantin bedava çay. Mahalle haftalarca konuştu.', 'good'); return 60; },
+      },
+      { label: 'Kupayı ver, sade tören', apply: (s) => { adjTrust(s, 1); log(s, 'Kupa verildi, fotoğraf çekildi. Yeni lig için takımlar şimdiden soruyor.', 'info'); } },
+    ],
+  },
+  {
     id: 'galeri_devir',
     tag: 'genel',
     icon: '🔑',

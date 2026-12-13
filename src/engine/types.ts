@@ -96,9 +96,18 @@ export interface Team {
   hour: number;
   price: Money;
   reliability: number; // 0..1
-  satisfaction: number; // 0..100
+  satisfaction: number; // 0..100 (sadakat)
   active: boolean;
+  /** Mahalle takımı huyu (eski kayıtlarda yok) */
+  trait?: TraitId;
+  /** Bizim sahada oynadığı maç */
+  played?: number;
+  /** Lig gücü 40..90 */
+  str?: number;
+  /** Küsüp gittiği gün: bir süre sonra geri dönebilir */
+  leftDay?: number;
 }
+export type TraitId = 'sadik' | 'cimri' | 'gurme' | 'asabi' | 'veresiye' | 'titiz';
 
 export type MenuKey = 'tost' | 'gozleme' | 'kumpir';
 
@@ -116,6 +125,8 @@ export interface PitchSlot {
   callPending: boolean;
   /** Bu maçta tezgâha geçildi mi */
   tezgah?: boolean;
+  /** Mahalle ligi maçıysa fikstür sırası */
+  lig?: number;
 }
 
 export interface Pitch {
@@ -337,6 +348,8 @@ export interface GameState {
   branches?: Branch[];
   /** Kendi futbol takımı ve lig */
   club?: Club;
+  /** Mahalle ligi (sahanın kendi ligi) */
+  lig?: Lig;
   /** Açılmış yeni işletmeler (eski kayıtlarda yok) */
   biz?: Partial<Record<BizId, BizState>>;
   /** Sezon: 1. sezon 30 gün; kazanınca devam edilebilir */
@@ -380,4 +393,15 @@ export interface GameState {
     /** Gün başındaki puan (gün raporu için) */
     xp0?: number;
   };
+}
+
+export interface LigFix { day: number; h: string; a: string; gh?: number; ga?: number }
+export interface Lig {
+  n: number;
+  teams: string[];
+  fix: LigFix[];
+  startDay: number;
+  hour: number;
+  done?: boolean;
+  history: { n: number; champ: string }[];
 }

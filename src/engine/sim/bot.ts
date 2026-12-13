@@ -6,6 +6,7 @@ import { openNotes, netWorth } from '../systems/finance';
 import { MAINTENANCE } from '../constants';
 import type { Difficulty } from '../difficulty';
 import { BIZ, BIZ_IDS, lockedReason } from '../systems/business';
+import { canStartLig, LIG_COST } from '../systems/lig';
 
 /**
  * pasif: olaylarda ilk seçeneği seçer, başka hiçbir şey yapmaz (alt sınır).
@@ -95,6 +96,8 @@ function plan(s: GameState): Action[] {
     const spare = s.cash - debtWithin(s, 7) - 30000;
     const id = BIZ_IDS.find((x) => !lockedReason(s, x));
     if (!process.env.NOBIZ && id && spare > BIZ[id].cost) out.push({ type: 'BIZ_OPEN', id, senet: false });
+    // mahalle ligi: kasa rahatsa kur
+    if (!process.env.NOLIG && !canStartLig(s) && s.cash - debtWithin(s, 3) > LIG_COST + 5000) out.push({ type: 'LIG_START' });
   }
   // stok: ekspertiz, tamir, ilan
   for (const v of s.gallery.vehicles) {

@@ -8,6 +8,7 @@ import type { GameState, Team } from './types';
 import { emptySlot, generateSlots } from './systems/pitch';
 import { addNote, netWorth } from './systems/finance';
 import { initMarket } from './systems/market';
+import { ensureTeams } from './systems/takim';
 import { galleryMorning } from './systems/gallery';
 import { makeStaff } from './systems/staff';
 
@@ -120,6 +121,7 @@ export function newGame(seed = Math.floor(Math.random() * 1e9), difficulty: Diff
     makeStaff(s, 'usta', 'lo', { name: 'Emir' }),
     makeStaff(s, 'sahaci', 'mid', { name: 'Nuri' }),
   ];
+  ensureTeams(s);
   applyPerks(s, perks);
   generateSlots(s);
   galleryMorning(s);

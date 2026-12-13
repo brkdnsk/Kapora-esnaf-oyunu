@@ -1,10 +1,11 @@
-import { clock, gunduz, hourLabel, kulup, money, pitch, sube, tesis, weekday } from '../../engine';
+import { clock, gunduz, hourLabel, kulup, lig, money, pitch, sube, tesis, weekday } from '../../engine';
 import { useEffect, useState } from 'react';
-import { Building2, Lock, Settings2, Shield, Warehouse, X } from 'lucide-react';
+import { Building2, Lock, Settings2, Shield, Trophy, Warehouse, X } from 'lucide-react';
 import { PitchScene } from '../Scene';
 import { isTesis, TesisGrid, TesisSheet } from '../Tesis';
 import { BranchesCard } from '../Sube';
 import { ClubCard } from '../Kulup';
+import { LigCard, TakimlarCard } from '../Lig';
 import { clean, Ico } from '../icons';
 import { Btn, Card, LogFeed, Overlay } from '../common';
 import { useGame, useS } from '../store';
@@ -142,7 +143,7 @@ function PriceControl() {
   );
 }
 
-type HubTab = 'tesis' | 'kulup' | 'sube';
+type HubTab = 'tesis' | 'lig' | 'kulup' | 'sube';
 let lastHub: HubTab = 'tesis';
 
 /** Tesisler, kulüp ve şubeler: uzun kaydırma yerine üç sekme */
@@ -156,6 +157,7 @@ function Hub({ onOpen }: { onOpen: (k: string) => void }) {
   const brBad = sube.branches(s).some((b) => b.condition < 40);
   const tabs: { k: HubTab; label: string; icon: typeof Shield; locked: boolean; dot?: 'bad' | 'gold' }[] = [
     { k: 'tesis', label: 'Tesisler', icon: Warehouse, locked: false, dot: worn ? 'bad' : undefined },
+    { k: 'lig', label: 'Lig', icon: Trophy, locked: false, dot: lig.todayFix(s)?.today ? 'gold' : undefined },
     { k: 'kulup', label: s.club ? s.club.name : 'Kulüp', icon: Shield, locked: !s.club && !!kulup.clubLocked(s), dot: matchToday ? 'gold' : undefined },
     { k: 'sube', label: 'Şubeler', icon: Building2, locked: !sube.branches(s).length && !!sube.branchLocked(s), dot: brBad ? 'bad' : undefined },
   ];
@@ -171,6 +173,7 @@ function Hub({ onOpen }: { onOpen: (k: string) => void }) {
         ))}
       </div>
       {tab === 'tesis' && <TesisGrid onOpen={onOpen} />}
+      {tab === 'lig' && <><LigCard /><TakimlarCard /></>}
       {tab === 'kulup' && <ClubCard />}
       {tab === 'sube' && <BranchesCard />}
     </>

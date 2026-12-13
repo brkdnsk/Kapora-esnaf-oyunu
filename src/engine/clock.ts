@@ -5,6 +5,7 @@ import type { GameState } from './types';
 import { beginClose, checkEnd, financeDailyClose, finishReport, netWorth, openNotes, settleOverdraft } from './systems/finance';
 import { galleryDailyClose, galleryHourly, galleryMorning } from './systems/gallery';
 import { closeMarket } from './systems/market';
+import { ensureTeams, teamsDailyClose } from './systems/takim';
 import { generateSlots, pitchDailyClose, pitchHalfHourly, pitchHourly } from './systems/pitch';
 import { money } from './format';
 import { staffDailyClose, staffMorning } from './systems/staff';
@@ -62,6 +63,7 @@ export function maybeFinalize(s: GameState) {
   staffDailyClose(s, s.pitch.slots.filter((x) => x.status === 'oynandi').length);
   galleryDailyClose(s);
   pitchDailyClose(s);
+  teamsDailyClose(s);
   bizDailyClose(s);
   branchesDailyClose(s);
   clubDailyClose(s);
@@ -82,6 +84,7 @@ export function startNextDay(s: GameState) {
   settleOverdraft(s);
   s.dayStartCash = s.cash;
   s.dayStartNet = Math.round(netWorth(s));
+  ensureTeams(s);
   generateSlots(s);
   closeMarket(s);
   galleryMorning(s);
