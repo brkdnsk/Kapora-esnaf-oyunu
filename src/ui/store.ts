@@ -32,6 +32,9 @@ function feel(cur: GameState, next: GameState, a: Action): Moment | null {
     return null;
   }
   if (next.phase === 'over' && cur.phase !== 'over') { (next.outcome?.won ? sfx.win : sfx.bad)(); return null; }
+  // akşam maçı başladı: hakem düdüğü (gün hızlı geçerken susar)
+  const ffing = a.type === 'END_DAY' || (a.type === 'TICK' && !!a.ff);
+  if (!ffing && next.pitch.slots.some((x) => x.status === 'oynaniyor' && cur.pitch.slots.find((y) => y.hour === x.hour)?.status !== 'oynaniyor')) sfx.whistle(1);
   const dc = next.cash - cur.cash;
   const passive = a.type === 'TICK' || a.type === 'END_DAY';
   if (dc >= (passive ? 2000 : 100)) sfx.coin();

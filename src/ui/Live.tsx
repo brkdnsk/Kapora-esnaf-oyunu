@@ -3,7 +3,8 @@ import { FastForward, SkipForward } from 'lucide-react';
 import { getEventView, type GameState, type LiveEvent } from '../engine';
 import { Crest } from './Crest';
 import { Ico } from './icons';
-import { buzz, sfx } from './sfx';
+import { buzz, crowdLoop, sfx } from './sfx';
+import { getLite } from './perf';
 import { useGame, useS } from './store';
 
 export const LIVE_CARDS = ['kulup_devre', 'kulup_penalti'];
@@ -39,11 +40,27 @@ export function LiveMatch() {
     return () => clearTimeout(id);
   }, [min, target, fast, kick]);
 
+  // tribün uğultusu ve başlama düdüğü (hafif modda uğultu yok)
   useEffect(() => {
+    if (min === 0) sfx.whistle(1);
+    const stop = getLite() ? () => {} : crowdLoop();
+    return stop;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const lastLen = useRef(0);
+  useEffect(() => {
+    // devre ve maç sonu düdüğü; kaçan pozisyonda tribün "ııh" der
+    for (const e of shown.slice(lastLen.current)) {
+      if (e.kind === 'devre') sfx.whistle(2);
+      else if (e.kind === 'bitis') sfx.whistle(3);
+      else if ((e.kind === 'kacti' || e.kind === 'kurtaris') && e.me) sfx.crowd(false);
+    }
+    lastLen.current = shown.length;
     const g = score[0] + score[1];
     if (g > lastGoals.current) {
       const mine = shown.filter((e) => e.kind === 'gol').at(-1)?.me;
-      if (mine) { sfx.win(); buzz([30, 40, 60]); } else sfx.bad();
+      sfx.net();
+      if (mine) { sfx.crowd(true); buzz([30, 40, 60]); } else sfx.bad();
     }
     lastGoals.current = g;
     feed.current?.scrollTo({ top: feed.current.scrollHeight, behavior: 'smooth' });
@@ -61,7 +78,7 @@ export function LiveMatch() {
     const pm = L.pen!.min;
     setPenMin(pm);
     setKick(dir);
-    sfx.tap();
+    sfx.kick();
     dispatch({ type: 'RESOLVE', choice: i });
     const after = useGame.getState().state?.club?.live?.events.find((e) => e.min === pm && e.kind !== 'penalti' && /PENALTI|vurdu|aşırttı/.test(e.text));
     const saved = !!after && /KURTARDI/.test(after.text);

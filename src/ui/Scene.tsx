@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { gunduz, hourLabel, kulup, pitch, weekday, type ExtraKey, type GameState } from '../engine';
-import { useS } from './store';
+import { useGame, useS } from './store';
+import { sfx } from './sfx';
 
 /**
  * Ana sayfadaki canlı saha. Hafif yukarıdan bakış (yamuk saha), gündüz sahacı ve
@@ -94,7 +95,10 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
           ball.tv = 0.42 + Math.random() * 0.16;
           nextGoal = now + 9000 + Math.random() * 9000;
           nextPass = now + 1600;
-          setTimeout(() => setGoal({ k: now, side }), 450);
+          // ses: şut ve file (hızlı geçerken ya da arka planda susar)
+          const audible = mode === 'match' && !document.hidden && !useGame.getState().ff;
+          if (audible) sfx.kick();
+          setTimeout(() => { setGoal({ k: now, side }); if (audible) sfx.net(); }, 450);
         } else if (now > nextPass) {
           holder = Math.floor(Math.random() * movers.length);
           const h = movers[holder];
