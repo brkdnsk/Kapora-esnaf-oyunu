@@ -91,8 +91,11 @@ describe('işletmeler ve sezon', () => {
     for (let H = 10; H <= 18; H++) B.bizHourly(s, H);
     expect(s.biz!.kahvehane!.todayCustomers).toBeGreaterThan(0);
     const before = s.cash;
+    const wear = 100 - s.biz!.kahvehane!.condition;
     B.bizDailyClose(s);
-    expect(s.cash).toBe(before - B.BIZ.kahvehane.dailyCost);
+    const fix = Math.round((B.BIZ.kahvehane.maintCost * wear) / 45 / 50) * 50;
+    expect(s.cash).toBe(before - B.BIZ.kahvehane.dailyCost - (wear >= 1 ? fix : 0));
+    expect(s.biz!.kahvehane!.condition).toBe(wear >= 1 ? 100 : 100 - wear); // çırak gece bakımı yapar
     expect(B.canOpen(s, 'lastikci', false)).toBeTruthy(); // 14. günden önce kilitli
   });
 

@@ -7,8 +7,8 @@ import { addNote } from './finance';
 import { ek } from '../tr';
 
 /**
- * Açılabilen yeni işletmeler. Her biri gün içinde saat saat müşteri alır,
- * yıpranır, bakım ister, büyütülebilir ve galeri/sahaya bir katkı verir.
+ * Çarşı dükkânları. Her biri gün içinde saat saat müşteri alır, büyütülebilir ve
+ * galeri/sahaya bir katkı verir. Yıpranmayı çırak her gece kendisi onarır.
  */
 export interface BizDef {
   id: BizId;
@@ -293,7 +293,13 @@ export function bizDailyClose(s: GameState) {
     b.todayIncome = 0;
     b.todayCustomers = 0;
     if (b.boostDays > 0) b.boostDays--;
-    if (b.condition < 30) log(s, `${BIZ[id].name} bakımsız, müşteri kaçıyor (%${Math.round(b.condition)}).`, 'warn');
+    // bakım artık elle yapılmaz: çırak her gece yıpranan kadarını onarır (panel kararı S3)
+    if (b.condition < 99) {
+      const fix = Math.round((BIZ[id].maintCost * (100 - b.condition)) / 45 / 50) * 50;
+      addCash(s, -fix, 'bakim', `${BIZ[id].name} gece bakımı`);
+      b.lastDayIncome -= fix;
+      b.condition = 100;
+    }
   }
   if (owns(s, 'kahvehane')) adjTrust(s, 0.3);
   for (const v of s.gallery.vehicles) if (v.washedDay && s.day - v.washedDay >= 4) v.washedDay = undefined;

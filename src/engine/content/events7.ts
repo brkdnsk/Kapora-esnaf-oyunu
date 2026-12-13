@@ -196,10 +196,6 @@ export const MORE_EVENTS2: EventDef[] = [
     { label: 'Sahayı bir gün bedava ver', hint: 'Saha geliri kaybı, güven artar', apply: (s) => { adjTrust(s, 2); adjSat(s, -1); } },
     { label: 'Nazikçe reddet', apply: () => {} },
   ]),
-  R('borsa_tuyosu', 'kasa', 10, 16, 16, 'Kahvehane tüyosu', () => 'Kahvehanede emekli bankacı Nuri Bey fısıldadı: "Bir hisse var, haftaya uçacak. Benden duymuş olma."', (s) => [
-    { label: 'Dinle, not al', hint: 'Bilgi; borsada dikkatli ol', apply: (s) => { log(s, 'Nuri Bey\'in tüyoları genelde yarı yarıya tutar.', 'info'); } },
-    { label: '"Ben kumar oynamam"', apply: (s) => { adjTrust(s, 0.5); } },
-  ], { minDay: 6 }),
   R('kaza_onunde', 'genel', 9, 18, 16, 'Galerinin önünde kaza', () => 'Galerinin önünde iki araç çarpıştı; sürücüler tartışıyor. Biri sana dönüp "Sen gördün, şahitlik et" diyor.', (s) => [
     { label: 'Gördüğünü anlat (1 saat)', hint: 'Güven artar', apply: (s) => { adjTrust(s, 2); if (chance(s, 0.4)) log(s, 'Haklı çıkan sürücü aracını senin galeriye satmaya getireceğini söyledi.', 'good'); return 60; } },
     { label: 'Karışmam', apply: () => {} },

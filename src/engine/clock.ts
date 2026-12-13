@@ -4,7 +4,7 @@ import { log, pullQueue } from './helpers';
 import type { GameState } from './types';
 import { beginClose, checkEnd, financeDailyClose, finishReport, netWorth, openNotes, settleOverdraft } from './systems/finance';
 import { galleryDailyClose, galleryHourly, galleryMorning } from './systems/gallery';
-import { marketDailyClose, morningNews } from './systems/market';
+import { closeMarket } from './systems/market';
 import { generateSlots, pitchDailyClose, pitchHalfHourly, pitchHourly } from './systems/pitch';
 import { money } from './format';
 import { staffDailyClose, staffMorning } from './systems/staff';
@@ -62,7 +62,6 @@ export function maybeFinalize(s: GameState) {
   staffDailyClose(s, s.pitch.slots.filter((x) => x.status === 'oynandi').length);
   galleryDailyClose(s);
   pitchDailyClose(s);
-  marketDailyClose(s);
   bizDailyClose(s);
   branchesDailyClose(s);
   clubDailyClose(s);
@@ -84,7 +83,7 @@ export function startNextDay(s: GameState) {
   s.dayStartCash = s.cash;
   s.dayStartNet = Math.round(netWorth(s));
   generateSlots(s);
-  morningNews(s);
+  closeMarket(s);
   galleryMorning(s);
   staffMorning(s);
   rollJobs(s);

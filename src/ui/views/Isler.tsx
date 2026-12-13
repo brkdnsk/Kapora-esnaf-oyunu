@@ -1,12 +1,29 @@
 import { useState } from 'react';
-import { ArrowUpCircle, Link2, Lock, Store, Target, TrendingUp, Trophy } from 'lucide-react';
+import { ArrowUpCircle, Landmark, Link2, Lock, Store, Target, Trophy } from 'lucide-react';
 import { BIZ_ICO, Ico } from '../icons';
-import { biz, carsi, career, finance, money, moneyShort, type BizId } from '../../engine';
-import { Bar, Btn, Card } from '../common';
+import { biz, carsi, career, dayi, finance, money, moneyShort, type BizId } from '../../engine';
+import { Btn, Card } from '../common';
 import { useGame, useS } from '../store';
-import { YatirimView } from './Yatirim';
 
-function BizCard({ id }: { id: BizId }) {
+/** Çarşı dükkânları: üç dükkân tek kartta. Satıra dokununca ayrıntı açılır. */
+function DukkanCard() {
+  const s = useS();
+  const [open, setOpen] = useState<BizId | null>(null);
+  const owned = biz.BIZ_IDS.filter((id) => biz.owns(s, id));
+  const total = owned.reduce((a, id) => a + (s.biz?.[id]?.lastDayIncome ?? 0), 0);
+  return (
+    <Card title={<><Ico icon={Store} size={17} /> Çarşı dükkânları</>} right={owned.length ? <small className={total >= 0 ? 'good' : 'bad'}>dün {total >= 0 ? '+' : ''}{moneyShort(total)}</small> : <small className="muted">henüz yok</small>}>
+      <p className="note top">Dükkânlar kendi kendine döner; çırak her gece bakımı yapar. Her biri sahaya ya da galeriye katkı verir.</p>
+      <ul className="dukkan">
+        {biz.BIZ_IDS.map((id) => (
+          <DukkanRow key={id} id={id} open={open === id} onToggle={() => setOpen(open === id ? null : id)} />
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function DukkanRow({ id, open, onToggle }: { id: BizId; open: boolean; onToggle: () => void }) {
   const s = useS();
   const dispatch = useGame((x) => x.dispatch);
   const ask = useGame((x) => x.confirm);
@@ -14,77 +31,101 @@ function BizCard({ id }: { id: BizId }) {
   const b = biz.bizOf(s, id);
   const locked = biz.lockedReason(s, id);
   const H = Math.floor(s.minute / 60);
-  const open = b && H >= d.hours[0] && H < d.hours[1];
-
-  if (!b) {
-    return (
-      <section className={`card bizc ${locked ? 'locked' : ''}`}>
-        <div className="biz-h">
-          <span className={`biz-ico biz-${id}`}><Ico icon={BIZ_ICO[id]} size={22} /></span>
-          <div>
-            <b>{d.name}</b>
-            <small>{d.pitch}</small>
-          </div>
-        </div>
-        <p className="biz-syn"><Ico icon={Link2} size={14} /> {d.synergy}</p>
-        <dl className="specs">
-          <div><dt>Kuruluş</dt><dd>{money(d.cost)}</dd></div>
-          <div><dt>Günlük gider</dt><dd>{money(d.dailyCost)}</dd></div>
-          <div><dt>Açık</dt><dd>{String(d.hours[0]).padStart(2, '0')}:00–{d.hours[1]}:00</dd></div>
-          <div><dt>Müşteri başı</dt><dd>~{money(d.ticket)}</dd></div>
-        </dl>
-        {locked && locked !== 'Zaten senin' ? (
-          <p className="note lock"><Ico icon={Lock} size={14} /> {locked}</p>
-        ) : (
-          <div className="row">
-            <Btn kind="primary" onClick={() => ask({ title: `${d.name} kurulsun mu?`, text: `Nakit ${money(d.cost)} kasadan çıkar. Günlük gider ${money(d.dailyCost)}.`, ok: `Kur · ${money(d.cost)}`, onOk: () => dispatch({ type: 'BIZ_OPEN', id, senet: false }) })} disabled={biz.canOpen(s, id, false)}>
-              Nakit kur
-            </Btn>
-            <Btn
-              onClick={() =>
-                ask({ title: `${d.name} senetle kurulsun mu?`, text: `Şimdi ${money(d.cost * biz.BIZ_SENET_DOWN)} peşin. Kalanı %10 fazlasıyla ${biz.BIZ_SENET_DAYS} gün sonra senet olarak ödenir; ödeyemezsen protesto.`, ok: 'Senetle kur', onOk: () => dispatch({ type: 'BIZ_OPEN', id, senet: true }) })
-              }
-              disabled={biz.canOpen(s, id, true)}
-            >
-              Senetle (%{biz.BIZ_SENET_DOWN * 100} peşin)
-            </Btn>
-          </div>
-        )}
-      </section>
-    );
-  }
-
+  const isOpen = b && H >= d.hours[0] && H < d.hours[1];
   return (
-    <section className="card bizc owned">
-      <div className="biz-h">
-        <span className={`biz-ico biz-${id}`}><Ico icon={BIZ_ICO[id]} size={22} /></span>
+    <li className={`dk ${b ? 'owned' : locked ? 'locked' : 'buy'} ${open ? 'open' : ''}`}>
+      <button className="dk-h" onClick={onToggle} aria-expanded={open}>
+        <span className={`biz-ico biz-${id}`}><Ico icon={BIZ_ICO[id]} size={20} /></span>
         <div>
-          <b>{d.name} <small className="chip">Sv.{b.level}</small></b>
-          <small>{open ? `Açık · saatte ~${biz.expectedPerHour(s, id, H).toFixed(1)} müşteri` : 'Kapalı'}{b.boostDays > 0 ? ` · kampanya ${b.boostDays} gün` : ''}</small>
+          <b>{d.name}{b && <small className="chip">Sv.{b.level}</small>}</b>
+          <small>{b ? (isOpen ? `Açık · bugün ${b.todayCustomers} müşteri` : 'Kapalı') : locked ?? `Kuruluş ${moneyShort(d.cost)}`}</small>
         </div>
-      </div>
-      <div className="biz-kpi">
-        <div><small>Bugün</small><b>{b.todayCustomers} müşteri</b></div>
-        <div><small>Bugün ciro</small><b className="good">{money(b.todayIncome)}</b></div>
-        <div><small>Dün net</small><b className={b.lastDayIncome >= 0 ? 'good' : 'bad'}>{money(b.lastDayIncome)}</b></div>
-      </div>
-      <div className="biz-cond">
-        <small>Bakım %{Math.round(b.condition)}</small>
-        <Bar v={b.condition} />
-      </div>
-      <p className="biz-syn"><Ico icon={Link2} size={14} /> {d.synergy}</p>
-      <BizExtras id={id} />
-      <div className="row">
-        <Btn kind="sm" onClick={() => dispatch({ type: 'BIZ_MAINTAIN', id })} disabled={biz.canMaintainBiz(s, id)}>
-          Bakım · {money(d.maintCost)}
-        </Btn>
-        {b.level < biz.MAX_BIZ_LEVEL && (
-          <Btn kind="sm ghost" onClick={() => ask({ title: `${d.name} büyütülsün mü?`, text: `${b.level + 1}. seviye: daha çok müşteri, daha yüksek ciro.`, ok: `Büyüt · ${money(d.upgradeCost * b.level)}`, onOk: () => dispatch({ type: 'BIZ_UPGRADE', id }) })} disabled={biz.canUpgradeBiz(s, id)}>
-            <Ico icon={ArrowUpCircle} size={15} /> Büyüt · {money(d.upgradeCost * b.level)}
+        {b ? <em className={b.lastDayIncome >= 0 ? 'good' : 'bad'}>{b.lastDayIncome >= 0 ? '+' : ''}{moneyShort(b.lastDayIncome)}<small>dün</small></em> : locked ? <Ico icon={Lock} size={16} /> : <span className="chip gold">Kurulabilir</span>}
+      </button>
+      {open && (
+        <div className="dk-b">
+          <p className="biz-syn"><Ico icon={Link2} size={14} /> {d.synergy}</p>
+          {!b ? (
+            <>
+              <small className="muted">{d.pitch}</small>
+              <dl className="specs">
+                <div><dt>Kuruluş</dt><dd>{money(d.cost)}</dd></div>
+                <div><dt>Günlük gider</dt><dd>{money(d.dailyCost)}</dd></div>
+                <div><dt>Açık</dt><dd>{String(d.hours[0]).padStart(2, '0')}:00–{d.hours[1]}:00</dd></div>
+                <div><dt>Müşteri başı</dt><dd>~{money(d.ticket)}</dd></div>
+              </dl>
+              {!locked && (
+                <div className="row">
+                  <Btn kind="primary" onClick={() => ask({ title: `${d.name} kurulsun mu?`, text: `Nakit ${money(d.cost)} kasadan çıkar. Günlük gider ${money(d.dailyCost)}.`, ok: `Kur · ${money(d.cost)}`, onOk: () => dispatch({ type: 'BIZ_OPEN', id, senet: false }) })} disabled={biz.canOpen(s, id, false)}>
+                    Nakit kur
+                  </Btn>
+                  <Btn
+                    onClick={() => ask({ title: `${d.name} senetle kurulsun mu?`, text: `Şimdi ${money(d.cost * biz.BIZ_SENET_DOWN)} peşin. Kalanı %10 fazlasıyla ${biz.BIZ_SENET_DAYS} gün sonra senet olarak ödenir; ödeyemezsen protesto.`, ok: 'Senetle kur', onOk: () => dispatch({ type: 'BIZ_OPEN', id, senet: true }) })}
+                    disabled={biz.canOpen(s, id, true)}
+                  >
+                    Senetle (%{biz.BIZ_SENET_DOWN * 100} peşin)
+                  </Btn>
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              <div className="biz-kpi">
+                <div><small>Bugün ciro</small><b className="good">{money(b.todayIncome)}</b></div>
+                <div><small>Saatte</small><b>~{biz.expectedPerHour(s, id, H).toFixed(1)} müşteri</b></div>
+                <div><small>Dün net</small><b className={b.lastDayIncome >= 0 ? 'good' : 'bad'}>{money(b.lastDayIncome)}</b></div>
+              </div>
+              <BizExtras id={id} />
+              {b.level < biz.MAX_BIZ_LEVEL && (
+                <Btn kind="sm ghost" onClick={() => ask({ title: `${d.name} büyütülsün mü?`, text: `${b.level + 1}. seviye: daha çok müşteri, daha yüksek ciro.`, ok: `Büyüt · ${money(d.upgradeCost * b.level)}`, onOk: () => dispatch({ type: 'BIZ_UPGRADE', id }) })} disabled={biz.canUpgradeBiz(s, id)}>
+                  <Ico icon={ArrowUpCircle} size={15} /> Büyüt · {money(d.upgradeCost * b.level)}
+                </Btn>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** Dayının kasası: borsa ve altının yerine tek finans kararı */
+function DayiCard() {
+  const s = useS();
+  const dispatch = useGame((x) => x.dispatch);
+  const ask = useGame((x) => x.confirm);
+  const loan = dayi.openLoan(s);
+  const deps = dayi.openDeposits(s);
+  const amt = dayi.loanAmount(s);
+  const back = Math.round((amt * (1 + dayi.LOAN_RATE)) / 500) * 500;
+  return (
+    <Card title={<><Ico icon={Landmark} size={17} /> Dayının kasası</>} right={<small className="muted">esnafın bankası</small>}>
+      <div className="dayi">
+        <div className="dy-row">
+          <div>
+            <b>Borç iste</b>
+            {loan ? <small>Açık borç: <b className="bad">{money(loan.amount)}</b> · {loan.dueDay - s.day <= 0 ? 'bu gece' : `${loan.dueDay - s.day} gün sonra`}</small> : <small>{money(amt)} al, {dayi.LOAN_DAYS} gün sonra {money(back)} öde. Aynı anda tek borç.</small>}
+          </div>
+          <Btn kind="sm" disabled={dayi.canBorrow(s)} onClick={() => ask({ title: `Dayından ${money(amt)} borç alınsın mı?`, text: `${dayi.LOAN_DAYS} gün sonra ${money(back)} borç senedi olarak ödenir. Tefeciden ucuz ama dayın da senet ister.`, ok: `Al · ${money(amt)}`, onOk: () => dispatch({ type: 'DAYI_BORROW' }) })}>
+            Borç al
           </Btn>
+        </div>
+        <div className="dy-row">
+          <div>
+            <b>Emanet bırak</b>
+            <small>Boştaki parayı {dayi.DEPOSIT_DAYS} gün dayına bırak, %{dayi.DEPOSIT_RATE * 100} fazlasıyla geri al. Sıkışınca sarrafa kırdırılır.</small>
+          </div>
+          <div className="dy-btns">
+            {dayi.depositAmounts(s).map((a) => (
+              <Btn key={a} kind="sm ghost" disabled={dayi.canDeposit(s, a)} onClick={() => dispatch({ type: 'DAYI_DEPOSIT', amount: a })}>+{moneyShort(a)}</Btn>
+            ))}
+          </div>
+        </div>
+        {deps.length > 0 && (
+          <p className="note good">Dayında: {deps.map((n) => `${money(n.amount)} (${n.dueDay - s.day} gün)`).join(', ')}</p>
         )}
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -159,7 +200,7 @@ function SeasonGoal() {
           {r.label}: {r.cur}/{r.need}
         </p>
       ))}
-      <p className="note">Net durum: kasa + araçlar + dükkânlar + yatırımlar + alacaklar − borçlar.</p>
+      <p className="note">Net durum: kasa + araçlar + saha ve dükkânlar + alacaklar − borçlar.</p>
     </Card>
   );
 }
@@ -184,24 +225,12 @@ export function CarsiCard() {
 }
 
 export function IslerView() {
-  const [sub, setSub] = useState<'dukkan' | 'borsa'>('dukkan');
   return (
     <div className="stack">
-      <div className="seg top">
-        <button className={sub === 'dukkan' ? 'on' : ''} onClick={() => setSub('dukkan')}><Ico icon={Store} size={15} /> Dükkânlar</button>
-        <button className={sub === 'borsa' ? 'on' : ''} onClick={() => setSub('borsa')}><Ico icon={TrendingUp} size={15} /> Borsa & Altın</button>
-      </div>
-      {sub === 'dukkan' ? (
-        <>
-          <SeasonGoal />
-          <CarsiCard />
-          {biz.BIZ_IDS.map((id) => (
-            <BizCard key={id} id={id} />
-          ))}
-        </>
-      ) : (
-        <YatirimView />
-      )}
+      <SeasonGoal />
+      <CarsiCard />
+      <DukkanCard />
+      <DayiCard />
     </div>
   );
 }

@@ -462,3 +462,25 @@ html.lite .sheet, html.lite .card { backdrop-filter: none !important; box-shadow
 .bunting .flag { transform-box: fill-box; transform-origin: top center; animation: flag-sway 2.6s ease-in-out infinite; animation-delay: calc(var(--i) * -0.4s); }
 @keyframes flag-sway { 50% { transform: rotate(7deg); } }
 @media (prefers-reduced-motion: reduce) { .bunting .flag { animation: none; } }
+
+/* ── Çarşı dükkânları (tek kart) ── */
+.dukkan { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.dk { border-radius: 14px; background: var(--panel-2); border: 1px solid var(--card-line); overflow: hidden; }
+.dk.owned { background: linear-gradient(180deg, color-mix(in srgb, var(--good) 8%, var(--panel-2)), var(--panel-2)); }
+.dk.buy { border-color: color-mix(in srgb, var(--gold) 45%, transparent); }
+.dk.locked { opacity: .62; }
+.dk-h { width: 100%; display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; padding: 10px 11px;
+  background: none; border: 0; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.dk-h b { display: flex; align-items: center; gap: 6px; font-size: 15px; }
+.dk-h > div small { display: block; color: var(--muted); font-size: 12px; margin-top: 1px; }
+.dk-h em { font-style: normal; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; line-height: 1.1; }
+.dk-h em small { display: block; font-weight: 600; font-size: 10.5px; color: var(--muted); }
+.dk-b { display: flex; flex-direction: column; gap: 9px; padding: 0 11px 12px; }
+.dk.open .dk-h { padding-bottom: 6px; }
+
+/* ── Dayının kasası ── */
+.dayi { display: flex; flex-direction: column; gap: 8px; }
+.dy-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; padding: 10px 11px; border-radius: 12px; background: var(--panel-2); }
+.dy-row b { font-size: 14.5px; }
+.dy-row small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; line-height: 1.35; }
+.dy-btns { display: flex; flex-direction: column; gap: 5px; }

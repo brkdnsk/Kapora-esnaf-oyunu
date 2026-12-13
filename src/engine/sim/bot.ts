@@ -10,7 +10,7 @@ import { BIZ, BIZ_IDS, lockedReason } from '../systems/business';
 /**
  * pasif: olaylarda ilk seçeneği seçer, başka hiçbir şey yapmaz (alt sınır).
  * usta : makul bir oyuncu gibi oynar — bakım, ekspertiz, tamir, pazarlık, acil satılık araç al-sat,
- *        senet gecesi önce altın/kısmi ödeme, gerekirse toptancıya basar.
+ *        senet gecesi önce dayı/kısmi ödeme, gerekirse toptancıya basar.
  */
 export type Policy = 'pasif' | 'usta';
 
@@ -43,7 +43,7 @@ function pickChoice(s: GameState): number {
     return v.choices.length - 1;
   }
   if (s.activeEvent!.defId === 'senet_odenemedi') {
-    for (const p of [(l: string) => l.startsWith('Altını'), (l: string) => l.startsWith('Sarrafı'), (l: string) => l.startsWith('Kasadakini'), (l: string) => l.startsWith('Erteleme'), (l: string) => l.startsWith('Tefeci')]) {
+    for (const p of [(l: string) => l.startsWith('Dayını'), (l: string) => l.startsWith('Sarrafı'), (l: string) => l.startsWith('Kasadakini'), (l: string) => l.startsWith('Erteleme'), (l: string) => l.startsWith('Tefeci')]) {
       const i = find(p);
       if (i >= 0) return i;
     }
@@ -93,7 +93,6 @@ function plan(s: GameState): Action[] {
   // işletmeler: bakım ve (borçlar karşılanıyorsa) yeni dükkân
   for (const id of BIZ_IDS) {
     const b = s.biz?.[id];
-    if (b && b.condition < 50 && free > BIZ[id].maintCost + 8000) out.push({ type: 'BIZ_MAINTAIN', id });
   }
   if (s.minute < 12 * 60) {
     const spare = s.cash - debtWithin(s, 7) - 30000;

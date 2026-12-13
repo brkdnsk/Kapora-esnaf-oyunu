@@ -42,8 +42,9 @@ export function netWorth(s: GameState) {
   const cars = s.gallery.vehicles
     .filter((v) => v.status !== 'satildi')
     .reduce((a, v) => a + (v.consign ? Math.max(0, carVisibleValue(v) * 0.9 - v.consign.payout) : carVisibleValue(v) * 0.9), 0);
-  const pending = s.market.pending.reduce((a, p) => a + p.amount, 0);
-  return s.cash + cars + portfolioValue(s) + pending + totalReceivable(s) * 0.7 + bizValue(s) + extrasValue(s) + branchesValue(s) + clubValue(s) - totalDebt(s);
+  // dayıya bırakılan emanet güvenli: tam sayılır; diğer alacaklar %70
+  const recv = openNotes(s, 'alacak').reduce((a, n) => a + n.amount * (n.counterparty === 'Dayın' ? 1 : 0.7), 0);
+  return s.cash + cars + portfolioValue(s) + recv + bizValue(s) + extrasValue(s) + branchesValue(s) + clubValue(s) - totalDebt(s);
 }
 
 export function payNote(s: GameState, note: Note) {

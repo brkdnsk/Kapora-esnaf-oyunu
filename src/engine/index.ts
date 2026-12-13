@@ -7,7 +7,7 @@ export { getEventView, type EventView } from './events';
 export * as pitch from './systems/pitch';
 export * as gallery from './systems/gallery';
 export * as finance from './systems/finance';
-export * as market from './systems/market';
+export * as dayi from './systems/dayi';
 export { weekday } from './helpers';
 export { DIFFICULTY, type Difficulty } from './difficulty';
 export * as negotiation from './systems/negotiation';

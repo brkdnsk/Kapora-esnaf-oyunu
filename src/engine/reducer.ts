@@ -14,7 +14,7 @@ import * as staff from './systems/staff';
 import { canContinueSeason, canDiscount, canPayNote, continueSeason, discountNote, payNote } from './systems/finance';
 import { diff } from './difficulty';
 import { canExpertise, canList, canOfferExpertise, canQuickSell, canRepair, carById, doExpertise, doList, doOfferExpertise, doQuickSell, doRepair, offerById } from './systems/gallery';
-import { buyGold, buyStock, canBuyGold, canBuyStock, canSellGold, canSellStock, sellGold, sellStock } from './systems/market';
+import * as dayi from './systems/dayi';
 import { canMaintain, canUpgrade, doMaintain, doUpgrade, PRICE_MAX, PRICE_MIN } from './systems/pitch';
 import * as kantin from './systems/kantin';
 import type { MenuKey } from './types';
@@ -57,10 +57,8 @@ export type Action =
   | { type: 'CAR_LIST'; id: string; price: number }
   | { type: 'CAR_UNLIST'; id: string }
   | { type: 'CAR_QUICK_SELL'; id: string }
-  | { type: 'STOCK_BUY'; ticker: string; qty: number }
-  | { type: 'STOCK_SELL'; ticker: string; qty: number }
-  | { type: 'GOLD_BUY'; grams: number }
-  | { type: 'GOLD_SELL'; grams: number }
+  | { type: 'DAYI_BORROW' }
+  | { type: 'DAYI_DEPOSIT'; amount: number }
   | { type: 'NOTE_PAY'; id: string }
   | { type: 'NOTE_DISCOUNT'; id: string }
   | { type: 'OFFER_EXPERTISE'; id: string }
@@ -292,21 +290,13 @@ function stepInner(prev: GameState, action: Action): GameState {
       doQuickSell(s, v);
       break;
     }
-    case 'STOCK_BUY':
-      if (canBuyStock(s, action.ticker, action.qty)) return prev;
-      buyStock(s, action.ticker, action.qty);
+    case 'DAYI_BORROW':
+      if (dayi.canBorrow(s)) return prev;
+      dayi.borrow(s);
       break;
-    case 'STOCK_SELL':
-      if (canSellStock(s, action.ticker, action.qty)) return prev;
-      sellStock(s, action.ticker, action.qty);
-      break;
-    case 'GOLD_BUY':
-      if (canBuyGold(s, action.grams)) return prev;
-      buyGold(s, action.grams);
-      break;
-    case 'GOLD_SELL':
-      if (canSellGold(s, action.grams)) return prev;
-      sellGold(s, action.grams);
+    case 'DAYI_DEPOSIT':
+      if (!dayi.depositAmounts(s).includes(action.amount) || dayi.canDeposit(s, action.amount)) return prev;
+      dayi.deposit(s, action.amount);
       break;
     case 'OFFER_EXPERTISE': {
       const o = offerById(s, action.id);

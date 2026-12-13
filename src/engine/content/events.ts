@@ -10,7 +10,7 @@ import type { GameState } from '../types';
 import { addNote, discountRate, payNote } from '../systems/finance';
 import { ARCHETYPES, carById, carVisibleValue, payConsignor, revealAll, sellCar, stockCount } from '../systems/gallery';
 import { startSell, type SellCtx } from '../systems/negotiation';
-import { goldSellPrice, sellGold } from '../systems/market';
+import { borrow as dayiBorrow, canBorrow as dayiCan, isDayi, loanAmount as dayiAmount } from '../systems/dayi';
 import { bookSlot, demand, freeSlot, randomTeam, slotAt, teamOf } from '../systems/pitch';
 import { ek } from '../tr';
 
@@ -618,30 +618,6 @@ export const EVENT_DEFS: EventDef[] = [
     ],
   },
   {
-    id: 'kahve_tuyo',
-    tag: 'yan',
-    icon: '☕',
-    random: {
-      weight: 3, from: H(9), to: H(16), cooldown: 3,
-      prepare: (s) => {
-        const st = pick(s, s.market.stocks);
-        const dir = chance(s, 0.5) ? 1 : -1;
-        const truthful = chance(s, 0.5);
-        st.pendingShock += truthful ? dir * randRange(s, 0.04, 0.08) : -dir * randRange(s, 0.01, 0.04);
-        return { ticker: st.ticker, name: st.name, dir };
-      },
-    },
-    news: true,
-    title: () => 'Kahvede borsa tüyosu',
-    text: (c) =>
-      c.dir > 0
-        ? `Emekli öğretmen Necati Bey kulağına eğildi: "${c.name} (${c.ticker}) yarın uçacakmış, damadı içeriden biliyor."`
-        : `Kahvede biri anlatıyor: "${c.name} (${c.ticker}) batıyormuş, elinde varsa hemen sat."`,
-    choices: () => [
-      { label: 'Not aldım', hint: 'Kahve tüyosu: yarısı doğru çıkar.', apply: () => {} },
-    ],
-  },
-  {
     id: 'dost_borc',
     tag: 'kasa',
     icon: '🫱',
@@ -820,11 +796,12 @@ export const EVENT_DEFS: EventDef[] = [
         else queueEvent(s, 'senet_odenemedi', { ...c, ...extra });
       };
       const out: ReturnType<EventDef['choices']> = [];
-      if (s.market.goldGrams > 0)
+      if (!isDayi(n) && dayiAmount(s) >= short)
         out.push({
-          label: `Altını bozdur (${money(s.market.goldGrams * goldSellPrice(s))})`,
-          hint: 'Kuyumcu tanıdık, gece de açar.',
-          apply: (s) => { sellGold(s, s.market.goldGrams); retry(s); },
+          label: `Dayını ara (${money(dayiAmount(s))} borç)`,
+          hint: 'Gece yarısı da açar; 10 gün sonra %12 fazlasıyla.',
+          disabled: dayiCan(s),
+          apply: (s) => { dayiBorrow(s); retry(s); },
         });
       {
         // alacak senetlerini gece tarifesiyle (+%5) sarrafa kırdır

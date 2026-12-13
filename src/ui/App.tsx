@@ -355,7 +355,7 @@ function badges(s: GameState, seen: Partial<Record<Tab, string>>): Record<Tab, B
     saha: Object.values(s.pitch.facilities).some((f) => f.condition < 35) ? { kind: 'alert' } : null,
     galeri: s.gallery.vehicles.some((v) => v.status === 'stokta' && !v.listPrice) ? { kind: 'alert' } : fresh('galeri', s.gallery.offers.length),
     kasa: due.length && s.cash < dueSum ? { kind: 'alert' } : null,
-    yatirim: biz.BIZ_IDS.some((id) => (s.biz?.[id]?.condition ?? 100) < 35) ? { kind: 'alert' } : fresh('yatirim', 0),
+    yatirim: fresh('yatirim', 0),
     ekip: fresh('ekip', 0),
   };
 }
