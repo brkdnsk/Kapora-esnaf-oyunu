@@ -133,8 +133,8 @@ function plan(s: GameState): Action[] {
 export interface Tracker { minCash: number; crisisNights: number; firstSaleDay: number | null; seen: Set<string>; cats: Record<string, number>; cards?: Record<string, number> }
 export const newTracker = (): Tracker => ({ minCash: Infinity, crisisNights: 0, firstSaleDay: null, seen: new Set(), cats: {} });
 
-export function playGame(seed: number, policy: Policy = 'usta', difficulty: Difficulty = 'normal', track: Tracker = newTracker(), maxSteps = 30000, seasons = 1): GameState {
-  let s = newGame(seed, difficulty);
+export function playGame(seed: number, policy: Policy = 'usta', difficulty: Difficulty = 'normal', track: Tracker = newTracker(), maxSteps = 30000, seasons = 1, endless = false): GameState {
+  let s = newGame(seed, difficulty, 'Elif', [], endless);
   maxSteps *= seasons;
   const done = new Set<string>();
   for (let i = 0; i < maxSteps; i++) {

@@ -5,6 +5,7 @@ import { Btn, Overlay } from './common';
 import { Crest } from './Crest';
 import { Ico } from './icons';
 import { useGame, useS } from './store';
+import { useStil } from './stil';
 
 const POS: Record<Player['pos'], string> = { K: 'Kaleci', D: 'Defans', O: 'Orta saha', F: 'Forvet' };
 const TIER_SHORT = ['Mahalle', 'İlçe', 'Amatör Süper', 'Bölgesel', '3. Lig'];
@@ -12,6 +13,12 @@ const TIER_SHORT = ['Mahalle', 'İlçe', 'Amatör Süper', 'Bölgesel', '3. Lig'
 /** Oyuncu gücünün ligine göre rengi */
 const grade = (p: Player, tier: number) => (p.power >= kulup.tierBase(tier) + 7 ? 'top' : p.power >= kulup.tierBase(tier) - 3 ? 'ok' : 'low');
 const surname = (n: string) => n.split(' ').slice(-1)[0];
+
+/** Oyuncunun kulüp arması: editördeki arma şekli ve ikinci renk */
+function ClubCrest({ c, size }: { c: Club; size: number }) {
+  const st = useStil((x) => x.stil);
+  return <Crest name={c.name} color={c.color} size={size} shape={st.crest} accent={st.c2} />;
+}
 
 function matchWhen(day: number) {
   let d = 0;
@@ -30,7 +37,7 @@ function VsCard({ s, c }: { s: GameState; c: Club }) {
   return (
     <div className="vs">
       <div className="vs-side">
-        <Crest name={c.name} color={c.color} size={38} />
+        <ClubCrest c={c} size={38} />
         <b>{c.name}</b>
       </div>
       <div className="vs-mid">
@@ -98,7 +105,7 @@ export function ClubCard() {
   return (
     <section className="card club-card" style={{ ['--club' as string]: c.color }}>
       <button className="club-banner" onClick={() => setOpen(true)}>
-        <Crest name={c.name} color={c.color} size={50} />
+        <ClubCrest c={c} size={50} />
         <div>
           <b>{c.name}</b>
           <small>{kulup.TIERS[c.tier - 1]} · güç {Math.round(kulup.teamPower(s, c))}</small>
@@ -204,7 +211,7 @@ function ClubSheet({ onClose }: { onClose: () => void }) {
   return (
     <Overlay onClose={onClose} className="club-sheet">
       <div className="club-hero" style={{ ['--club' as string]: c.color }}>
-        <Crest name={c.name} color={c.color} size={58} />
+        <ClubCrest c={c} size={58} />
         <div>
           <h2>{c.name}</h2>
           <small>{kulup.TIERS[c.tier - 1]} · {c.players.length} oyuncu</small>

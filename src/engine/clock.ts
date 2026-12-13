@@ -17,6 +17,7 @@ import { lifeDailyClose, lifeEpilogue, lifeHourly } from './systems/life';
 import { gunduzHourly } from './systems/gunduz';
 import { branchesDailyClose } from './systems/sube';
 import { kompleksDailyClose } from './systems/kompleks';
+import { chestWeekClose, weekClose } from './systems/sonsuz';
 import { clubDailyClose, clubHourly } from './systems/kulup';
 import { carsiWeekly } from './systems/carsi';
 
@@ -70,6 +71,8 @@ export function maybeFinalize(s: GameState) {
   branchesDailyClose(s);
   clubDailyClose(s);
   careerDayClose(s);
+  weekClose(s);
+  chestWeekClose(s);
   carsiWeekly(s);
   lifeDailyClose(s);
   finishReport(s, hl);

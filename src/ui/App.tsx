@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Award, BookOpen, Car, MoonStar, SunMedium, CarFront, Download, FastForward, Goal, HardHat, Home, Menu, MessageSquare, Moon, Pause, Play, Scale, Store, Volume2, VolumeX, Save, Upload, Wallet, FileText, Handshake, Smile } from 'lucide-react';
+import { Award, BookOpen, Car, Infinity, MoonStar, SunMedium, CarFront, Download, FastForward, Goal, HardHat, Home, Menu, MessageSquare, Moon, Pause, Play, Scale, Store, Volume2, VolumeX, Save, Upload, Wallet, FileText, Handshake, Smile } from 'lucide-react';
 import { clean, Ico } from './icons';
 import { CoinFlyers } from './Coins';
-import { biz, clock, DAY_END, DIFFICULTY, finance, gallery, mevsim, money, moneyShort, SCENARIO_INTRO, WEEKDAYS, weekday, type Difficulty, type GameState } from '../engine';
+import { biz, clock, DAY_END, DIFFICULTY, finance, gallery, mevsim, sonsuz, money, moneyShort, SCENARIO_INTRO, WEEKDAYS, weekday, type Difficulty, type GameState } from '../engine';
 import { useGame, useS, type Tab } from './store';
 import { isMuted, setMuted } from './sfx';
 import { canPromptInstall, isIOS, isStandalone, onInstallChange, promptInstall } from './pwa';
@@ -81,6 +81,7 @@ function Intro() {
   const [d, setD] = useState<Difficulty>('normal');
   const [help, setHelp] = useState(false);
   const [partner, setPartner] = useState('Elif');
+  const [endless, setEndless] = useState(false);
   const [codeOpen, setCodeOpen] = useState(false);
   return (
     <div className="intro">
@@ -105,6 +106,10 @@ function Intro() {
             </button>
           ))}
         </div>
+        <button className={`diff endless-pick ${endless ? 'on' : ''}`} onClick={() => setEndless(!endless)} aria-pressed={endless}>
+          <b><Ico icon={Infinity} size={15} /> Sonsuz mod {endless ? '· açık' : ''}</b>
+          <small>Bölüm hedefi yok, oyun batana kadar sürer. Her hafta üç hedef, her 30 günde yeni mevsim ve yeni senetler.</small>
+        </button>
         <PartnerPick value={partner} onChange={setPartner} />
         </>
       )}
@@ -121,8 +126,8 @@ function Intro() {
           </button>
         ) : (
           <>
-            <button className="btn primary big" onClick={() => newGame(d, partner)}>
-              {DIFFICULTY[d].label} başla
+            <button className="btn primary big" onClick={() => newGame(d, partner, endless)}>
+              {DIFFICULTY[d].label}{endless ? ' · sonsuz' : ''} başla
             </button>
             <button className="btn ghost" onClick={() => setPick(false)}>Geri</button>
           </>
@@ -220,7 +225,7 @@ function TopBar() {
     <header className="topbar">
       <div className="tb-row">
         <button className="tb-day" onClick={() => setMenu(true)}>
-          <b>Gün {s.day}<small>/{finance.seasonEnd(s)}</small></b>
+          <b>Gün {s.day}<small>{s.endless ? ` · ${sonsuz.weekNo(s)}. hf` : `/${finance.seasonEnd(s)}`}</small></b>
           <span>{WEEKDAYS[weekday(s.day)]} · <em className={`mv mv-${mevsim.mevsimOf(s)}`}>{mevsim.MEVSIM[mevsim.mevsimOf(s)].label}</em> · {DIFFICULTY[s.difficulty ?? 'normal'].label}</span>
         </button>
         <div className="tb-clock">{clock(s.minute)}</div>

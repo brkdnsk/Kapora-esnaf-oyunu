@@ -1,6 +1,7 @@
 import { rollJobs } from './systems/career';
 import { DAY_START, MATCH_HOURS } from './constants';
 import { applyPerks } from './systems/defter';
+import { rollWeek } from './systems/sonsuz';
 import { log } from './helpers';
 import { money } from './format';
 import { DIFFICULTY, type Difficulty } from './difficulty';
@@ -31,7 +32,7 @@ function regularTeams(): Team[] {
   ];
 }
 
-export function newGame(seed = Math.floor(Math.random() * 1e9), difficulty: Difficulty = 'normal', partner = 'Elif', perks: string[] = []): GameState {
+export function newGame(seed = Math.floor(Math.random() * 1e9), difficulty: Difficulty = 'normal', partner = 'Elif', perks: string[] = [], endless = false): GameState {
   const D = DIFFICULTY[difficulty];
   const s: GameState = {
     version: 3,
@@ -130,5 +131,11 @@ export function newGame(seed = Math.floor(Math.random() * 1e9), difficulty: Diff
   s.dayStartNet = Math.round(netWorth(s));
   log(s, 'Dükkanın kepengini açtın. Kolay gelsin.', 'info');
   log(s, `İlk senet ${s.ledger.notes[0].dueDay}. gün: Lastikçi Rıza, ${money(s.ledger.notes[0].amount)}.`, 'warn');
+  if (endless) {
+    s.endless = true;
+    s.seasonTarget = 0;
+    rollWeek(s);
+    log(s, 'Sonsuz mod: bölüm hedefi yok. Her hafta üç hedef, her 30 günde yeni mevsim ve yeni senetler. Batana kadar sürer.', 'good');
+  }
   return s;
 }

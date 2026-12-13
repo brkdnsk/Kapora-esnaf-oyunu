@@ -126,7 +126,7 @@ interface Store {
   newRecord: boolean;
   setMenu: (v: boolean) => void;
   dispatch: (a: Action) => void;
-  newGame: (d?: Difficulty, partner?: string) => void;
+  newGame: (d?: Difficulty, partner?: string, endless?: boolean) => void;
   loadSave: () => boolean;
   /** Kayıt kodundan gelen oyunu yükle */
   loadState: (s: GameState) => void;
@@ -231,8 +231,8 @@ export const useGame = create<Store>((set, get) => ({
     if (a.type === 'NEG_CLOSE' || a.type === 'NEG_LEAVE') get().seeHint('arac_alicisi');
     save(next);
   },
-  newGame: (d, partner) => {
-    const s = newGame(undefined, d ?? get().state?.difficulty ?? 'normal', partner?.trim() || 'Elif', loadDefter().owned);
+  newGame: (d, partner, endless) => {
+    const s = newGame(undefined, d ?? get().state?.difficulty ?? 'normal', partner?.trim() || 'Elif', loadDefter().owned, !!endless);
     set({ state: s, tab: 'saha', speed: 1, ff: false, toasts: [], tut: [], tutHidden: false });
     saveTut({ tut: [], tutHidden: false, seenHints: get().seenHints });
     save(s);

@@ -157,6 +157,9 @@ function checkJobs(s: GameState, closing: boolean) {
       log(s, `Günün işi tamam: ${jobText(j)}. +${JOB_XP} puan`, 'good');
       if (c.jobs.every((x) => x.done)) {
         addCash(s, ALL_JOBS_CASH, 'yan_gelir', 'Günün bütün işleri: dayıdan harçlık');
+        const wk = Math.floor((s.day - 1) / 7);
+        if (c.starsWeek !== wk) { c.starsWeek = wk; c.stars = 0; }
+        if (c.allDay !== s.day) { c.allDay = s.day; c.stars = (c.stars ?? 0) + 1; }
         gainXp(s, ALL_JOBS_XP);
         log(s, `Günün üç işi de bitti! Dayıdan ${fmt(ALL_JOBS_CASH)} harçlık, +${ALL_JOBS_XP} puan.`, 'good');
       }
@@ -176,11 +179,16 @@ export function afterStep(prev: GameState, s: GameState) {
     }
     if (was && was.status !== 'satildi' && v.status === 'satildi' && v.soldFor != null) {
       c.sales++;
+      c.tot = { ...(c.tot ?? { sales: 0, matches: 0 }), sales: (c.tot?.sales ?? 0) + 1 };
       const profit = v.soldFor - v.boughtFor;
       gainXp(s, 15 + Math.max(0, Math.min(25, profit / 4000)));
     }
   }
   if (prev.negotiation && !prev.negotiation.result && s.negotiation?.result === 'deal') c.deals++;
+  if (prev.day === s.day) {
+    const played = s.pitch.slots.filter((x) => x.status === 'oynandi' && prev.pitch.slots.find((y) => y.hour === x.hour)?.status !== 'oynandi').length;
+    if (played) c.tot = { ...(c.tot ?? { sales: 0, matches: 0 }), matches: (c.tot?.matches ?? 0) + played };
+  }
   const ownedBefore = Object.keys(prev.biz ?? {}).length;
   const ownedNow = Object.keys(s.biz ?? {}).length;
   if (ownedNow > ownedBefore) gainXp(s, 40 * (ownedNow - ownedBefore));

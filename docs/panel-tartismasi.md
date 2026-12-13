@@ -7,7 +7,11 @@ Tarih: 14 Aralık 2026.
 >
 > B listesi uygulandı (yerelde, yayında değil): 12 mahalle takımı (kaptan, huy, sadakat), Saha'da "Lig" sekmesi ile
 > 6 takımlı Mahalle Ligi, galeri–saha bağları (kaptan alıcı, maç sonu satıcı, şirket takımı) ve her bölüme bir mevsim.
-> Denge: bot (usta) Normal 1. bölüm ~%70–76, 2. bölüm %49; Zor ~%31–35.
+> Denge: bot (usta) Normal 1. bölüm ~%70–76, 2. bölüm %49; Zor ~%31–35. B listesi de yayında.
+>
+> C listesi uygulandı (yerelde, yayında değil): ana tesise ikinci saha ve kapalı saha (Kompleks sekmesi, sahnede görünür),
+> sonsuz mod (haftalık 3 hedef, her 30 günde yeni mevsim ve senet; bot Normal'de ~177 gün dayanıyor),
+> forma/bayrak/pankart/arma editörü ve haftada 3 tam gün için haftalık sandık (23 kozmetik süs, cihazda kalır).
 
 > **Önemli:** Bu panel gerçek kişilerle yapılmadı. 20 oyuncu ve 20 geliştiricinin bakış açısını
 > rol olarak canlandırdım. Kişiler uydurma, ama argümanlar oyunun bugünkü koduna,

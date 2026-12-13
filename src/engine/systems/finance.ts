@@ -10,6 +10,7 @@ import type { DayReport, GameState, Note, TxCategory } from '../types';
 import { carVisibleValue } from './gallery';
 import { portfolioValue } from './market';
 import { MEVSIM, mevsimOf } from './mevsim';
+import { rollSeason } from './sonsuz';
 import { bizValue } from './business';
 import { chapterOf, chapterReqs, FINAL_CHAPTER, gainXp, perkRent } from './career';
 import { ek } from '../tr';
@@ -139,7 +140,7 @@ function buildReport(s: GameState, highlights: string[]): DayReport {
 
 export function financeDailyClose(s: GameState): string[] {
   const hl: string[] = [];
-  addCash(s, -BAL.rent * (1 + 0.25 * (season(s) - 1)) * perkRent(s) * (s.difficulty === 'kolay' ? 0.7 : 1), 'kira', 'Günlük kira payı');
+  addCash(s, -BAL.rent * (1 + 0.25 * (Math.min(9, season(s)) - 1)) * perkRent(s) * (s.difficulty === 'kolay' ? 0.7 : 1), 'kira', 'Günlük kira payı');
   resolveReceivables(s);
   return hl;
 }
@@ -166,6 +167,10 @@ export function checkEnd(s: GameState) {
     s.phase = 'over';
     s.outcome = { won: false, title: 'Kimse yüzüne bakmıyor', text: 'Esnaf güvenin sıfırlandı. Ne veresiye ne senet; kepenk indi.', netWorth: netWorth(s) };
     return true;
+  }
+  if (s.day >= seasonEnd(s) && s.endless) {
+    rollSeason(s);
+    return false;
   }
   if (s.day >= seasonEnd(s)) {
     const nw = netWorth(s);
@@ -219,14 +224,22 @@ export function continueSeason(s: GameState, debtMul: number) {
   s.seasonEnd = s.day + 30;
   s.seasonTarget = seasonTarget(sn);
   s.outcome = null;
-  const m = debtMul * (sn === 2 ? 0.9 : 1 + 0.3 * (sn - 2));
+  if (sn > FINAL_CHAPTER) s.endless = true;
+  addSeasonNotes(s, sn, debtMul);
+  log(s, `${sn}. sezon başladı! Hedef: ${s.seasonEnd}. günde net ${money(s.seasonTarget)}. Kira %${25 * (sn - 1)} zamlandı.`, 'good');
+  log(s, MEVSIM[mevsimOf(s)].intro, 'info');
+  if (s.endless) log(s, 'Sonsuz mod: artık bölüm sonu yok. Her hafta üç hedef, her 30 günde yeni senetler. Batana kadar sürer.', 'good');
+}
+
+/** Yeni sezonun senetleri (sezon arttıkça büyür, sonsuz modda sınırlı) */
+export function addSeasonNotes(s: GameState, sn: number, debtMul: number) {
+  const k = Math.min(sn, 9);
+  const m = debtMul * (k === 2 ? 0.9 : 1 + 0.3 * (k - 2));
   const d0 = s.day;
   addNote(s, { direction: 'borc', amount: 50000 * m, dueDay: d0 + 6, counterparty: 'Galeri sahibi', reason: 'Dükkân kirası (yıllık zam farkı)' });
   addNote(s, { direction: 'borc', amount: 80000 * m, dueDay: d0 + 13, counterparty: 'Esnaf Kooperatifi', reason: 'Yeni dönem kredi taksiti' });
   addNote(s, { direction: 'borc', amount: 80000 * m, dueDay: d0 + 20, counterparty: 'Oto pazarı Cevdet', reason: 'Toplu araç senedi' });
   addNote(s, { direction: 'borc', amount: 50000 * m, dueDay: d0 + 27, counterparty: 'Vergi dairesi', reason: 'Vergi ve SGK yapılandırması' });
-  log(s, `${sn}. sezon başladı! Hedef: ${s.seasonEnd}. günde net ${money(s.seasonTarget)}. Kira %${25 * (sn - 1)} zamlandı.`, 'good');
-  log(s, MEVSIM[mevsimOf(s)].intro, 'info');
 }
 
 /** Kasa eksiye düştüyse sabah kredi kartına yazılır */

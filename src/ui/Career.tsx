@@ -1,7 +1,8 @@
-import { Award, Building2, Check, CircleCheck, Circle, ClipboardList, Flag, Lock, Shield, Store, Trophy, X, type LucideIcon } from 'lucide-react';
-import { biz, career, finance, kulup, mevsim, money, sube, tesis, type GameState } from '../engine';
+import { Award, Building2, Check, CircleCheck, Circle, ClipboardList, Flag, Gift, Infinity, Lock, Shield, Store, Trophy, X, type LucideIcon } from 'lucide-react';
+import { biz, career, finance, kulup, mevsim, money, moneyShort, sonsuz, sube, tesis, type GameState } from '../engine';
 import { useEffect, useRef, useState } from 'react';
 import { Ico } from './icons';
+import { DolapSheet } from './Dolap';
 import { buzz, sfx } from './sfx';
 import { useGame, useS } from './store';
 
@@ -16,7 +17,7 @@ export function RankStrip() {
     <button className="rank-strip" onClick={() => setCareer(true)} aria-label="Kariyer">
       <span className="rank-badge"><Ico icon={Award} size={14} /> {r.name}</span>
       <span className="rank-bar"><i style={{ width: `${Math.round(p.pct * 100)}%` }} /></span>
-      <span className="rank-ch">Bölüm {ch.n} · {ch.title}</span>
+      <span className="rank-ch">{s.endless ? `Sonsuz mod · ${sonsuz.weekNo(s)}. hafta` : `Bölüm ${ch.n} · ${ch.title}`}</span>
     </button>
   );
 }
@@ -73,6 +74,58 @@ export function JobsCard() {
       <p className="note">
         {allDone ? 'Hepsi tamam! Dayı harçlığını verdi.' : done === c.jobs.length - 1 ? `Bir iş kaldı, dayının ${money(career.ALL_JOBS_CASH)} harçlığı kapıda.` : `Üçü de biterse dayıdan ${money(career.ALL_JOBS_CASH)} harçlık ve +${career.ALL_JOBS_XP} puan.`}
       </p>
+      <WeekChest />
+    </section>
+  );
+}
+
+/** Haftalık sandık şeridi: üç işin de bittiği gün sayısı */
+function WeekChest() {
+  const s = useS();
+  const n = sonsuz.weekStars(s);
+  const left = 7 - ((s.day - 1) % 7) - 1;
+  const ok = n >= sonsuz.CHEST_STARS;
+  const [open, setOpen] = useState(false);
+  return (
+    <div className={`week-chest ${ok ? 'ok' : ''}`}>
+      <Ico icon={Gift} size={16} />
+      <span className="wc-stars">{Array.from({ length: sonsuz.CHEST_STARS }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}</span>
+      <small>{ok ? `Sandık hazır · ${left ? `${left} gün sonra` : 'bu gece'} gelir` : `Haftalık sandık: ${n}/${sonsuz.CHEST_STARS} tam gün · ${left ? `${left} gün kaldı` : 'son gün'}`}</small>
+      {(s.chests ?? 0) > 0 && <button className="wc-open" onClick={() => setOpen(true)}>Aç ({s.chests})</button>}
+      {open && <DolapSheet onClose={() => setOpen(false)} />}
+    </div>
+  );
+}
+
+/** Sonsuz mod: haftanın üç hedefi */
+export function WeeklyCard() {
+  const s = useS();
+  const W = s.weekly;
+  if (!s.endless || !W) return null;
+  const left = 7 - ((s.day - 1) % 7) - 1;
+  return (
+    <section className="card jobs weekly">
+      <div className="card-h">
+        <h3><Ico icon={Infinity} size={17} /> {W.week + 1}. haftanın hedefleri</h3>
+        <small className="muted">{left ? `${left} gün kaldı` : 'son gün'}{W.streak ? ` · seri ${W.streak}` : ''}</small>
+      </div>
+      <ul className="job-list">
+        {W.goals.map((g, i) => {
+          const [v, t] = sonsuz.goalProgress(s, g);
+          const pct = Math.max(0, Math.min(1, v / t));
+          return (
+            <li key={i} className={g.done ? 'done' : ''}>
+              <Ico icon={g.done ? CircleCheck : Circle} size={18} />
+              <div>
+                <span>{sonsuz.goalText(g)}</span>
+                {!g.done && <i className="job-bar"><b style={{ width: `${pct * 100}%` }} /></i>}
+              </div>
+              <small>+{moneyShort(sonsuz.weekCash(s))}</small>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="note">Her hedef {money(sonsuz.weekCash(s))} ve +{sonsuz.WEEK_XP} puan. Üçü de biterse haftalık sandık.</p>
     </section>
   );
 }

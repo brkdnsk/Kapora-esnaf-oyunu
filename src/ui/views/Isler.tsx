@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowUpCircle, Landmark, Link2, Lock, Store, Target, Trophy } from 'lucide-react';
 import { BIZ_ICO, Ico } from '../icons';
-import { biz, carsi, career, dayi, finance, money, moneyShort, type BizId } from '../../engine';
+import { sonsuz, biz, carsi, career, dayi, finance, money, moneyShort, type BizId } from '../../engine';
 import { Btn, Card } from '../common';
 import { useGame, useS } from '../store';
 
@@ -182,6 +182,15 @@ function SeasonGoal() {
   const nw = finance.netWorth(s);
   const target = s.seasonTarget ?? 0;
   const left = finance.seasonEnd(s) - s.day;
+  if (s.endless) return (
+    <Card title={<><Ico icon={Target} size={17} /> Sonsuz mod · {sonsuz.weekNo(s)}. hafta</>} right={<small className="muted">yeni mevsime {left} gün</small>}>
+      <p className="note top">Bölüm hedefi yok; batmadan ne kadar büyüyebilirsen. Her 30 günde mevsim döner, kira zamlanır ve yeni senetler gelir.</p>
+      <div className="goal">
+        <div><small>Net durum</small><b className={nw >= 0 ? 'good' : 'bad'}>{money(nw)}</b></div>
+        <div><small>Tamamlanan hafta</small><b>{s.weekly?.done ?? 0}</b></div>
+      </div>
+    </Card>
+  );
   return (
     <Card title={<><Ico icon={Target} size={17} /> Bölüm {sn}: {career.chapterOf(sn).title}</>} right={<small className="muted">{left} gün kaldı</small>}>
       <p className="note top">{career.chapterOf(sn).goal}</p>

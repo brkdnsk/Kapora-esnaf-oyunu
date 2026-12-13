@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { gunduz, hourLabel, kulup, pitch, weekday, type ExtraKey, type GameState } from '../engine';
 import { useGame, useS } from './store';
 import { sfx } from './sfx';
+import { Gift, Paintbrush } from 'lucide-react';
+import { Ico } from './icons';
+import { Banner, bannerText, DolapSheet, flagPath } from './Dolap';
+import { useStil } from './stil';
 
 /**
  * Ana sayfadaki canlı saha. Hafif yukarıdan bakış (yamuk saha), gündüz sahacı ve
@@ -31,6 +35,8 @@ interface Mover { u: number; v: number; tu: number; tv: number; side: 0 | 1; rol
 
 export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
   const s = useS();
+  const st = useStil((x) => x.stil);
+  const [dolap, setDolap] = useState(false);
   const cup = gunduz.tournamentToday(s) && s.minute >= 13 * 60 && s.minute < 18 * 60;
   const nm = s.club && kulup.isMatchDay(s) ? kulup.nextMatch(s.club) : undefined;
   const clubHome = !!nm && nm.home === s.club!.name && s.minute >= kulup.MATCH_HOUR * 60 && s.minute < (kulup.MATCH_HOUR + 2) * 60;
@@ -43,7 +49,7 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
   const e = (k: ExtraKey) => ext(s, k);
   const school = e('okul') > 0 && !live && s.minute >= 16 * 60 && s.minute < 17 * 60 && weekday(s.day) <= 4;
   const mode: 'match' | 'school' | 'idle' = live ? 'match' : school ? 'school' : 'idle';
-  const kitA = clubHome ? s.club!.color : live ? kitOf(live.teamName, 1) : '#f3c94b';
+  const kitA = clubHome ? st.c1 : live ? kitOf(live.teamName, 1) : '#f3c94b';
   let kitB = live ? kitOf(live.teamName, 7) : '#f4f4f4';
   if (kitB === kitA) kitB = kitA === '#f4f4f4' ? '#ff6355' : '#f4f4f4';
   const queue = live ? Math.min(7, 1 + kantinLv + (s.pitch.kantinBoostDays > 0 ? 2 : 0) + (e('tribun') ? 2 : 0)) : night ? Math.min(2, kantinLv) : 0;
@@ -326,30 +332,23 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
             <text x={W / 2} y={TOP + 64} textAnchor="middle">GOL!</text>
           </g>
         )}
-        {/* kulüp süsü: bayrak dizisi ve tribün pankartı */}
-        {s.club && (
-          <g className="bunting" aria-hidden>
-            <path d={`M${TL - 18},${TOP - 8} Q${(TL + TR) / 2},${TOP + 16} ${TR + 18},${TOP - 8}`} fill="none" stroke="#c9d3cc" strokeOpacity="0.5" strokeWidth="0.8" />
-            {Array.from({ length: 13 }).map((_, i) => {
-              const u = (i + 0.5) / 13;
-              const x = TL - 18 + u * (TR - TL + 36);
-              const y = TOP - 8 + 12 * (1 - (2 * u - 1) ** 2) - 2;
-              return <path key={i} className="flag" d={`M${x - 4},${y} L${x + 4},${y} L${x},${y + 8} Z`} fill={i % 2 ? s.club!.color : '#f4f4f4'} style={{ ['--i' as string]: i % 5 }} />;
-            })}
-            {e('tribun') > 0 && (
-              <g>
-                <rect x={(TL + TR) / 2 - 46} y={38} width="92" height="11" rx="2" fill={s.club.color} opacity="0.92" />
-                <text x={(TL + TR) / 2} y={46.4} textAnchor="middle" fontSize="7.5" fontWeight="800" fill="#10170f" letterSpacing="0.6">{s.club.name.toLocaleUpperCase('tr-TR').slice(0, 20)}</text>
-              </g>
-            )}
-            {s.club.tier >= 3 && [TL - 24, TR + 24].map((x, i) => (
-              <g key={i}>
-                <line x1={x} y1={TOP + 4} x2={x} y2={TOP - 34} stroke="#9aa69e" strokeWidth="1.2" />
-                <path className="flag" d={`M${x},${TOP - 34} l14,4 l-14,4 Z`} fill={s.club!.color} style={{ ['--i' as string]: i * 2 }} />
-              </g>
-            ))}
-          </g>
-        )}
+        {/* süs: bayrak dizisi, pankart (editörden), üst ligde köşe bayrakları */}
+        <g className="bunting" aria-hidden>
+          <path d={`M${TL - 18},${TOP - 8} Q${(TL + TR) / 2},${TOP + 16} ${TR + 18},${TOP - 8}`} fill="none" stroke="#c9d3cc" strokeOpacity="0.5" strokeWidth="0.8" />
+          {Array.from({ length: 13 }).map((_, i) => {
+            const u = (i + 0.5) / 13;
+            const x = TL - 18 + u * (TR - TL + 36);
+            const y = TOP - 8 + 12 * (1 - (2 * u - 1) ** 2) - 2;
+            return <path key={i} className="flag" d={flagPath(st.flag, x, y)} fill={i % 2 ? st.c1 : st.c2} style={{ ['--i' as string]: i % 5 }} />;
+          })}
+          <Banner st={st} text={bannerText(st, s.club?.name)} cx={(TL + TR) / 2} y={e('tribun') > 0 ? 38 : 40} w={92} h={11} />
+          {s.club && s.club.tier >= 3 && [TL - 24, TR + 24].map((x, i) => (
+            <g key={i}>
+              <line x1={x} y1={TOP + 4} x2={x} y2={TOP - 34} stroke="#9aa69e" strokeWidth="1.2" />
+              <path className="flag" d={`M${x},${TOP - 34} l14,4 l-14,4 Z`} fill={st.c1} style={{ ['--i' as string]: i * 2 }} />
+            </g>
+          ))}
+        </g>
 
       </svg>
 
@@ -358,6 +357,11 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
           {bizOwned.map((b) => <button key={b} onClick={pick(b)}>{b === 'kahvehane' ? 'Kahvehane' : b === 'yikama' ? 'Oto yıkama' : 'Lastikçi'}</button>)}
         </div>
       )}
+      <button className={`scene-paint ${(s.chests ?? 0) > 0 ? 'gift' : ''}`} onClick={() => setDolap(true)} aria-label="Forma, bayrak, pankart">
+        <Ico icon={(s.chests ?? 0) > 0 ? Gift : Paintbrush} size={15} />
+        {(s.chests ?? 0) > 0 && <i>{s.chests}</i>}
+      </button>
+      {dolap && <DolapSheet onClose={() => setDolap(false)} />}
       <div className="scene-cap">
         {live ? <><b>{live.teamName}</b> sahada <span>{hourLabel(live.hour)}</span></> : school ? <>Futbol okulu antrenmanda</> : night ? <>Projektörler yandı, sıradaki maç bekleniyor</> : <>Sahacı zemini hazırlıyor · ilk maç {s.pitch.slots[0] ? hourLabel(s.pitch.slots[0].hour) : '19:00'}</>}
       </div>

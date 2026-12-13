@@ -10,7 +10,7 @@ import { clean, Ico } from '../icons';
 import { Btn, Card, LogFeed, Overlay } from '../common';
 import { useGame, useS } from '../store';
 import { TutorialCard } from '../Tutorial';
-import { JobsCard } from '../Career';
+import { JobsCard, WeeklyCard } from '../Career';
 
 
 function Ticker() {
@@ -194,6 +194,7 @@ export function SahaView() {
       <PitchScene onPick={onPick} />
       <TutorialCard />
       <Ticker />
+      <WeeklyCard />
       <JobsCard />
       <Slots />
       <Hub key={hubKey} onOpen={setOpen} />

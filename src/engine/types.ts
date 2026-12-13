@@ -396,8 +396,24 @@ export interface GameState {
     deals: number;
     /** Gün başındaki puan (gün raporu için) */
     xp0?: number;
+    /** Oyun boyu sayaçlar (haftalık hedefler için) */
+    tot?: { sales: number; matches: number };
+    /** Bu haftanın tam günleri (üç işin de bittiği günler) ve hafta numarası */
+    stars?: number;
+    starsWeek?: number;
+    /** Günün üç işi tamamlandığında işaretlenen gün */
+    allDay?: number;
   };
+  /** Sonsuz mod: bölüm sonunda oyun bitmez, her hafta 3 hedef */
+  endless?: boolean;
+  weekly?: Weekly;
+  /** Açılmayı bekleyen haftalık sandıklar */
+  chests?: number;
 }
+
+export type WeekGoalKind = 'net' | 'matches' | 'sales' | 'kantin' | 'trust';
+export interface WeekGoal { kind: WeekGoalKind; target: number; base: number; done: boolean }
+export interface Weekly { week: number; startDay: number; goals: WeekGoal[]; /** art arda tamamlanan hafta */ streak: number; done: number }
 
 export interface LigFix { day: number; h: string; a: string; gh?: number; ga?: number }
 export interface Lig {

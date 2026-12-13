@@ -195,7 +195,7 @@ export function EndScreen() {
         <CareerRoad s={s} />
         {o.won && (
           <>
-            <Btn kind="primary big" onClick={() => dispatch({ type: 'CONTINUE_SEASON' })}>{nextSn <= career.FINAL_CHAPTER ? `${nextSn}. bölüme geç` : "Serbest sezona devam"} <Ico icon={ArrowRight} /></Btn>
+            <Btn kind="primary big" onClick={() => dispatch({ type: 'CONTINUE_SEASON' })}>{nextSn <= career.FINAL_CHAPTER ? `${nextSn}. bölüme geç` : 'Sonsuz moda geç'} <Ico icon={ArrowRight} /></Btn>
             <p className="note center">Dükkânların, paran ve rütben seninle. Yeni senetler gelir, kira zamlanır. Sıradaki bölüm: {career.chapterOf(nextSn).goal}</p>
           </>
         )}

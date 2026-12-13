@@ -17,6 +17,7 @@ import { galleryOpen, canExpertise, canList, canOfferExpertise, canQuickSell, ca
 import * as dayi from './systems/dayi';
 import * as lig from './systems/lig';
 import * as kompleks from './systems/kompleks';
+import * as sonsuz from './systems/sonsuz';
 import { canMaintain, canUpgrade, doMaintain, doUpgrade, PRICE_MAX, PRICE_MIN } from './systems/pitch';
 import * as kantin from './systems/kantin';
 import type { MenuKey } from './types';
@@ -43,6 +44,7 @@ export type Action =
   | { type: 'BRANCH_UPGRADE'; id: string }
   | { type: 'BRANCH_MAINT'; id: string }
   | { type: 'KOMPLEKS_BUILD' }
+  | { type: 'CHEST_OPEN' }
   | { type: 'KOMPLEKS_MAINT' }
   | { type: 'BIZ_ADDON'; id: BizId; addon: string }
   | { type: 'BIZ_MODE'; id: BizId; mode: string }
@@ -53,6 +55,7 @@ export type Action =
   | { type: 'CLUB_SELL'; id: string }
   | { type: 'CLUB_TACTIC'; tactic: 'savunma' | 'dengeli' | 'hucum' }
   | { type: 'CLUB_LIVE_SEEN' }
+  | { type: 'CLUB_COLOR'; color: string }
   | { type: 'MENU_STOCK'; item: MenuKey }
   | { type: 'MENU_PRICE'; item: MenuKey; price: number }
   | { type: 'CLUB_LIST'; id: string }
@@ -88,6 +91,7 @@ export function step(prev: GameState, action: Action): GameState {
   if (next !== prev) {
     if (action.type !== 'TICK' && action.type !== 'END_DAY' && next.phase === 'playing') touch(next);
     afterStep(prev, next);
+    if (next.endless && next.phase === 'playing') { sonsuz.rollWeek(next); if (!next.closing) sonsuz.checkWeek(next); }
   }
   return next;
 }
@@ -220,6 +224,10 @@ function stepInner(prev: GameState, action: Action): GameState {
       if (kulup.canFound(s)) return prev;
       kulup.foundClub(s, action.name, action.color);
       break;
+    case 'CLUB_COLOR':
+      if (!s.club || !/^#[0-9a-f]{6}$/i.test(action.color)) return prev;
+      s.club.color = action.color;
+      break;
     case 'CLUB_BUY':
       if (kulup.canBuy(s, action.id)) return prev;
       kulup.buyPlayer(s, action.id, action.haggle);
@@ -263,6 +271,10 @@ function stepInner(prev: GameState, action: Action): GameState {
       sube.maintainBranch(s, b);
       break;
     }
+    case 'CHEST_OPEN':
+      if (!s.chests) return prev;
+      sonsuz.openChest(s);
+      break;
     case 'KOMPLEKS_BUILD':
       if (kompleks.canBuild(s)) return prev;
       kompleks.build(s);
