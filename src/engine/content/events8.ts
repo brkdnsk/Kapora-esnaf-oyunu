@@ -1,13 +1,55 @@
 import type { EventDef } from '../events';
 import { money } from '../format';
+import { ek } from '../tr';
 import { weekday, addCash, adjSat, adjTrust, clamp, log } from '../helpers';
 import { chance } from '../rng';
 import { planTournament, TOURNAMENT_COST } from '../systems/gunduz';
 import { lv } from '../systems/tesis';
+import { acceptOffer, halftime, sellFee, shootPenalty, toggleList } from '../systems/kulup';
 import { branchById } from '../systems/sube';
 
 /** Saha büyümesi kartları: gündüz işleri, şube, takım, yan işler */
 export const GROWTH_EVENTS: EventDef[] = [
+  {
+    id: 'kulup_devre',
+    tag: 'saha',
+    icon: '⚽',
+    title: (_c, s) => `Devre arası: ${s.club?.live?.gf ?? 0}-${s.club?.live?.ga ?? 0}`,
+    text: (_c, s) => `${s.club?.name} soyunma odasında. Çocuklar sana bakıyor; ikinci yarıya nasıl çıkalım?`,
+    choices: () => [
+      { label: 'Aynen devam', hint: 'Düzeni bozma.', apply: (s) => { halftime(s, 'devam'); } },
+      { label: 'Hücuma kalk', hint: 'Daha çok gol atarsın ama arkada boşluk kalır.', apply: (s) => { halftime(s, 'hucum'); } },
+      { label: 'Geriye yaslan', hint: 'Skoru korur, gol atmak zorlaşır.', apply: (s) => { halftime(s, 'kapan'); } },
+      { label: 'Moral konuşması yap', hint: 'Takım biraz güçlenir, moral artar.', apply: (s) => { halftime(s, 'moral'); } },
+    ],
+  },
+  {
+    id: 'kulup_teklif',
+    tag: 'saha',
+    icon: '📝',
+    title: () => 'Transfer teklifi',
+    text: (c) => `${c.club} yöneticisi aradı: "Listedeki ${ek(c.name, 'i')} istiyoruz, ${money(c.fee)} bonservis veririz."`,
+    choices: (c, s) => {
+      const p = s.club?.players.find((x) => x.id === c.id);
+      return [
+        { label: `Sat (${money(c.fee)})`, hint: p ? `Hemen sat derdin ${money(sellFee(p))} olurdu.` : undefined, disabled: !p ? 'Oyuncu artık kadroda değil' : null, apply: (st) => acceptOffer(st, c.id, c.fee) },
+        { label: 'Az, listede kalsın', apply: () => {} },
+        { label: 'Listeden çıkar, satmıyorum', disabled: !p ? 'Oyuncu artık kadroda değil' : null, apply: (st) => toggleList(st, c.id) },
+      ];
+    },
+  },
+  {
+    id: 'kulup_penalti',
+    tag: 'saha',
+    icon: '🥅',
+    title: () => 'PENALTI!',
+    text: (c) => `${c.taker} topu beyaz noktaya koydu. Hangi köşeye vursun?`,
+    choices: () => [
+      { label: 'Sol köşe', apply: (s) => { shootPenalty(s, 'sol'); } },
+      { label: 'Ortaya aşırt', hint: 'Kaleci atlarsa kesin gol, kalırsa rezil.', apply: (s) => { shootPenalty(s, 'orta'); } },
+      { label: 'Sağ köşe', apply: (s) => { shootPenalty(s, 'sag'); } },
+    ],
+  },
   {
     id: 'sube_sorun',
     tag: 'saha',

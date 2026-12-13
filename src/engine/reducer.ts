@@ -46,6 +46,8 @@ export type Action =
   | { type: 'CLUB_BUY'; id: string; haggle: boolean }
   | { type: 'CLUB_SELL'; id: string }
   | { type: 'CLUB_TACTIC'; tactic: 'savunma' | 'dengeli' | 'hucum' }
+  | { type: 'CLUB_LIVE_SEEN' }
+  | { type: 'CLUB_LIST'; id: string }
   | { type: 'CAR_EXPERTISE'; id: string }
   | { type: 'CAR_REPAIR'; id: string; defectId: string }
   | { type: 'CAR_LIST'; id: string; price: number }
@@ -216,6 +218,14 @@ function stepInner(prev: GameState, action: Action): GameState {
     case 'CLUB_SELL':
       if (kulup.canSell(s, action.id)) return prev;
       kulup.sellPlayer(s, action.id);
+      break;
+    case 'CLUB_LIST':
+      if (!s.club) return prev;
+      kulup.toggleList(s, action.id);
+      break;
+    case 'CLUB_LIVE_SEEN':
+      if (!s.club?.live) return prev;
+      s.club.live.seen = true;
       break;
     case 'CLUB_TACTIC':
       if (!s.club) return prev;

@@ -45,7 +45,11 @@ export interface Branch {
   promoDays?: number;
 }
 
-export interface Player { id: string; name: string; pos: 'K' | 'D' | 'O' | 'F'; age: number; power: number; wage: Money; mood: number; injured: number }
+export interface Player { id: string; name: string; pos: 'K' | 'D' | 'O' | 'F'; age: number; power: number; wage: Money; mood: number; injured: number;
+  /** Pazarda kiralık teklif: bedel; kadroda kiralıksa dönüş günü */
+  loanFee?: Money; loanUntil?: number;
+  /** Transfer listesinde: teklif beklenir */
+  listed?: boolean }
 export interface LeagueTeam { name: string; power: number; pts: number; gf: number; ga: number; played: number; me?: boolean }
 export interface ClubMatch { week: number; home: string; away: string; hg?: number; ag?: number }
 export interface Club {
@@ -63,6 +67,24 @@ export interface Club {
   lastResult?: { opp: string; gf: number; ga: number; week: number; goals: string[] };
   sponsor: Money;
   history: { season: number; tier: number; pos: number }[];
+  /** Canlı maç: dakika dakika olaylar, devre arası ve penaltı kararı */
+  live?: LiveMatch;
+  /** Kiralık oyuncular: id -> dönüş günü */
+  loans?: Record<string, number>;
+}
+export interface LiveEvent { min: number; kind: 'gol' | 'kacti' | 'kurtaris' | 'kart' | 'penalti' | 'devre' | 'bitis' | 'kenar'; me: boolean; text: string }
+export interface LiveMatch {
+  day: number;
+  opp: string;
+  home: boolean;
+  gf: number;
+  ga: number;
+  events: LiveEvent[];
+  phase: 'ilk' | 'devre' | 'penalti' | 'bitti';
+  /** 2. yarıda penaltı dakikası ve kalan yarının ayarı */
+  pen?: { min: number; taker: string };
+  ht?: 'devam' | 'hucum' | 'kapan' | 'moral';
+  seen?: boolean;
 }
 
 export interface Team {

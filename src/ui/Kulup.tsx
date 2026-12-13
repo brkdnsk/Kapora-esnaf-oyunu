@@ -180,7 +180,7 @@ function PlayerRow({ p, c, children, xi }: { p: Player; c: Club; children?: Reac
     <li className={`${xi ? 'xi' : ''} ${p.injured > 0 ? 'inj' : ''}`}>
       <span className={`pos pos-${p.pos}`}>{p.pos}</span>
       <div>
-        <b>{p.name}{p.injured > 0 && <Ico icon={HeartCrack} size={12} />}</b>
+        <b>{p.name}{p.injured > 0 && <Ico icon={HeartCrack} size={12} />}{(p.loanFee || p.loanUntil) && <em className="loan-tag">KİRALIK</em>}{p.listed && <em className="loan-tag list">LİSTEDE</em>}</b>
         <small>{POS[p.pos]} · {p.age} yaş · {money(p.wage)}/gün{p.injured > 0 ? ` · sakat ${p.injured} gün` : ''}</small>
       </div>
       <span className={`pow ${grade(p, c.tier)}`}>{p.power}</span>
@@ -263,6 +263,9 @@ function ClubSheet({ onClose }: { onClose: () => void }) {
           <ul className="squad">
             {sorted.map((p) => (
               <PlayerRow key={p.id} p={p} c={c} xi={xiIds.has(p.id)}>
+                {p.loanUntil ? <span className="loan-left">{Math.max(0, p.loanUntil - s.day)} gün</span> : (
+                <div className="pl-acts">
+                <Btn kind="sm ghost" onClick={() => dispatch({ type: 'CLUB_LIST', id: p.id })}>{p.listed ? 'Çek' : 'Listele'}</Btn>
                 <Btn
                   kind="sm ghost"
                   onClick={() => ask({ title: `${p.name} satılsın mı?`, text: `${POS[p.pos]}, güç ${p.power}. Bonservis olarak ${money(kulup.sellFee(p))} kasaya girer.`, ok: `Sat · ${money(kulup.sellFee(p))}`, danger: true, onOk: () => dispatch({ type: 'CLUB_SELL', id: p.id }) })}
@@ -270,6 +273,8 @@ function ClubSheet({ onClose }: { onClose: () => void }) {
                 >
                   Sat
                 </Btn>
+                </div>
+                )}
               </PlayerRow>
             ))}
           </ul>
@@ -277,12 +282,20 @@ function ClubSheet({ onClose }: { onClose: () => void }) {
       )}
       {seg === 'transfer' && (
         <>
-          <p className="note">Serbest oyuncular 3 günde bir yenilenir. Pazarlıkta %50 şansla %20 indirim alırsın; olmazsa oyuncu başka kulübe gider.</p>
+          <p className="note">Serbest oyuncular 3 günde bir yenilenir. Pazarlıkta %50 şansla %20 indirim alırsın; olmazsa oyuncu başka kulübe gider. Kiralıklar üst ligden gelir, {kulup.LOAN_DAYS} gün sonra döner. Kadrodan "Listele" dediğin oyuncuya birkaç gün içinde teklif gelir.</p>
           <ul className="squad market">
             {c.market.map((p) => {
               const better = p.power - weakest(p.pos);
               return (
                 <PlayerRow key={p.id} p={p} c={c}>
+                  {p.loanFee ? (
+                    <div className="buy2">
+                      <em className="fee">{money(p.loanFee)}<small> / {kulup.LOAN_DAYS} gün</small></em>
+                      <div>
+                        <Btn kind="sm primary" onClick={() => dispatch({ type: 'CLUB_BUY', id: p.id, haggle: false })} disabled={kulup.canBuy(s, p.id)}>Kirala</Btn>
+                      </div>
+                    </div>
+                  ) : (
                   <div className="buy2">
                     <em className="fee">{money(kulup.transferFee(p))}</em>
                     <div>
@@ -290,6 +303,7 @@ function ClubSheet({ onClose }: { onClose: () => void }) {
                       <Btn kind="sm ghost" onClick={() => dispatch({ type: 'CLUB_BUY', id: p.id, haggle: true })} disabled={kulup.canBuy(s, p.id)}>Pazarlık</Btn>
                     </div>
                   </div>
+                  )}
                   {better > 0 && <span className="upg"><Ico icon={ArrowUp} size={11} /> İlk 11'e girer · +{better} güç</span>}
                 </PlayerRow>
               );

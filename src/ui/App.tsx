@@ -21,6 +21,7 @@ import { HuzurPill, HuzurWhy, LifeSheet, PartnerPick } from './Life';
 import { loadRecords } from './records';
 import { getTheme, setTheme } from './theme';
 import { DefterButton } from './Defter';
+import { LiveMatch, liveOpen } from './Live';
 
 function useTicker() {
   const st = useGame((x) => x.state);
@@ -34,7 +35,7 @@ function useTicker() {
     document.addEventListener('visibilitychange', on);
     return () => document.removeEventListener('visibilitychange', on);
   }, []);
-  const running = !!st && st.phase === 'playing' && !st.activeEvent && !st.negotiation && !hidden && !paused && (ff || speed > 0);
+  const running = !!st && st.phase === 'playing' && !st.activeEvent && !st.negotiation && !liveOpen(st) && !hidden && !paused && (ff || speed > 0);
   useEffect(() => {
     if (!running) return;
     const id = setInterval(() => dispatch({ type: 'TICK', minutes: ff ? 15 : 5 * speed, ff }), ff ? 45 : 1000);
@@ -401,7 +402,7 @@ function Game() {
       <MomentPop />
       <CoinFlyers />
       {s.negotiation && <NegotiationSheet />}
-      {s.activeEvent && !s.negotiation && <EventSheet />}
+      {liveOpen(s) ? <LiveMatch /> : s.activeEvent && !s.negotiation && <EventSheet />}
       {s.phase === 'dayEnd' && <DayReportSheet />}
       {s.phase === 'over' && <EndScreen />}
       {menu && <MenuSheet />}
