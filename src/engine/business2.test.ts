@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { withGallery } from './testkit';
 import { biz, gallery, newGame, step } from './index';
 
 describe('yan işler derinleşti', () => {
@@ -16,7 +17,7 @@ describe('yan işler derinleşti', () => {
   });
 
   it('lastik deposu ve galeri yıkama çalışır', () => {
-    let s = newGame(22);
+    let s = withGallery(22);
     s.cash = 1_000_000;
     s.day = 15; s.trust = 60;
     s = step(s, { type: 'BIZ_OPEN', id: 'lastikci', senet: false });

@@ -122,6 +122,10 @@ export function maintainBiz(s: GameState, id: BizId) {
   return 45;
 }
 
+/** Gece bakımı: çırak işçiliği elle bakımın 3 katı; dükkân her sabah tam bakımlı açılır */
+export const NIGHT_FIX_MUL = 3;
+export const nightFix = (id: BizId, cond: number) => Math.round((BIZ[id].maintCost * NIGHT_FIX_MUL * (100 - cond)) / 45 / 50) * 50;
+
 const levelMul = (lv: number) => [0, 1, 1.6, 2.1][lv] ?? 1;
 
 // ───────── işe özgü mekanikler ve eklentiler ─────────
@@ -295,7 +299,7 @@ export function bizDailyClose(s: GameState) {
     if (b.boostDays > 0) b.boostDays--;
     // bakım artık elle yapılmaz: çırak her gece yıpranan kadarını onarır (panel kararı S3)
     if (b.condition < 99) {
-      const fix = Math.round((BIZ[id].maintCost * (100 - b.condition)) / 45 / 50) * 50;
+      const fix = nightFix(id, b.condition);
       addCash(s, -fix, 'bakim', `${BIZ[id].name} gece bakımı`);
       b.lastDayIncome -= fix;
       b.condition = 100;

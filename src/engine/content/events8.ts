@@ -11,6 +11,17 @@ import { branchById } from '../systems/sube';
 /** Saha büyümesi kartları: gündüz işleri, şube, takım, yan işler */
 export const GROWTH_EVENTS: EventDef[] = [
   {
+    id: 'galeri_devir',
+    tag: 'genel',
+    icon: '🔑',
+    title: () => 'Dayın galeriyi devretti',
+    text: () =>
+      'Dayın anahtarları tezgâha bıraktı: "Saha oturdu, eline yakıştı. Şimdi çarşıdaki galeriye de sen bak. İçeride bir sedan var; senedi Cevdet\'te. İyi pazarlık edersen senetleri rahat çevirirsin."',
+    choices: () => [
+      { label: 'Anahtarları al', hint: 'Galeri sekmesi açıldı: alıcılar 11, 14 ve 17\'de uğrar', apply: (s) => { log(s, 'Galeri artık senin. Sedan vitrinde, oto pazarında ilanlar var.', 'good'); } },
+    ],
+  },
+  {
     id: 'kulup_devre',
     tag: 'saha',
     icon: '⚽',

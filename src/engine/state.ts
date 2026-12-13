@@ -12,8 +12,8 @@ import { galleryMorning } from './systems/gallery';
 import { makeStaff } from './systems/staff';
 
 export const SCENARIO_INTRO = [
-  'Dayından devraldığın küçük oto galeri ve yanındaki tek sahalı halı saha artık senin.',
-  'Ama mirasın yanında senetleri de geldi: dayın son aldığı aracın senetleri, kooperatif taksiti ve lastikçiye borç. Galeride ilanı haftalardır duran bir sedan var; saha zemini yorgun, sahacı Cemil huysuz.',
+  'Dayından devraldığın tek sahalı halı saha artık senin. Çarşıdaki küçük oto galeriyi de 3. gün sana bırakacak.',
+  'Ama mirasın yanında senetleri de geldi: dayın son aldığı aracın senetleri, kooperatif taksiti ve lastikçiye borç. Saha zemini yorgun, sahacı Cemil huysuz; galeride ilanı haftalardır duran bir sedan bekliyor.',
   'Kasada üç kuruş var. 30 gün boyunca senetleri çevir, protestoya düşme, esnaf içinde adını koru.',
 ];
 

@@ -3,7 +3,7 @@ import type { LucideIcon } from 'lucide-react';
 import { Award, BookOpen, Car, MoonStar, SunMedium, CarFront, Download, FastForward, Goal, HardHat, Home, Menu, MessageSquare, Moon, Pause, Play, Scale, Store, Volume2, VolumeX, Save, Upload, Wallet, FileText, Handshake, Smile } from 'lucide-react';
 import { clean, Ico } from './icons';
 import { CoinFlyers } from './Coins';
-import { biz, clock, DAY_END, DIFFICULTY, finance, money, moneyShort, SCENARIO_INTRO, WEEKDAYS, weekday, type Difficulty, type GameState } from '../engine';
+import { biz, clock, DAY_END, DIFFICULTY, finance, gallery, money, moneyShort, SCENARIO_INTRO, WEEKDAYS, weekday, type Difficulty, type GameState } from '../engine';
 import { useGame, useS, type Tab } from './store';
 import { isMuted, setMuted } from './sfx';
 import { canPromptInstall, isIOS, isStandalone, onInstallChange, promptInstall } from './pwa';
@@ -353,7 +353,7 @@ function badges(s: GameState, seen: Partial<Record<Tab, string>>): Record<Tab, B
   const fresh = (t: Tab, n: number): Badge => (sig[t] && sig[t] !== seen[t] ? { kind: 'new', n } : null);
   return {
     saha: Object.values(s.pitch.facilities).some((f) => f.condition < 35) ? { kind: 'alert' } : null,
-    galeri: s.gallery.vehicles.some((v) => v.status === 'stokta' && !v.listPrice) ? { kind: 'alert' } : fresh('galeri', s.gallery.offers.length),
+    galeri: !gallery.galleryOpen(s) ? null : s.gallery.vehicles.some((v) => v.status === 'stokta' && !v.listPrice) ? { kind: 'alert' } : fresh('galeri', s.gallery.offers.length),
     kasa: due.length && s.cash < dueSum ? { kind: 'alert' } : null,
     yatirim: fresh('yatirim', 0),
     ekip: fresh('ekip', 0),

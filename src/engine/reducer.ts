@@ -13,7 +13,7 @@ import * as neg from './systems/negotiation';
 import * as staff from './systems/staff';
 import { canContinueSeason, canDiscount, canPayNote, continueSeason, discountNote, payNote } from './systems/finance';
 import { diff } from './difficulty';
-import { canExpertise, canList, canOfferExpertise, canQuickSell, canRepair, carById, doExpertise, doList, doOfferExpertise, doQuickSell, doRepair, offerById } from './systems/gallery';
+import { galleryOpen, canExpertise, canList, canOfferExpertise, canQuickSell, canRepair, carById, doExpertise, doList, doOfferExpertise, doQuickSell, doRepair, offerById } from './systems/gallery';
 import * as dayi from './systems/dayi';
 import { canMaintain, canUpgrade, doMaintain, doUpgrade, PRICE_MAX, PRICE_MIN } from './systems/pitch';
 import * as kantin from './systems/kantin';
@@ -153,6 +153,8 @@ function stepInner(prev: GameState, action: Action): GameState {
   // Karar bekleyen olay varken başka iş yapılamaz.
   // Sabah kuyruğa giren kart burada açılmış olabilir: o durumda yeni state'i döndür.
   if (s.activeEvent) return prev.activeEvent ? prev : s;
+
+  if (!galleryOpen(s) && /^(CAR_|OFFER_|NEG_START|WASH_GALLERY)/.test(action.type)) return prev;
 
   let spend = 0;
   switch (action.type) {

@@ -90,10 +90,7 @@ function plan(s: GameState): Action[] {
     const lim = k === 'kantin' ? 40 : 50;
     if (s.pitch.facilities[k].condition < lim && free > MAINTENANCE[k].cost + 5000) out.push({ type: 'MAINTAIN', key: k });
   }
-  // işletmeler: bakım ve (borçlar karşılanıyorsa) yeni dükkân
-  for (const id of BIZ_IDS) {
-    const b = s.biz?.[id];
-  }
+  // (borçlar karşılanıyorsa) yeni dükkân
   if (s.minute < 12 * 60) {
     const spare = s.cash - debtWithin(s, 7) - 30000;
     const id = BIZ_IDS.find((x) => !lockedReason(s, x));

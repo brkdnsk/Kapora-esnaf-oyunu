@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { withGallery } from './testkit';
 import { newGame, step, negotiation as neg, type GameState } from './index';
 
 function rich(seed = 11): GameState {
-  const s = newGame(seed);
+  const s = withGallery(seed);
   s.cash = 2_000_000;
   s.trust = 60;
   return s;
@@ -10,7 +11,7 @@ function rich(seed = 11): GameState {
 
 describe('pazarlık', () => {
   it('ilk gün oto pazarında ilan var', () => {
-    const s = newGame(5);
+    const s = withGallery(5);
     expect(s.gallery.offers.length).toBeGreaterThanOrEqual(2);
     for (const o of s.gallery.offers) expect(o.reservation).toBeLessThanOrEqual(o.ask);
   });

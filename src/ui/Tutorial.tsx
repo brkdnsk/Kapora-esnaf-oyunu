@@ -2,25 +2,27 @@ import { useGame, useS } from './store';
 import { useState } from 'react';
 import { Lightbulb, NotebookPen, X } from 'lucide-react';
 import { Ico } from './icons';
+import { gallery } from '../engine';
 
 /** Dayının defteri: ilk günlerde yol gösteren, kendiliğinden işaretlenen yapılacaklar listesi */
 export const TUT_STEPS: { id: string; title: string; tip: string; tab?: string }[] = [
-  { id: 'galeri', title: 'Galerideki sedana bak', tip: 'Fiyatın altında günlük alıcı ihtimali yazar. Ucuz koyan hızlı satar, pahalı koyan bekler. Alıcılar 11:00, 14:00, 17:00 civarı uğrar.', tab: 'galeri' },
-  { id: 'pazar', title: 'Oto pazarındaki ilanları incele', tip: 'Acil satılık ve ucuz emektarlar kâr kapısı. Önce ekspertiz (kusur çıkarsa fiyat düşer), sonra pazarlık.', tab: 'galeri' },
+  { id: 'saha', title: 'Sahaya bir bakım yap ya da fiyatı ayarla', tip: 'Zemin kötüleşince sakatlık riski ve şikâyet artar. Ucuz fiyat çok arar ama az kazandırır.', tab: 'saha' },
   { id: 'kasa', title: 'Senet takvimine göz at', tip: 'Vadesi gelen senet gece 24:00\'te kasadan düşer. Para yetmezse kriz: erteleme, dayın ya da tefeci. İki protesto = icra.', tab: 'kasa' },
   { id: 'ekip', title: 'Cemil\'le tanış', tip: 'Morali düşen personel işi aksatır, hatta bırakıp gider. Bahşiş ve zam morali toparlar.', tab: 'ekip' },
-  { id: 'saha', title: 'Sahaya bir bakım yap ya da fiyatı ayarla', tip: 'Zemin kötüleşince sakatlık riski ve şikâyet artar. Ucuz fiyat çok arar ama az kazandırır.', tab: 'saha' },
   { id: 'gun', title: 'İlk günü kapat', tip: '"Günü bitir" zamanı hızlandırır; kararlarda yine durur. Gün sonu raporunda nereden kazandığını görürsün.' },
+  { id: 'galeri', title: 'Galerideki sedana bak', tip: 'Fiyatın altında günlük alıcı ihtimali yazar. Ucuz koyan hızlı satar, pahalı koyan bekler. Alıcılar 11:00, 14:00, 17:00 civarı uğrar.', tab: 'galeri' },
+  { id: 'pazar', title: 'Oto pazarındaki ilanları incele', tip: 'Acil satılık ve ucuz emektarlar kâr kapısı. Önce ekspertiz (kusur çıkarsa fiyat düşer), sonra pazarlık.', tab: 'galeri' },
 ];
 
 export function TutorialCard() {
   const s = useS();
   const { tut, tutHidden, hideTut, setTab } = useGame();
   const [open, setOpen] = useState(false);
-  if (tutHidden || s.day > 3) return null;
+  if (tutHidden || s.day > gallery.GALLERY_DAY + 1) return null;
   const done = new Set(tut);
   if (s.day > 1) done.add('gun');
-  const left = TUT_STEPS.filter((x) => !done.has(x.id));
+  // galeri adımları dayın galeriyi devrettiği gün başlar
+  const left = TUT_STEPS.filter((x) => !done.has(x.id) && (x.tab !== 'galeri' || gallery.galleryOpen(s)));
   if (!left.length) return null;
   const cur = left[0];
   return (

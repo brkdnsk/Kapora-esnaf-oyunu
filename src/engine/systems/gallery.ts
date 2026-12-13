@@ -26,6 +26,10 @@ export const ARCHETYPES = {
 } as const;
 export type Archetype = keyof typeof ARCHETYPES;
 
+/** Panel kararı: ilk iki gün yalnız saha; dayın galeriyi 3. gün devreder */
+export const GALLERY_DAY = 3;
+export const galleryOpen = (s: GameState) => s.day >= GALLERY_DAY || (s.season ?? 1) > 1;
+
 export const carById = (s: GameState, id: string) => s.gallery.vehicles.find((v) => v.id === id);
 export const stockCount = (s: GameState) => s.gallery.vehicles.filter((v) => v.status !== 'satildi').length;
 
@@ -162,13 +166,15 @@ const GALLERY_NEWS = [
 ];
 
 export function galleryMorning(s: GameState) {
+  if (!galleryOpen(s)) { s.gallery.offers = []; return; }
+  if (s.day === GALLERY_DAY && (s.season ?? 1) === 1) queueEvent(s, 'galeri_devir', {});
   s.gallery.offers = s.gallery.offers.filter((o) => o.expiresDay >= s.day);
   // her sabah en az 2 yeni ilan; liste 5'i geçerse en eskisi düşer
   const fresh = chance(s, 0.5) ? 3 : 2;
   for (let i = 0; i < fresh; i++) s.gallery.offers.unshift(generateOffer(s));
   s.gallery.offers = s.gallery.offers.slice(0, 5);
   // ilk günlerde: senetle alınabilecek ucuz bir emektar garanti (öğretici görevi yapılabilir olsun)
-  if (s.day <= 3 && !s.gallery.offers.some((o) => o.acceptsSenet && o.vehicle.segment === 'Ucuz')) s.gallery.offers.unshift(generateOffer(s, { cheapSenet: true }));
+  if (s.day <= GALLERY_DAY + 1 && !s.gallery.offers.some((o) => o.acceptsSenet && o.vehicle.segment === 'Ucuz')) s.gallery.offers.unshift(generateOffer(s, { cheapSenet: true }));
   // emanet teklifi: sermayesiz kazanç kapısı
   const hasConsign = s.gallery.vehicles.some((v) => v.consign && v.status !== 'satildi');
   if (!hasConsign && stockCount(s) < s.gallery.capacity && s.day >= 2 && s.day <= 26 && chance(s, 0.2)) {
@@ -185,6 +191,7 @@ export function galleryMorning(s: GameState) {
 
 // ───────────── zamanla olanlar ─────────────
 export function galleryHourly(s: GameState, H: number) {
+  if (!galleryOpen(s)) return;
   for (const v of s.gallery.vehicles) {
     if (v.status === 'tamirde' && v.repairReadyDay !== null && (s.day > v.repairReadyDay || (s.day === v.repairReadyDay && H >= (v.repairReadyHour ?? 12)))) {
       v.status = 'stokta';
@@ -197,7 +204,7 @@ export function galleryHourly(s: GameState, H: number) {
     }
     if (v.status === 'stokta' && v.listPrice && (H === 11 || H === 14 || H === 17)) {
       // ilk satış garantisi: ilk 3 gün, makul fiyatlı ilana 14:00'te alıcı mutlaka uğrar
-      const firstSale = s.day <= 3 && H === 14 && v.listPrice <= carVisibleValue(v) * 1.05 && !s.gallery.vehicles.some((x) => x.status === 'satildi' && x.soldFor);
+      const firstSale = s.day <= GALLERY_DAY + 1 && H === 14 && v.listPrice <= carVisibleValue(v) * 1.05 && !s.gallery.vehicles.some((x) => x.status === 'satildi' && x.soldFor);
       const skip = s.rhythm?.skipBuyer === s.day && !firstSale;
       if (skip && s.rhythm) s.rhythm.skipBuyer = 0;
       if (!skip && (firstSale || chance(s, buyerCheckChance(s, v, v.listPrice)))) {

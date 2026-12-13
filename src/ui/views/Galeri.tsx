@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CarFront, CircleCheck, Handshake, Search, Wrench } from 'lucide-react';
+import { CarFront, CircleCheck, Handshake, KeyRound, Search, Wrench } from 'lucide-react';
 import { Ico } from '../icons';
 import { BAL, gallery, money, negotiation, pct, round, SELLER_LABEL, staff, type CarOffer, type Vehicle } from '../../engine';
 import { Btn, Card, Spark } from '../common';
@@ -236,6 +236,29 @@ function CarLot({ vehicles, capacity }: { vehicles: Vehicle[]; capacity: number 
 }
 
 export function GaleriView() {
+  const s = useS();
+  return gallery.galleryOpen(s) ? <GaleriMain /> : <GaleriLocked />;
+}
+
+/** İlk iki gün: galeri kapalı, dayın 3. gün devreder */
+function GaleriLocked() {
+  const s = useS();
+  const left = gallery.GALLERY_DAY - s.day;
+  const car = s.gallery.vehicles.find((v) => v.status !== 'satildi');
+  return (
+    <div className="stack">
+      <section className="card gl-lock">
+        <span className="gl-key"><Ico icon={KeyRound} size={30} /></span>
+        <b>Galeri {left === 1 ? 'yarın' : `${left} gün sonra`} senin</b>
+        <p>Dayın önce sahayı oturtmanı istiyor. {gallery.GALLERY_DAY}. gün sabahı anahtarları sana verecek.</p>
+        {car && <small>Vitrinde bekleyen: <b>{car.title}</b> · {money(car.listPrice ?? car.marketValue)}</small>}
+        <small className="muted">O zamana kadar akşam maçlarını doldur, sahaya bakım yap, Cemil'le tanış.</small>
+      </section>
+    </div>
+  );
+}
+
+function GaleriMain() {
   const s = useS();
   const [sub, setSub] = useState<'stok' | 'pazar'>('stok');
   const [sort, setSort] = useState<OfferSort>('yeni');

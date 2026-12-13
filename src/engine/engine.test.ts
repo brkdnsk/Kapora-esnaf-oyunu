@@ -93,7 +93,7 @@ describe('işletmeler ve sezon', () => {
     const before = s.cash;
     const wear = 100 - s.biz!.kahvehane!.condition;
     B.bizDailyClose(s);
-    const fix = Math.round((B.BIZ.kahvehane.maintCost * wear) / 45 / 50) * 50;
+    const fix = B.nightFix('kahvehane', 100 - wear);
     expect(s.cash).toBe(before - B.BIZ.kahvehane.dailyCost - (wear >= 1 ? fix : 0));
     expect(s.biz!.kahvehane!.condition).toBe(wear >= 1 ? 100 : 100 - wear); // çırak gece bakımı yapar
     expect(B.canOpen(s, 'lastikci', false)).toBeTruthy(); // 14. günden önce kilitli

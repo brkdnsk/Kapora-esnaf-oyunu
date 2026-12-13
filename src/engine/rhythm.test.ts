@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { withGallery } from './testkit';
 import { newGame } from './state';
 import { step } from './reducer';
 import { liveOpps } from './systems/rhythm';
@@ -17,14 +18,15 @@ function runUntil(s: GameState, pred: (s: GameState) => boolean, max = 4000) {
 
 describe('ritim', () => {
   it('boşta kalınca fırsat balonu çıkar ve alınabilir', () => {
-    let s = runUntil(newGame(11, 'normal'), (x) => liveOpps(x).length > 0);
+    let s = runUntil(withGallery(11, 'normal'), (x) => liveOpps(x).length > 0);
     const o = liveOpps(s)[0];
     expect(o).toBeTruthy();
     const cash = s.cash;
     s = step(s, { type: 'OPP_TAKE', id: o.id });
     expect(liveOpps(s).some((x) => x.id === o.id)).toBe(false);
-    if (o.cost) expect(s.cash).toBe(cash - o.cost);
-    if (o.gain) expect(s.cash).toBe(cash + o.gain);
+    // kola/hurda/çay bir karar kartı açar; para kartta el değiştirir
+    if (o.kind === 'sosyal') expect(s.cash).toBe(cash - o.cost);
+    else if (o.kind !== 'acil_satici') expect(s.activeEvent?.defId ?? s.eventQueue[0]?.defId).toBe(`balon_${o.kind}`);
   });
 
   it('tezgâh yalnız maç sırasında ve maç başına bir kez', () => {

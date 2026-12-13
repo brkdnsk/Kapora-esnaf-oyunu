@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { withGallery } from './testkit';
 import { newGame } from './state';
 import { step } from './reducer';
 import { addNote, canDiscount, discountCash } from './systems/finance';
@@ -49,7 +50,7 @@ describe('riskli kartlar', () => {
 describe('pazarlık dürüstlüğü', () => {
   it('son fiyat teklifsiz sorulamaz; sorulunca yarı yola iner', async () => {
     const { startBuy } = await import('./systems/negotiation');
-    let s = newGame(21, 'normal');
+    let s = withGallery(21, 'normal');
     s.cash = 5_000_000;
     const o = s.gallery.offers[0];
     startBuy(s, o.id);

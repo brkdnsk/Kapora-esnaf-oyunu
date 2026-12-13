@@ -5,6 +5,7 @@
 import { addCash, adjTrust, log } from '../helpers';
 import type { GameState } from '../types';
 import { xpMul } from './defter';
+import { galleryOpen } from './gallery';
 import { ek } from '../tr';
 
 // ───────────── rütbe ─────────────
@@ -121,6 +122,7 @@ export function rollJobs(s: GameState) {
     { kind: 'trust', target: Math.min(100, Math.floor(s.trust) + 2), done: false },
     { kind: 'cashAbove', target: Math.max(10000, Math.round((s.cash + 8000) / 1000) * 1000), done: false },
   ];
+  if (!galleryOpen(s)) pool.splice(0, 3); // galeri açılmadan satış/alış/pazarlık görevi yok
   if (ownsBiz) pool.push({ kind: 'bizIncome', target: 2500 * Object.keys(s.biz ?? {}).length, done: false });
   const jobs: Job[] = [];
   let k = 0;

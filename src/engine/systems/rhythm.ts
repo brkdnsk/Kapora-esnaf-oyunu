@@ -8,7 +8,7 @@ import { addCash, adjSat, adjTrust, log, queueEvent, uid } from '../helpers';
 import { pick, rand, randInt, randRange } from '../rng';
 import type { GameState } from '../types';
 import { generateOffer } from '../content/cars';
-import { carVisibleValue } from './gallery';
+import { carVisibleValue, galleryOpen } from './gallery';
 import { rollRandomEvents } from '../events';
 import { gainXp } from './career';
 import { ek } from '../tr';
@@ -51,6 +51,7 @@ export const buyerBoostToday = (s: GameState) => (s.rhythm?.buyerDay === s.day |
 export const liveOpps = (s: GameState) => (s.rhythm?.day === s.day ? s.rhythm.opps.filter((o) => o.until > s.minute) : []);
 
 function listedCar(s: GameState) {
+  if (!galleryOpen(s)) return null;
   const cars = s.gallery.vehicles.filter((v) => v.status === 'stokta' && v.listPrice && !v.deposit);
   return cars.length ? pick(s, cars) : null;
 }
@@ -58,8 +59,8 @@ function listedCar(s: GameState) {
 function spawnOpp(s: GameState) {
   const r = ensure(s);
   const kinds: OppKind[] = ['kola', 'hurda', 'cay'];
-  if (s.minute < 16 * 60) kinds.push('sosyal');
-  if (s.minute < 18 * 60 && s.day <= 27) kinds.push('acil_satici');
+  if (galleryOpen(s) && s.minute < 16 * 60) kinds.push('sosyal');
+  if (galleryOpen(s) && s.minute < 18 * 60 && s.day <= 27) kinds.push('acil_satici');
   const have = new Set([...r.opps.map((o) => o.kind), ...(r.kinds ?? [])]);
   const free = kinds.filter((k) => !have.has(k));
   if (!free.length) return false;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { withGallery } from './testkit';
 import { newGame, step, staff as st, type GameState } from './index';
 
 function day(s: GameState): GameState {
@@ -18,7 +19,7 @@ describe('ekip', () => {
   });
 
   it('usta işe alınır, atölye tamiri yarı fiyatına aynı gün biter', () => {
-    let s = newGame(2);
+    let s = withGallery(2);
     s.cash = 500000;
     const usta = s.candidates.find((c) => c.role === 'usta')!;
     s = step(s, { type: 'HIRE', id: usta.id });
@@ -29,7 +30,7 @@ describe('ekip', () => {
     s = step(s, { type: 'CAR_REPAIR_INHOUSE', id: car.id, defectId: d.id });
     expect(s.cash).toBe(cash - st.inHouseCost(d));
     expect(s.gallery.vehicles[0].status).toBe('tamirde');
-    expect(s.gallery.vehicles[0].repairReadyDay).toBe(1);
+    expect(s.gallery.vehicles[0].repairReadyDay).toBe(s.day);
   });
 
   it('aynı role ikinci kişi alınamaz', () => {
@@ -56,7 +57,7 @@ describe('ekip', () => {
   });
 
   it('usta göz atması bedava ve tek sefer', () => {
-    let s = newGame(5);
+    let s = withGallery(5);
     s = step(s, { type: 'HIRE', id: s.candidates.find((c) => c.role === 'usta')!.id });
     const car = s.gallery.vehicles[0];
     const cash = s.cash;
