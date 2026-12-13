@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { newGame, step, lig } from './index';
+import { getEventView, newGame, step, lig } from './index';
 import type { GameState } from './types';
 
 function nextDay(s: GameState) {
   for (let i = 0; i < 400 && s.phase !== 'dayEnd'; i++) {
     if (s.negotiation) s = step(s, { type: s.negotiation.result ? 'NEG_CLOSE' : 'NEG_LEAVE' });
-    else if (s.activeEvent) s = step(s, { type: 'RESOLVE', choice: Math.max(0, s.activeEvent.defId === 'lig_sampiyon' ? 1 : 0) });
+    else if (s.activeEvent) s = step(s, { type: 'RESOLVE', choice: Math.max(0, getEventView(s)!.choices.findIndex((c) => !c.disabled)) });
     else s = step(s, { type: 'END_DAY' });
   }
   return step(s, { type: 'START_NEXT_DAY' });

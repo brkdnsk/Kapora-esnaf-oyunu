@@ -3,6 +3,7 @@
  * ve gündelik dertler. Günde en fazla bir hayat kartı gelir.
  */
 import { adjTrust, clamp, log, queueEvent } from '../helpers';
+import { addCompanyTeam } from './takim';
 import { chance, weightedPick } from '../rng';
 import type { GameState, Vehicle } from '../types';
 
@@ -100,6 +101,11 @@ export function rememberSale(s: GameState, v: Vehicle, price: number, buyer: str
   const visible = v.marketValue - v.revealed.reduce((a, d) => a + d.valueHit, 0);
   l.customers.push({ name: buyer, car: v.title, day: s.day, defect, fair: price <= visible * 1.03 });
   if (l.customers.length > 12) l.customers.shift();
+  // galeri–saha bağı: memnun alıcının şirket takımı sahayı denemek ister
+  if (price <= visible * 1.03 && !/\(/.test(buyer) && chance(s, 0.22)) {
+    const t = addCompanyTeam(s, buyer);
+    if (t) log(s, `${buyer}: "Bizim şirketin takımı var, maçları senin sahada yapalım." ${t.name} mahalle takımlarına katıldı.`, 'good');
+  }
 }
 
 /** Eski müşteri dönüşü: günde en fazla bir, satıştan en az 3 gün sonra */
