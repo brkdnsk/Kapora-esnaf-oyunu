@@ -2,9 +2,12 @@
 
 Tarih: 14 Aralık 2026.
 
-> **Durum (14 Aralık 2026):** A listesinin 5 maddesi uygulandı (yerelde, yayında değil). Galeri 3. gün açılıyor;
-> borsa/altın yerine Dayının kasası; dükkânlar tek kartta, bakım otomatik; gündelik dert kartları ~13'ten ~5'e indi;
-> düdük/top/file/tribün sesleri. Denge yeniden ayarlandı: bot (usta) Kolay %98, Normal %70, Zor %31.
+> **Durum (14 Aralık 2026):** A listesi yayında. Galeri 3. gün açılıyor; borsa/altın yerine Dayının kasası;
+> dükkânlar tek kartta, bakım otomatik; gündelik dert kartları ~13'ten ~5'e indi; düdük/top/file/tribün sesleri.
+>
+> B listesi uygulandı (yerelde, yayında değil): 12 mahalle takımı (kaptan, huy, sadakat), Saha'da "Lig" sekmesi ile
+> 6 takımlı Mahalle Ligi, galeri–saha bağları (kaptan alıcı, maç sonu satıcı, şirket takımı) ve her bölüme bir mevsim.
+> Denge: bot (usta) Normal 1. bölüm ~%70–76, 2. bölüm %49; Zor ~%31–35.
 
 > **Önemli:** Bu panel gerçek kişilerle yapılmadı. 20 oyuncu ve 20 geliştiricinin bakış açısını
 > rol olarak canlandırdım. Kişiler uydurma, ama argümanlar oyunun bugünkü koduna,
