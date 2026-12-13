@@ -130,7 +130,7 @@ function plan(s: GameState): Action[] {
   return out;
 }
 
-export interface Tracker { minCash: number; crisisNights: number; firstSaleDay: number | null; seen: Set<string>; cats: Record<string, number> }
+export interface Tracker { minCash: number; crisisNights: number; firstSaleDay: number | null; seen: Set<string>; cats: Record<string, number>; cards?: Record<string, number> }
 export const newTracker = (): Tracker => ({ minCash: Infinity, crisisNights: 0, firstSaleDay: null, seen: new Set(), cats: {} });
 
 export function playGame(seed: number, policy: Policy = 'usta', difficulty: Difficulty = 'normal', track: Tracker = newTracker(), maxSteps = 30000, seasons = 1): GameState {
@@ -143,6 +143,10 @@ export function playGame(seed: number, policy: Policy = 'usta', difficulty: Diff
       break;
     }
     track.minCash = Math.min(track.minCash, s.cash);
+    if (track.cards && s.activeEvent && !track.seen.has(s.activeEvent.uid)) {
+      track.seen.add(s.activeEvent.uid);
+      track.cards[s.activeEvent.defId] = (track.cards[s.activeEvent.defId] ?? 0) + 1;
+    }
     if (track.firstSaleDay === null && s.gallery.vehicles[0].status === 'satildi') track.firstSaleDay = s.day;
     if (s.activeEvent?.defId === 'senet_odenemedi' && !track.seen.has(s.activeEvent.ctx.noteId + s.day)) {
       track.seen.add(s.activeEvent.ctx.noteId + s.day);

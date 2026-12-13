@@ -76,24 +76,17 @@ function nextLove(s: GameState): string | null {
 const ONCE: { id: string; day: number }[] = [
   { id: 'kerem_borc', day: 5 },
   { id: 'anne_hastane', day: 8 },
-  { id: 'kardes_dershane', day: 12 },
   { id: 'bayram', day: 18 },
 ];
 
 /** Gündelik dertler: tekrar edebilir (bekleme süresiyle) */
 export const TROUBLES: { id: string; w: number; cd: number; can?: (s: GameState) => boolean }[] = [
-  { id: 'kucuk_kaza', w: 1, cd: 9 },
-  { id: 'park_cezasi', w: 1.2, cd: 6 },
-  { id: 'dugun_davetiyesi', w: 1, cd: 8 },
-  { id: 'komsu_kavga', w: 0.9, cd: 10 },
-  { id: 'telefon_kirildi', w: 0.7, cd: 14 },
-  { id: 'eski_arkadas', w: 1, cd: 7 },
-  { id: 'dis_agrisi', w: 0.7, cd: 14 },
-  { id: 'ev_su_borusu', w: 0.7, cd: 14 },
-  { id: 'piyango', w: 0.8, cd: 7 },
-  { id: 'yorgunluk', w: 2, cd: 4, can: (s) => huzurOf(s) < 35 },
-  { id: 'mac_bileti', w: 0.8, cd: 10 },
-  { id: 'komsu_cocuk', w: 0.8, cd: 9 },
+  // panel kararı S2: hayat kartları azaldı; kalanlar sahaya ve çarşıya bağlı
+  { id: 'dugun_davetiyesi', w: 1, cd: 10 },
+  { id: 'kuzen_nisan', w: 1, cd: 14, can: (s) => s.pitch.slots.some((x) => x.hour >= 19 && x.status === 'rezerve') },
+  { id: 'yorgunluk', w: 2, cd: 5, can: (s) => huzurOf(s) < 35 },
+  { id: 'mac_bileti', w: 0.8, cd: 12 },
+  { id: 'komsu_cocuk', w: 0.8, cd: 10 },
 ];
 
 /** Her tam saatte (10–21 arası): bugün hayat kartı yoksa belki bir tane */
@@ -130,7 +123,7 @@ export function lifeHourly(s: GameState, H: number) {
   if (l.kerem && s.day >= l.kerem.dueDay && H >= 11) return fire(s, 'kerem_donus');
   const once = ONCE.find((o) => s.day >= o.day && !isDone(s, o.id));
   if (once && H >= 11 && chance(s, 0.4)) return fire(s, once.id);
-  if (!chance(s, 0.07)) return;
+  if (!chance(s, 0.022)) return;
   const pool = TROUBLES.filter((t) => (s.cooldowns[t.id] ?? 0) <= s.day && (!t.can || t.can(s)));
   const t = weightedPick(s, pool, (x) => x.w);
   if (!t) return;

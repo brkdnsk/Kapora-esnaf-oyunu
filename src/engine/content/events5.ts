@@ -4,6 +4,7 @@ import { addCash, adjSat, adjTrust, log } from '../helpers';
 import { chance, randInt } from '../rng';
 import type { GameState } from '../types';
 import { adjHuzur, ensureLife, isDone, markDone, partnerOf } from '../systems/life';
+import { freeSlot } from '../systems/pitch';
 import { ek } from '../tr';
 
 const spend = (s: GameState, n: number, text: string) => addCash(s, -n, 'hayat', text);
@@ -175,16 +176,6 @@ export const LIFE_EVENTS: EventDef[] = [
     ],
   ),
   card(
-    'kardes_dershane',
-    () => 'Kardeşinin dershanesi',
-    () => 'Kardeşin üniversite sınavına hazırlanıyor. Dershane taksiti 3.000 ₺; babanın emekli maaşı yetmiyor.',
-    (s) => [
-      { label: 'Taksiti öde', hint: '3.000 ₺', disabled: need(s, 3000), apply: (s) => { spend(s, 3000, 'Kardeşin dershanesi'); adjHuzur(s, 7); } },
-      { label: 'Yarısını ver', hint: '1.500 ₺', disabled: need(s, 1500), apply: (s) => { spend(s, 1500, 'Kardeşin dershanesi'); adjHuzur(s, 3); } },
-      { label: '"Bu ay olmaz"', apply: (s) => { adjHuzur(s, -6); } },
-    ],
-  ),
-  card(
     'bayram',
     () => 'Bayram geldi',
     (s) => `Bayram sabahı: el öpülecek, çocuklara harçlık dağıtılacak.${isDone(s, 'anne_yaninda') ? ' Annen hastanede yanında durduğunu herkese anlatmış.' : isDone(s, 'anne_ihmal') ? ' Annen hastaneye gelmediğin için hâlâ kırgın.' : ''} Dükkânı açsan mı, aileye mi gitsen?`,
@@ -197,24 +188,6 @@ export const LIFE_EVENTS: EventDef[] = [
 
   // ───────────── gündelik dertler ─────────────
   card(
-    'kucuk_kaza',
-    () => 'Küçük kaza',
-    () => 'Sanayiden dönerken önündeki araç ani fren yaptı; tampon tampona. Karşı taraf sinirli.',
-    (s) => [
-      { label: 'Anlaş, tamir parasını ver', hint: '1.800 ₺ · 30 dakika', disabled: need(s, 1800), apply: (s) => { spend(s, 1800, 'Kaza: karşı tarafın tamiri'); return 30; } },
-      { label: 'Kaza tutanağı tut, sigortaya ver', hint: '2 saat · gelecek yıl prim artar', apply: (s) => { adjHuzur(s, -3); return 120; } },
-    ],
-  ),
-  card(
-    'park_cezasi',
-    () => 'Park cezası',
-    () => 'Galerinin önüne park ettiğin araca zabıta 700 ₺ ceza yazmış. "Yükleme yapıyordum" diyebilirsin.',
-    (s) => [
-      { label: 'Öde geç', hint: '700 ₺', disabled: need(s, 700), apply: (s) => { spend(s, 700, 'Park cezası'); } },
-      { label: 'İtiraz et', hint: '1 saat · yarı yarıya iptal', apply: (s) => { if (chance(s, 0.5)) log(s, 'İtirazın kabul edildi, ceza iptal.', 'good'); else { spend(s, 700, 'Park cezası'); log(s, 'İtiraz reddedildi; ceza ödendi.', 'warn'); } return 60; } },
-    ],
-  ),
-  card(
     'dugun_davetiyesi',
     () => 'Düğün davetiyesi',
     () => 'Karşı dükkândaki Hacı Abi\'nin oğlu evleniyor. Esnaf düğünü: herkes takıyı izler.',
@@ -225,61 +198,23 @@ export const LIFE_EVENTS: EventDef[] = [
     ],
   ),
   card(
-    'komsu_kavga',
-    () => 'Komşu dükkân',
-    () => 'Yandaki mobilyacı yine malını kaldırıma dizmiş; müşterin aracını park edemiyor.',
+    'kuzen_nisan',
+    () => 'Kuzenin nişanı',
+    () => 'Teyzen aradı: "Kuzenin bu akşam nişan yapıyor, salon bulamadık. Senin sahanın kenarına masa atsak?"',
     (s) => [
-      { label: 'Tatlılıkla konuş', hint: '30 dakika', apply: (s) => { adjTrust(s, 1); if (chance(s, 0.6)) log(s, 'Mobilyacı mahcup oldu, kaldırımı boşalttı.', 'good'); else adjHuzur(s, -2); return 30; } },
-      { label: 'Sesini yükselt', apply: (s) => { adjHuzur(s, -4); adjTrust(s, -2); log(s, 'Bağırış çağırış; çarşı seyretti.', 'warn'); } },
-      { label: 'Zabıtaya şikâyet et', hint: '1 saat', apply: (s) => { adjTrust(s, -1); log(s, 'Zabıta geldi, mobilyacı küstü.', 'info'); return 60; } },
-    ],
-  ),
-  card(
-    'telefon_kirildi',
-    () => 'Telefon yere düştü',
-    () => 'Ekran örümcek ağı gibi. Rezervasyonlar, WhatsApp grupları, hepsi bu telefonda.',
-    (s) => [
-      { label: 'Ekranı değiştir', hint: '1.800 ₺ · 1 saat', disabled: need(s, 1800), apply: (s) => { spend(s, 1800, 'Telefon ekranı'); return 60; } },
-      { label: 'Yenisini al', hint: '7.000 ₺ · keyif yerine gelir', disabled: need(s, 7000), apply: (s) => { spend(s, 7000, 'Yeni telefon'); adjHuzur(s, 4); } },
-      { label: 'Kırık idare et', hint: 'Mesajları kaçırabilirsin', apply: (s) => { adjHuzur(s, -3); adjSat(s, -2); } },
-    ],
-  ),
-  card(
-    'eski_arkadas',
-    () => 'Askerlik arkadaşın',
-    () => 'Askerden devren Volkan aradı: "Şehre geldim, akşam bir çorba içelim, eski günleri anarız."',
-    (s) => [
-      { label: 'Git, eski günler', hint: '2 saat · 400 ₺ · huzur çok artar', disabled: need(s, 400), apply: (s) => { spend(s, 400, 'Arkadaşla yemek'); adjHuzur(s, 9); return 120; } },
-      { label: 'Dükkâna çağır, çay ikram et', hint: '30 dakika', apply: (s) => { adjHuzur(s, 4); return 30; } },
-      { label: '"Başka zaman"', apply: (s) => { adjHuzur(s, -2); } },
-    ],
-  ),
-  card(
-    'dis_agrisi',
-    () => 'Diş ağrısı',
-    () => 'Sabahtan beri dişin zonkluyor. Müşteriyle konuşurken bile yüzünü buruşturuyorsun.',
-    (s) => [
-      { label: 'Dişçiye git', hint: '2.000 ₺ · 1 saat', disabled: need(s, 2000), apply: (s) => { spend(s, 2000, 'Dişçi'); adjHuzur(s, 3); return 60; } },
-      { label: 'Ağrı kesiciyle idare et', apply: (s) => { adjHuzur(s, -6); } },
-    ],
-  ),
-  card(
-    'ev_su_borusu',
-    () => 'Evde su borusu patladı',
-    () => 'Ev sahibi aradı: banyoda boru patlamış, alt kat tavanından su damlıyor.',
-    (s) => [
-      { label: 'Tesisatçı gönder', hint: '2.500 ₺', disabled: need(s, 2500), apply: (s) => { spend(s, 2500, 'Tesisatçı'); } },
-      { label: 'Git, kendin uğraş', hint: '2 saat · 500 ₺ malzeme', disabled: need(s, 500), apply: (s) => { spend(s, 500, 'Tesisat malzemesi'); adjHuzur(s, -2); return 120; } },
-      { label: 'Ev sahibi halletsin', hint: 'Birkaç gün banyosuz', apply: (s) => { adjHuzur(s, -6); } },
-    ],
-  ),
-  card(
-    'piyango',
-    () => 'Piyangocu Remzi',
-    () => 'Piyangocu Remzi Amca her hafta uğrar: "Bu bilet sana çıkacak evlat, hissediyorum."',
-    (s) => [
-      { label: 'Bir bilet al', hint: '200 ₺', disabled: need(s, 200), apply: (s) => { spend(s, 200, 'Piyango bileti'); if (chance(s, 0.04)) { addCash(s, 25000, 'hayat', 'Piyango ikramiyesi'); adjHuzur(s, 10); log(s, 'İnanılmaz! Bilet 25.000 ₺ amorti üstü çıktı!', 'good'); } else log(s, 'Bilet boş çıktı. Remzi Amca: "Haftaya kesin."', 'info'); } },
-      { label: '"Kısmet değilmiş amca"', apply: () => {} },
+      {
+        label: 'Sahada yapılsın',
+        hint: 'İlk akşam maçı boşalır · kantin dolar · güven ve huzur artar',
+        apply: (s) => {
+          const slot = s.pitch.slots.find((x) => x.hour >= 19 && x.status === 'rezerve');
+          if (slot) { log(s, `${slot.teamName ?? 'Takım'} maçını başka akşama aldı; ${slot.hour}:00'da saha nişan için süslendi.`, 'info'); freeSlot(slot); slot.status = 'iptal'; }
+          s.pitch.kantinBoostDays = Math.max(s.pitch.kantinBoostDays, 1);
+          adjTrust(s, 2);
+          adjHuzur(s, 8);
+        },
+      },
+      { label: 'Git, bir saat otur', hint: '1.000 ₺ takı · 1 saat', disabled: need(s, 1000), apply: (s) => { spend(s, 1000, 'Nişan takısı'); adjHuzur(s, 4); return 60; } },
+      { label: '"Akşam işim var teyze"', apply: (s) => { adjHuzur(s, -6); log(s, 'Teyzen telefonu kırgın kapattı.', 'warn'); } },
     ],
   ),
   card(
