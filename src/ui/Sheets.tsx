@@ -173,14 +173,15 @@ function LifeStory({ s }: { s: GameState }) {
 
 export function EndScreen() {
   const s = useS();
-  const { newGame, quit, dispatch, newRecord, notify } = useGame();
+  const { newGame, quit, dispatch, newRecord, notify, defterGain } = useGame();
   const o = s.outcome!;
   const nextSn = finance.season(s) + 1;
   return (
-    <div className="overlay">
+    <div className="overlay end-wrap">
       <div className={`sheet end ${o.won ? 'won' : 'lost'}`}>
         <div className="end-icon"><Ico icon={o.won ? Trophy : TrendingDown} size={44} /></div>
         {newRecord && <span className="chip good record"><Ico icon={Medal} size={14} /> Yeni rekor!</span>}
+        {defterGain > 0 && <span className="chip gold record">Usta defterine +{defterGain} puan yazıldı</span>}
         <h2>{o.title}</h2>
         <p>{o.text}</p>
         <div className="kpis">
@@ -199,6 +200,7 @@ export function EndScreen() {
           </>
         )}
         <Btn kind="ghost" onClick={() => void share(s, notify)}><Ico icon={Share2} size={16} /> Hikâye kartını paylaş</Btn>
+        {!o.won && <p className="note center">Kaybettin ama emeğin boşa gitmedi: ana menüdeki Usta defterinden kalıcı avantaj alabilirsin.</p>}
         <Btn kind={o.won ? 'ghost' : 'primary big'} onClick={() => newGame()}>Yeniden başla</Btn>
         <Btn kind="ghost" onClick={() => quit()}>Ana menü</Btn>
       </div>

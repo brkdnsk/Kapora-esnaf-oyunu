@@ -1,5 +1,6 @@
 import { rollJobs } from './systems/career';
 import { DAY_START, MATCH_HOURS } from './constants';
+import { applyPerks } from './systems/defter';
 import { log } from './helpers';
 import { money } from './format';
 import { DIFFICULTY, type Difficulty } from './difficulty';
@@ -29,7 +30,7 @@ function regularTeams(): Team[] {
   ];
 }
 
-export function newGame(seed = Math.floor(Math.random() * 1e9), difficulty: Difficulty = 'normal', partner = 'Elif'): GameState {
+export function newGame(seed = Math.floor(Math.random() * 1e9), difficulty: Difficulty = 'normal', partner = 'Elif', perks: string[] = []): GameState {
   const D = DIFFICULTY[difficulty];
   const s: GameState = {
     version: 3,
@@ -119,12 +120,13 @@ export function newGame(seed = Math.floor(Math.random() * 1e9), difficulty: Diff
     makeStaff(s, 'usta', 'lo', { name: 'Emir' }),
     makeStaff(s, 'sahaci', 'mid', { name: 'Nuri' }),
   ];
+  applyPerks(s, perks);
   generateSlots(s);
   galleryMorning(s);
   rollJobs(s);
   s.life = { partner, huzur: 55, stage: 'yok', loveDay: 2, lastDay: 0, kerem: null, done: [] };
   s.dayStartNet = Math.round(netWorth(s));
   log(s, 'Dükkanın kepengini açtın. Kolay gelsin.', 'info');
-  log(s, `İlk senet 3. gün: Lastikçi Rıza, ${money(s.ledger.notes[0].amount)}.`, 'warn');
+  log(s, `İlk senet ${s.ledger.notes[0].dueDay}. gün: Lastikçi Rıza, ${money(s.ledger.notes[0].amount)}.`, 'warn');
   return s;
 }

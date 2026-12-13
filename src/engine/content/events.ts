@@ -12,6 +12,7 @@ import { ARCHETYPES, carById, carVisibleValue, payConsignor, revealAll, sellCar,
 import { startSell, type SellCtx } from '../systems/negotiation';
 import { goldSellPrice, sellGold } from '../systems/market';
 import { bookSlot, demand, freeSlot, randomTeam, slotAt, teamOf } from '../systems/pitch';
+import { ek } from '../tr';
 
 const H = (h: number) => h * 60;
 /** Tefecinin bir oyuncuya açık tutacağı en fazla borç */
@@ -60,7 +61,7 @@ export const EVENT_DEFS: EventDef[] = [
             const p = clamp(0.25 + demand(s, c.hour) * 0.3, 0.2, 0.8);
             if (chance(s, p)) {
               bookSlot(s, c.hour, { ...t, price: c.price + 300 });
-              log(s, `${c.team} söylene söylene ${money(c.price + 300)}'ye razı oldu.`, 'good');
+              log(s, `${c.team} söylene söylene ${ek(money(c.price + 300), 'e')} razı oldu.`, 'good');
             } else {
               release(s);
               log(s, `${c.team}: "Karşı saha daha ucuz abi" deyip kapattı.`, 'warn');
@@ -78,7 +79,7 @@ export const EVENT_DEFS: EventDef[] = [
     title: (c) => `${hourLabel(c.hour)} maçı iptal mi?`,
     text: (c, s) => {
       const sl = slotAt(s, c.hour)!;
-      return `${sl.teamName} kaptanı ${sl.captain}: "Abi kusura bakma, adam toplayamadık. ${hourLabel(c.hour)}'ı iptal edelim."${sl.deposit ? ` (Kapora: ${money(sl.deposit)})` : ''}`;
+      return `${sl.teamName} kaptanı ${sl.captain}: "Abi kusura bakma, adam toplayamadık. ${ek(hourLabel(c.hour), 'i')} iptal edelim."${sl.deposit ? ` (Kapora: ${money(sl.deposit)})` : ''}`;
     },
     choices: (c, s) => {
       const sl = slotAt(s, c.hour)!;
@@ -151,7 +152,15 @@ export const EVENT_DEFS: EventDef[] = [
     tag: 'saha',
     icon: '🙋',
     title: () => 'Acil adam lazım!',
-    text: (c, s) => `${slotAt(s, c.hour)?.teamName} sahaya çıktı ama bir kişi eksik. Kaptan: "Abi bir adam bulsan, maçı yakmayalım."`,
+    text: (c, s) => {
+      const tm = slotAt(s, c.hour)?.teamName;
+      return [
+        `${tm} sahaya çıktı ama bir kişi eksik. Kaptan: "Abi bir adam bulsan, maçı yakmayalım."`,
+        `${tm} kalecisi trafiğe takılmış, gelemiyor. Kaptan eldivenleri sallıyor: "Abi kaleye geçecek biri var mı?"`,
+        `${tm} takımından biri işten çıkamamış. "Abi 6'ya 6 olmaz, bir adam ayarla, maç sonu çaylar bizden."`,
+        `${tm} bir kişi eksik geldi; kaptan telefonla son bir arkadaşı arıyor, açan yok. Gözler sende.`,
+      ][(s.day + c.hour) % 4];
+    },
     choices: (c, s) => [
       {
         label: onDuty(s, 'sahaci') ? `${onDuty(s, 'sahaci')!.name} girsin` : 'Sahacı girsin',
@@ -212,7 +221,11 @@ export const EVENT_DEFS: EventDef[] = [
     tag: 'saha',
     icon: '🗓️',
     title: () => '"Haftaya vereyim abi"',
-    text: (c) => `${c.team} maçı bitirdi. ${c.captain}: "Abi bu hafta biraz sıkışığız, ${money(c.amount)}'yi haftaya vereyim, söz."`,
+    text: (c, s) => [
+      `${c.team} maçı bitirdi. ${c.captain}: "Abi bu hafta biraz sıkışığız, ${ek(money(c.amount), 'i')} haftaya vereyim, söz."`,
+      `${c.captain} cüzdanını açıp kapadı: "Abi maaşlar yatmadı, ${ek(money(c.amount), 'i')} gelecek maça getirsem?"`,
+      `${c.team} soyunma odasından çıkarken ${c.captain} yanına geldi: "Abi ${money(c.amount)} eksik toplandı, kalanı haftaya, namusum üstüne."`,
+    ][(s.day + c.hour) % 3],
     choices: (c) => [
       {
         label: 'Tamam, deftere yaz',
@@ -460,10 +473,10 @@ export const EVENT_DEFS: EventDef[] = [
         return x ? { id: x.id, rival: x.role === 'usta' ? 'Karşıdaki Ozan Oto' : 'Yeni açılan Arena Halı Saha' } : null;
       },
     },
-    title: (c, s) => `${staffById(s, c.id)?.name ?? 'Eleman'}'e transfer teklifi`,
+    title: (c, s) => `${ek(staffById(s, c.id)?.name ?? 'Eleman', 'e')} transfer teklifi`,
     text: (c, s) => {
       const x = staffById(s, c.id)!;
-      return `Çarşıda duydun: ${c.rival}, ${x.name}'e %30 fazla yevmiye teklif etmiş. ${x.name} bir şey demedi ama gözü kaymış gibi.`;
+      return `Çarşıda duydun: ${c.rival}, ${ek(x.name, 'e')} %30 fazla yevmiye teklif etmiş. ${x.name} bir şey demedi ama gözü kaymış gibi.`;
     },
     choices: (c, s) => {
       const x = staffById(s, c.id);
@@ -477,7 +490,7 @@ export const EVENT_DEFS: EventDef[] = [
           apply: (s) => {
             const x = staffById(s, c.id)!;
             if (chance(s, x.mood / 110)) { adjMood(x, 10); log(s, `${x.name}: "Abi ben ekmek yediğim yere ihanet etmem."`, 'good'); }
-            else { quit(s, c.id); log(s, `${x.name} ${c.rival}'ya geçti.`, 'bad'); }
+            else { quit(s, c.id); log(s, `${x.name} ${ek(c.rival, 'e')} geçti.`, 'bad'); }
             return 30;
           },
         },
@@ -502,17 +515,17 @@ export const EVENT_DEFS: EventDef[] = [
     title: () => 'Aynı saate iki takım!',
     text: (c, s) => {
       const x = onDuty(s, 'sahaci');
-      return `${x?.name ?? 'Sahacı'} deftere bakarken bembeyaz kesildi: ${hourLabel(c.hour)}'a ${slotAt(s, c.hour)?.teamName} ile ${c.team}'u birlikte yazmış. İkisi de yolda.`;
+      return `${x?.name ?? 'Sahacı'} deftere bakarken bembeyaz kesildi: ${ek(hourLabel(c.hour), 'e')} ${slotAt(s, c.hour)?.teamName} ile ${ek(c.team, 'i')} birlikte yazmış. İkisi de yolda.`;
     },
     choices: (c, s) => {
       const free = s.pitch.slots.find((x) => x.status === 'bos' && x.hour > Math.floor(s.minute / 60));
       return [
         {
-          label: free ? `${c.team}'u ${hourLabel(free.hour)}'a kaydır` : 'Başka boş saat yok',
+          label: free ? `${ek(c.team, 'i')} ${ek(hourLabel(free.hour), 'e')} kaydır` : 'Başka boş saat yok',
           disabled: free ? null : 'Akşam dolu',
           apply: (s) => {
             const f = s.pitch.slots.find((x) => x.status === 'bos' && x.hour > Math.floor(s.minute / 60))!;
-            if (chance(s, 0.7)) { bookSlot(s, f.hour, { name: c.team, captain: c.captain, reliability: 0.8, price: s.pitch.basePrice }); log(s, `${c.team} söylendi ama ${hourLabel(f.hour)}'a razı oldu.`, 'good'); }
+            if (chance(s, 0.7)) { bookSlot(s, f.hour, { name: c.team, captain: c.captain, reliability: 0.8, price: s.pitch.basePrice }); log(s, `${c.team} söylendi ama ${ek(hourLabel(f.hour), 'e')} razı oldu.`, 'good'); }
             else { adjSat(s, -3); log(s, `${c.team}: "Biz o saatte oynayamayız" deyip gitti.`, 'warn'); }
           },
         },
@@ -673,7 +686,7 @@ export const EVENT_DEFS: EventDef[] = [
           v.consign = { owner: c.owner, payout: c.payout, untilDay: s.day + 7 };
           v.listPrice = Math.round((carVisibleValue(v) * 1.03) / 1000) * 1000;
           s.gallery.vehicles.push(v);
-          log(s, `${v.title} emanete alındı, ilana ${money(v.listPrice)}'den kondu.`, 'good');
+          log(s, `${v.title} emanete alındı, ilana ${ek(money(v.listPrice), 'den')} kondu.`, 'good');
           return 20;
         },
       },
@@ -688,7 +701,7 @@ export const EVENT_DEFS: EventDef[] = [
     text: (c, s) => {
       const v = carById(s, c.carId)!;
       const a = ARCHETYPES[c.arch as keyof typeof ARCHETYPES];
-      return `${c.buyer} (${a.label}) ${v.title}'in etrafında dolanıyor, kaputu açtı, lastiklere vurdu.${c.trade ? ` Kendi ${c.trade.vehicle.title}'iyle gelmiş, takas soracak gibi.` : ''} "Sahibi kim burada?"`;
+      return `${c.buyer} (${a.label}) ${ek(v.title, 'in')} etrafında dolanıyor, kaputu açtı, lastiklere vurdu.${c.trade ? ` Kendi ${ek(c.trade.vehicle.title, 'le')} gelmiş, takas soracak gibi.` : ''} "Sahibi kim burada?"`;
     },
     choices: (c, s) => {
       const v = carById(s, c.carId);
@@ -735,7 +748,7 @@ export const EVENT_DEFS: EventDef[] = [
     title: () => 'Kapora günü',
     text: (c, s) => {
       const v = carById(s, c.carId)!;
-      return `${v.deposit!.buyer} ${v.title} için kalan ${money(v.deposit!.price - v.deposit!.amount)}'yi getirecekti. Saat geçiyor, kapıya bakıyorsun.`;
+      return `${v.deposit!.buyer} ${v.title} için kalan ${ek(money(v.deposit!.price - v.deposit!.amount), 'i')} getirecekti. Saat geçiyor, kapıya bakıyorsun.`;
     },
     choices: (c) => [
       {
@@ -828,7 +841,7 @@ export const EVENT_DEFS: EventDef[] = [
                 addCash(s, cash, 'alacak', `Gece kırdırma: ${x.counterparty}`);
                 x.status = 'odendi';
               }
-              log(s, `Gece yarısı Sarraf Nuri'yi uyandırdın; alacak senetleri ${money(total)}'ye gitti.`, 'warn');
+              log(s, `Gece yarısı Sarraf Nuri'yi uyandırdın; alacak senetleri ${ek(money(total), 'e')} gitti.`, 'warn');
               retry(s);
             },
           });

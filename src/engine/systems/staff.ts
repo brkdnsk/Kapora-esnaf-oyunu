@@ -2,6 +2,7 @@ import { money, round } from '../format';
 import { addCash, adjTrust, clamp, log, queueEvent, uid } from '../helpers';
 import { chance, gauss, pick, randInt, randRange } from '../rng';
 import type { CarOffer, Defect, GameState, Staff, StaffRole, Vehicle } from '../types';
+import { ek } from '../tr';
 
 export const ROLE_LABEL: Record<StaffRole, string> = { sahaci: 'Sahacı', usta: 'Galeri ustası' };
 export const ROLE_ICON: Record<StaffRole, string> = { sahaci: '🧹', usta: '🔧' };
@@ -140,7 +141,7 @@ export function raise(s: GameState, id: string) {
   const x = staffById(s, id)!;
   x.wage += RAISE_STEP;
   adjMood(x, x.wage >= x.expect ? 18 : 10);
-  log(s, `${x.name}'e zam: yeni yevmiye ${money(x.wage)}.`, 'info');
+  log(s, `${ek(x.name, 'e')} zam: yeni yevmiye ${money(x.wage)}.`, 'info');
 }
 
 // ───────────── usta işleri ─────────────

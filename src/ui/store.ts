@@ -4,6 +4,7 @@ import { career, moneyShort, newGame, step, type Action, type Difficulty, type G
 import { buzz, sfx } from './sfx';
 import { recordEnd } from './records';
 import { demoState } from './demo';
+import { awardDefter, loadDefter } from './defterStore';
 
 export interface Moment { id: number; icon: 'sale' | 'protest' | 'rank'; title: string; sub: string; tone: 'good' | 'bad' }
 
@@ -124,8 +125,12 @@ interface Store {
   dispatch: (a: Action) => void;
   newGame: (d?: Difficulty, partner?: string) => void;
   loadSave: () => boolean;
+  /** Son biten oyunun deftere yazdığı puan */
+  defterGain: number;
   startDemo: () => void;
   hasSave: () => boolean;
+  /** Kayıtlı oyun bitmiş mi, kazanılmış mı */
+  saveInfo: () => { over: boolean; won: boolean } | null;
   quit: () => void;
   setTab: (t: Tab) => void;
   setSpeed: (s: 0 | 1 | 2) => void;
@@ -186,6 +191,7 @@ export const useGame = create<Store>((set, get) => ({
   setTezgah: (tezgahOpen) => set({ tezgahOpen, ff: tezgahOpen ? false : get().ff }),
   setCareer: (careerOpen) => set({ careerOpen, ff: careerOpen ? false : get().ff }),
   newRecord: false,
+  defterGain: 0,
   setMenu: (menu) => set({ menu, ff: menu ? false : get().ff }),
   dispatch: (a) => {
     const cur = get().state;
@@ -211,14 +217,14 @@ export const useGame = create<Store>((set, get) => ({
     const rankUp = r1 > career.rankIndex(cur) ? r1 : get().rankUp;
     const coins = get().ff ? get().coins : [...get().coins, ...freshCoins(cur, next)].slice(-6);
     set({ state: next, ff: next.phase === 'playing' && rankUp === null ? get().ff : false, toasts, moment: moment?.icon === 'rank' ? get().moment : moment, rankUp, coins });
-    if (next.phase === 'over' && cur.phase !== 'over') set({ newRecord: recordEnd(next) });
+    if (next.phase === 'over' && cur.phase !== 'over') set({ newRecord: recordEnd(next), defterGain: awardDefter(next) });
     if (a.type === 'MAINTAIN' || a.type === 'SET_PRICE' || a.type === 'UPGRADE') get().markTut('saha');
     if (a.type === 'RESOLVE') get().seeHint(cur.activeEvent?.defId ?? '');
     if (a.type === 'NEG_CLOSE' || a.type === 'NEG_LEAVE') get().seeHint('arac_alicisi');
     save(next);
   },
   newGame: (d, partner) => {
-    const s = newGame(undefined, d ?? get().state?.difficulty ?? 'normal', partner?.trim() || 'Elif');
+    const s = newGame(undefined, d ?? get().state?.difficulty ?? 'normal', partner?.trim() || 'Elif', loadDefter().owned);
     set({ state: s, tab: 'saha', speed: 1, ff: false, toasts: [], tut: [], tutHidden: false });
     saveTut({ tut: [], tutHidden: false, seenHints: get().seenHints });
     save(s);
@@ -234,6 +240,15 @@ export const useGame = create<Store>((set, get) => ({
       return !!raw && JSON.parse(raw).version === 3;
     } catch {
       return false;
+    }
+  },
+  saveInfo: () => {
+    try {
+      const s = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null') as GameState | null;
+      if (!s || s.version !== 3) return null;
+      return { over: s.phase === 'over', won: !!s.outcome?.won };
+    } catch {
+      return null;
     }
   },
   loadSave: () => {

@@ -11,6 +11,7 @@ import { generateOffer } from '../content/cars';
 import { carVisibleValue } from './gallery';
 import { rollRandomEvents } from '../events';
 import { gainXp } from './career';
+import { ek } from '../tr';
 
 export type OppKind = 'acil_satici' | 'kola' | 'hurda' | 'sosyal' | 'cay';
 export interface Opp { id: string; kind: OppKind; until: number; day: number; cost: number; gain: number }
@@ -139,7 +140,7 @@ export function takeOpp(s: GameState, id: string): number {
       off.acceptsSenet = false;
       off.blurb = 'Bugün nakit lazım, akşama kadar buradayım.';
       s.gallery.offers.unshift(off);
-      log(s, `Acil satıcı: ${off.vehicle.title} ${money(off.ask)}'ye oto pazarında. Bugün son.`, 'good');
+      log(s, `Acil satıcı: ${off.vehicle.title} ${ek(money(off.ask), 'e')} oto pazarında. Bugün son.`, 'good');
       return 0;
     }
     case 'kola':

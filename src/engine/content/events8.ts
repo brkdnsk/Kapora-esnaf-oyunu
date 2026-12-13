@@ -1,6 +1,6 @@
 import type { EventDef } from '../events';
 import { money } from '../format';
-import { addCash, adjSat, adjTrust, clamp, log } from '../helpers';
+import { weekday, addCash, adjSat, adjTrust, clamp, log } from '../helpers';
 import { chance } from '../rng';
 import { planTournament, TOURNAMENT_COST } from '../systems/gunduz';
 import { lv } from '../systems/tesis';
@@ -26,7 +26,7 @@ export const GROWTH_EVENTS: EventDef[] = [
         { label: 'Haftaya bakarız', apply: (st) => { const x = branchById(st, c.id); if (x) x.condition = Math.max(0, x.condition - 10); adjTrust(st, -1); } },
       ];
       return [
-        { label: 'Fiyatı %10 kır', apply: (st) => { const x = branchById(st, c.id); if (x) { x.price = Math.round((x.price * 0.9) / 100) * 100; log(st, `${c.name} fiyatı ${money(x.price)} oldu.`, 'info'); } } },
+        { label: 'Bir hafta %10 kampanya', hint: 'Fiyat düşer, doluluk artar; hafta bitince eski fiyata döner.', apply: (st) => { const x = branchById(st, c.id); if (x) { x.promoDays = 7; log(st, `${c.name} bir hafta kampanyada: saat ${money(Math.round(x.price * 0.9))}.`, 'info'); } } },
         { label: 'Kaliteyle rekabet et (bakım 6.000 ₺)', apply: (st) => { const x = branchById(st, c.id); if (!x) return; addCash(st, -6000, 'bakim', `${c.name} bakım`); x.condition = clamp(x.condition + 30, 0, 100); } },
         { label: 'Fiyatı koru', apply: (st) => { if (chance(st, 0.5)) { const x = branchById(st, c.id); if (x) x.condition = Math.max(0, x.condition - 8); log(st, `${c.name}: birkaç takım karşıya kaydı.`, 'warn'); } } },
       ];
@@ -55,8 +55,12 @@ export const GROWTH_EVENTS: EventDef[] = [
         apply: (st) => {
           if (chance(st, 0.55)) {
             addCash(st, Math.round(c.price * 0.85 * 4), 'saha', 'Şirket aylık anlaşması (4 maç peşin)');
+            st.pitch.facilities.zemin.condition = clamp(st.pitch.facilities.zemin.condition - 1.5, 0, 100);
+            st.pitch.daytime ??= {};
+            st.pitch.daytime.corpLeft = 3;
+            st.pitch.daytime.corpWd = weekday(st.day);
             adjTrust(st, 2);
-            log(st, 'Firma 4 maçlık paketi peşin ödedi.', 'good');
+            log(st, 'Firma 4 maçlık paketi peşin ödedi. Önümüzdeki 3 hafta aynı gün öğlen gelecekler; zemin her seferinde yıpranır.', 'good');
           } else {
             addCash(st, c.price, 'saha', 'Şirket öğle arası maçı');
             log(st, '"Önce bir deneyelim" dediler; bugünkü maçı oynadılar.', 'info');

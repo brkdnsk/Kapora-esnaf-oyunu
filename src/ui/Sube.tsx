@@ -81,12 +81,12 @@ function BranchRow({ b }: { b: Branch }) {
         <span className="sp-ico"><Ico icon={look.icon} size={19} /></span>
         <div>
           <b>{short(b.semt)}</b>
-          <small><Ico icon={UserRound} size={11} /> {sube.MANAGER[b.manager].label}</small>
+          <small><Ico icon={UserRound} size={11} /> {sube.MANAGER[b.manager].label}{(b.promoDays ?? 0) > 0 ? ` · kampanya ${b.promoDays} gün` : ''}</small>
         </div>
         <Pitches level={b.level} />
       </div>
       <div className="br-kpi">
-        <div><small>Dün maç</small><b>{b.lastMatches}/{5 * b.level}</b></div>
+        <div><small>Dün maç</small><b>{b.lastMatches}/{sube.branchSlots(b.level)}</b></div>
         <div><small>Dün net</small><b className={b.lastNet >= 0 ? 'good' : 'bad'}>{b.lastNet >= 0 ? '+' : ''}{money(b.lastNet).replace(' ₺', '')}</b></div>
         <div><small>Durum</small><b className={cond < 40 ? 'bad' : cond < 65 ? 'warn' : ''}>%{cond}</b><i className="t-bar static"><b style={{ width: `${cond}%` }} className={cond < 40 ? 'bad' : cond < 65 ? 'warn' : ''} /></i></div>
       </div>
@@ -143,12 +143,12 @@ function OpenSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (semt: Se
             <span className="sp-ico"><Ico icon={UserRound} size={17} /></span>
             <b>{sube.MANAGER[m].label}</b>
             <small>{sube.MANAGER[m].desc}</small>
-            <em>{money(sube.MANAGER[m].wage)}/gün</em>
+            <em>{money(sube.MANAGER[m].wage)}/gün{sube.MANAGER[m].setup < 1 ? ` · kuruluş −%${Math.round((1 - sube.MANAGER[m].setup) * 100)}` : ''}</em>
           </button>
         ))}
       </div>
-      <Btn kind="primary big" onClick={() => semt && onOpen(semt, mgr)} disabled={!semt ? 'Önce bir semt seç' : sube.canOpenBranch(s, semt)}>
-        {semt ? `${short(semt)} şubesini aç · ${money(sube.SEMTLER[semt].cost)}` : 'Semt seç'}
+      <Btn kind="primary big" onClick={() => semt && onOpen(semt, mgr)} disabled={!semt ? 'Önce bir semt seç' : sube.canOpenBranch(s, semt, mgr)}>
+        {semt ? `${short(semt)} şubesini aç · ${money(sube.openCost(semt, mgr))}` : 'Semt seç'}
       </Btn>
       <Btn kind="ghost" onClick={onClose}>Vazgeç</Btn>
     </Overlay>

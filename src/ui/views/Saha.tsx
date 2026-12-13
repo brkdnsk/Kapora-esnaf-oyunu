@@ -58,9 +58,11 @@ function Slots() {
   const [settings, setSettings] = useState(false);
   const filled = s.pitch.slots.filter((x) => x.status !== 'bos' && x.status !== 'iptal').length;
   const cur = s.pitch.slots.find((x) => x.hour === sel);
+  const day = s.pitch.slots.some((x) => x.hour < 19);
+  const nextH = pitch.nextDayHour(s);
   return (
-    <Card title="Bu akşam" right={<><span className="chip">{filled}/5 dolu</span><button className="icon-btn" onClick={() => setSettings(true)} aria-label="Saha ayarları"><Ico icon={Settings2} size={16} /></button></>}>
-      <div className="strip">
+    <Card title={day ? 'Bugünkü maçlar' : 'Bu akşam'} right={<><span className="chip">{filled}/{s.pitch.slots.length} dolu</span><button className="icon-btn" onClick={() => setSettings(true)} aria-label="Saha ayarları"><Ico icon={Settings2} size={16} /></button></>}>
+      <div className="strip" style={{ gridTemplateColumns: `repeat(${s.pitch.slots.length}, 1fr)` }}>
         {s.pitch.slots.map((sl) => (
           <button key={sl.hour} className={sl.status} onClick={() => setSel(sel === sl.hour ? null : sl.hour)}>
             <time>{hourLabel(sl.hour).slice(0, 2)}</time>
@@ -69,6 +71,7 @@ function Slots() {
         ))}
       </div>
       <Daytime />
+      {nextH && <p className="day-next">Ek tesislere {nextH.need} seviye daha yatırım yap, {hourLabel(nextH.hour)} maç saati açılsın{nextH.hour === 16 && s.pitch.extras?.okul ? ' (hafta içi okul kullanır)' : ''}.</p>}
       {cur && (
         <div className="strip-detail">
           <b>{hourLabel(cur.hour)} · {cur.teamName || 'Boş saat'}</b>
@@ -121,6 +124,20 @@ function PriceControl() {
             ? 'Kapora isteyince bazıları vazgeçer ama gelenler kesin gelir.'
             : 'Her arayanda kart açılır; akşam saatine zam isteyebilirsin.'}
       </p>
+      <h4 className="mini-h">Son dakika iptali</h4>
+      <div className="seg">
+        {(
+          [
+            ['bul', 'Yerine takım ara'],
+            ['kabul', 'Hayırlısı de'],
+          ] as const
+        ).map(([k, l]) => (
+          <button key={k} className={(s.pitch.cancelRule ?? 'bul') === k ? 'on' : ''} onClick={() => dispatch({ type: 'SET_CANCEL_RULE', rule: k })}>
+            {l}
+          </button>
+        ))}
+      </div>
+      <p className="note">İptal kararı en çok 3 günde bir sana sorulur; arada bu kural işler. Kaporayı iade eder, takımın gönlü kalmaz.</p>
     </Card>
   );
 }

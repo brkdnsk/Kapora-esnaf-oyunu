@@ -23,7 +23,7 @@ const setFlag = (s: GameState, k: string) => {
   s.cooldowns[`f_${k}`] = 1;
 };
 const need = (s: GameState, n: number) => (s.cash < n ? 'Kasada yeterli para yok' : null);
-const spend = (s: GameState, n: number, text: string, cat: 'diger' | 'saha' | 'arac' | 'kantin' | 'yan_gelir' = 'diger') => addCash(s, -n, cat, text);
+const spend = (s: GameState, n: number, text: string, cat: 'diger' | 'saha' | 'arac' | 'kantin' | 'yan_gelir' | 'bakim' = 'diger') => addCash(s, -n, cat, text);
 
 /** Kısa yazım: rastgele havuz kartı */
 function R(
@@ -104,10 +104,6 @@ export const MORE_EVENTS2: EventDef[] = [
     { label: 'Kendin düdük çal', hint: '1 saat · bedava ama riskli', apply: (s) => { if (chance(s, 0.6)) { adjSat(s, 4); log(s, 'Düdüğün sesi sahayı susturdu. Maç tatlı bitti.', 'good'); } else { adjSat(s, -4); log(s, '"Hakem satılmış!" Kaptanlar sana küstü.', 'warn'); } return 60; } },
     { label: '"Kendi aranızda halledin"', apply: (s) => { adjSat(s, -1); } },
   ]),
-  R('ampul_patladi', 'saha', 19, 22, 8, 'Projektör söndü', () => 'Maçın ortasında köşe projektörü pat diye söndü. Sahanın bir yarısı karanlık.', (s) => [
-    { label: 'Elektrikçi çağır (1.500 ₺)', hint: '30 dk', disabled: need(s, 1500), apply: (s) => { spend(s, 1500, 'Acil elektrikçi', 'saha'); return 30; } },
-    { label: 'Merdiveni kap, kendin değiştir', hint: '%70 tamam', apply: (s) => { if (chance(s, 0.7)) log(s, 'Ampul yandı, tribünden alkış geldi.', 'good'); else { adjSat(s, -3); log(s, 'Sigorta attı; maç yarım kaldı.', 'warn'); } return 30; } },
-  ]),
   R('kadin_takimi', 'saha', 11, 16, 14, 'Kadın futbol takımı', () => 'Mahallenin kadın futbol takımı haftada iki gün sabah saati istiyor. Sabahlar zaten boş.', (s) => [
     { label: 'Tabii, indirimli ver', hint: 'Güven artar · sabahlar dolar', apply: (s) => { addCash(s, 1500, 'saha', 'Kadın takımı sabah saatleri'); adjTrust(s, 2); log(s, 'Sabah saatleri doldu; takım ilk maçını kazandı.', 'good'); } },
     { label: 'Tam fiyat', apply: (s) => { addCash(s, 2500, 'saha', 'Kadın takımı sabah saatleri'); } },
@@ -155,7 +151,7 @@ export const MORE_EVENTS2: EventDef[] = [
 
   // ─────────── kasa / genel ───────────
   R('elektrik_zammi', 'kasa', 9, 12, 15, 'Elektriğe zam', () => 'Sabah haberlerinde: elektriğe %15 zam. Projektörlerin faturası şimdiden kabarıyor.', (s) => [
-    { label: 'LED dönüşümü yap (8.000 ₺)', hint: 'Uzun vadede tasarruf', disabled: need(s, 8000), apply: (s) => { spend(s, 8000, 'LED dönüşümü', 'saha'); adjSat(s, 2); log(s, 'Saha bembeyaz aydınlandı; fatura da düştü.', 'good'); } },
+    ...(s.pitch.led || s.pitch.facilities.isik.level >= 3 ? [] : [{ label: 'LED dönüşümü yap (8.000 ₺)', hint: 'Maç başı aydınlatma gideri kalıcı olarak %25 düşer', disabled: need(s, 8000), apply: (s: GameState) => { spend(s, 8000, 'LED dönüşümü', 'saha'); s.pitch.led = true; adjSat(s, 2); log(s, 'Saha bembeyaz aydınlandı; maç başı elektrik %25 azaldı.', 'good'); } }]),
     { label: 'Maç fiyatlarına yansıt', hint: 'Memnuniyet düşer', apply: (s) => { adjSat(s, -3); } },
     { label: 'Kendin karşıla', apply: (s) => { spend(s, 1500, 'Elektrik zammı farkı', 'saha'); } },
   ], { minDay: 6 }),
@@ -236,7 +232,7 @@ export const MORE_EVENTS2: EventDef[] = [
   ], { minDay: 6, weight: 0.8 }),
   R('rakip_saha', 'saha', 11, 16, 30, 'Yeni halı saha', () => 'İki sokak öteye kapalı, ısıtmalı yeni bir halı saha açıldı. Takımlarından ikisi oraya kaydı bile.', (s) => [
     { label: 'Sadakat kartı: 10 maça 1 bedava', hint: 'Memnuniyet artar, gelir biraz düşer', apply: (s) => { adjSat(s, 5); spend(s, 1500, 'Sadakat kampanyası', 'saha'); } },
-    { label: 'Zemine yatırım yap', hint: 'Bakım sekmesine bak', apply: (s) => { log(s, 'Rakip güçlü; zemin ve ışık bakımı artık daha önemli.', 'info'); } },
+    { label: 'Zemini elden geçir (3.500 ₺)', hint: 'Zemin bakımı · memnuniyet artar', disabled: need(s, 3500), apply: (s) => { spend(s, 3500, 'Rakibe karşı zemin bakımı', 'bakim'); s.pitch.facilities.zemin.condition = Math.min(100, s.pitch.facilities.zemin.condition + 25); adjSat(s, 3); log(s, 'Zemin yenilendi; takımlar "burası daha iyi" dedi.', 'good'); return 90; } },
     { label: 'Kalite kendini gösterir', apply: (s) => { adjSat(s, -2); } },
   ], { minDay: 10, weight: 0.8 }),
 ];

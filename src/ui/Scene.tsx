@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { gunduz, hourLabel, kulup, pitch, type ExtraKey, type GameState } from '../engine';
+import { gunduz, hourLabel, kulup, pitch, weekday, type ExtraKey, type GameState } from '../engine';
 import { useS } from './store';
 
 /**
@@ -40,7 +40,7 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
   const isik = s.pitch.facilities.isik.level;
   const kantinLv = s.pitch.facilities.kantin.level;
   const e = (k: ExtraKey) => ext(s, k);
-  const school = e('okul') > 0 && !live && s.minute >= 16 * 60 && s.minute < 18 * 60 && s.day % 7 < 5;
+  const school = e('okul') > 0 && !live && s.minute >= 16 * 60 && s.minute < 17 * 60 && weekday(s.day) <= 4;
   const mode: 'match' | 'school' | 'idle' = live ? 'match' : school ? 'school' : 'idle';
   const kitA = clubHome ? s.club!.color : live ? kitOf(live.teamName, 1) : '#f3c94b';
   let kitB = live ? kitOf(live.teamName, 7) : '#f4f4f4';
@@ -309,7 +309,7 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
         </div>
       )}
       <div className="scene-cap">
-        {live ? <><b>{live.teamName}</b> sahada <span>{hourLabel(live.hour)}</span></> : school ? <>Futbol okulu antrenmanda</> : night ? <>Projektörler yandı, sıradaki maç bekleniyor</> : <>Sahacı zemini hazırlıyor · maçlar 19:00'da</>}
+        {live ? <><b>{live.teamName}</b> sahada <span>{hourLabel(live.hour)}</span></> : school ? <>Futbol okulu antrenmanda</> : night ? <>Projektörler yandı, sıradaki maç bekleniyor</> : <>Sahacı zemini hazırlıyor · ilk maç {s.pitch.slots[0] ? hourLabel(s.pitch.slots[0].hour) : '19:00'}</>}
       </div>
     </div>
   );

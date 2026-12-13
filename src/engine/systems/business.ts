@@ -4,6 +4,7 @@ import { addCash, adjTrust, clamp, log, weekday } from '../helpers';
 import { chance, randRange } from '../rng';
 import type { BizId, BizState, GameState } from '../types';
 import { addNote } from './finance';
+import { ek } from '../tr';
 
 /**
  * Açılabilen yeni işletmeler. Her biri gün içinde saat saat müşteri alır,
@@ -169,7 +170,7 @@ export function buyAddon(s: GameState, id: BizId, a: string) {
   const d = ADDONS[id].find((x) => x.id === a)!;
   addCash(s, -d.cost, 'isletme', `${BIZ[id].name}: ${d.name}`);
   b.addons = [...(b.addons ?? []), a];
-  log(s, `${BIZ[id].name}'a ${d.name.toLowerCase()} geldi.`, 'good');
+  log(s, `${ek(BIZ[id].name, 'e')} ${d.name.toLowerCase()} geldi.`, 'good');
 }
 export function setMode(s: GameState, id: BizId, mode: string) {
   const b = bizOf(s, id);
@@ -180,7 +181,9 @@ export const modeOf = (s: GameState, id: BizId) => bizOf(s, id)?.mode ?? DEFAULT
 
 /** Lastik deposu: fiyat gün gün oynar, mevsim geçişinde talep patlar */
 export const TIRE_SELL = 2600;
-export const tirePrice = (s: GameState) => Math.round(1500 + 450 * Math.sin(s.day * 0.9) + 150 * Math.cos(s.day * 2.3));
+/** Satış fiyatı mevsime göre: geçişte 2.900, normalde 2.300. Toptan pahalıyken alan zarar eder. */
+export const tireSell = (s: GameState) => (tireSeason(s) ? 2900 : 2300);
+export const tirePrice = (s: GameState) => Math.round(1600 + 600 * Math.sin(s.day * 0.9) + 250 * Math.cos(s.day * 2.3));
 export const tireSeason = (s: GameState) => { const d = ((s.day - 1) % 30) + 1; return (d >= 10 && d <= 14) || (d >= 25 && d <= 29); };
 export function canBuyTires(s: GameState, n: number): string | null {
   const b = bizOf(s, 'lastikci');
@@ -264,7 +267,7 @@ export function bizHourly(s: GameState, H: number) {
       // müşterilerin bir kısmı lastik de alır: depodan satılır
       const sold = Math.min(b.stock!, Math.round(k * (tireSeason(s) ? 0.7 : 0.35)));
       b.stock! -= sold;
-      gross += sold * TIRE_SELL;
+      gross += sold * tireSell(s);
     }
     addCash(s, gross, 'isletme', `${BIZ[id].name} · ${k} müşteri`);
     b.todayCustomers += k;

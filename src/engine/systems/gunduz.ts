@@ -23,13 +23,22 @@ export function gunduzHourly(s: GameState, H: number) {
   const wd = weekday(s.day);
   s.pitch.daytime ??= {};
   const d = s.pitch.daytime;
+  // aylık anlaşmalı şirket maçı: parası peşin alındı, saha ve zemin yine kullanılır
+  if (H === 12 && (d.corpLeft ?? 0) > 0 && d.corpWd === wd && d.corpDay !== s.day) {
+    d.corpDay = s.day;
+    d.corpLeft! -= 1;
+    const z = s.pitch.facilities.zemin;
+    z.condition = clamp(z.condition - 1.5, 0, 100);
+    if (lv(s, 'dus') === 0 && chance(s, 0.3)) { adjSat(s, -1); log(s, 'Şirket maçı oynandı; "duş yok mu?" diye söylendiler.', 'warn'); }
+    else log(s, `Anlaşmalı şirket maçı oynandı (peşin ödenmişti). Kalan: ${d.corpLeft} maç.`, 'info');
+  }
   // şirket maçı teklifi: hafta içi öğlen
-  if (H === 11 && wd <= 4 && d.corpDay !== s.day && (d.corpDay ?? -9) < s.day - 3 && chance(s, 0.07 + quality(s) / 900)) {
+  if (H === 11 && wd <= 4 && !(d.corpLeft ?? 0) && d.corpDay !== s.day && (d.corpDay ?? -9) < s.day - 3 && chance(s, 0.07 + quality(s) / 900)) {
     d.corpDay = s.day;
     queueEvent(s, 'kurumsal_mac', { price: Math.round((s.pitch.basePrice * 1.25) / 100) * 100 });
   }
-  // futbol okulu: hafta içi 18:00'de antrenman biter, aidat gelir
-  if (H === 18 && wd <= 4 && lv(s, 'okul') > 0 && d.okulDay !== s.day && !tournamentToday(s)) {
+  // futbol okulu: hafta içi 17:00'de antrenman biter, aidat gelir
+  if (H === 17 && wd <= 4 && lv(s, 'okul') > 0 && d.okulDay !== s.day && !tournamentToday(s)) {
     d.okulDay = s.day;
     const kids = okulKids(s);
     d.okulKids = kids;

@@ -20,19 +20,21 @@ export interface ExtraDef {
   maint: number;
   /** maç başı yıpranma */
   wear: number;
+  /** Seviye başına maç başı hizmet geliri (havlu, park, video, anons) */
+  perMatch?: number;
 }
 
 export const EXTRAS: Record<ExtraKey, ExtraDef> = {
-  cit: { key: 'cit', name: 'Çit ve file', effect: 'Top komşuya kaçmaz, cam kırılmaz. Sv.2 file yırtılmasını da bitirir.', rank: 1, costs: [18000, 30000, 50000], maint: 1500, wear: 0.5 },
-  dus: { key: 'dus', name: 'Duş ve sıcak su', effect: 'Maç sonu sıcak duş: kalite ve memnuniyet artar.', rank: 1, costs: [24000, 40000, 65000], maint: 2000, wear: 0.9 },
-  kamera: { key: 'kamera', name: 'Güvenlik kamerası', effect: 'Kayıp eşya ve kavga dertleri azalır. Sv.2 tamamen biter.', rank: 1, costs: [15000, 28000, 45000], maint: 1200, wear: 0.3 },
-  ses: { key: 'ses', name: 'Ses sistemi', effect: 'Maç müziği ve anons: kantin cirosu ve memnuniyet artar.', rank: 2, costs: [20000, 35000, 55000], maint: 1500, wear: 0.4 },
-  otopark: { key: 'otopark', name: 'Otopark', effect: 'Park derdi biter, akşam talebi artar.', rank: 2, costs: [45000, 70000, 110000], maint: 2500, wear: 0.3 },
-  cati: { key: 'cati', name: 'Kapalı çatı', effect: 'Yağmurda maç iptali olmaz, saha her havada dolu.', rank: 2, costs: [120000, 180000, 260000], maint: 5000, wear: 0.25 },
-  isitma: { key: 'isitma', name: 'Isıtma', effect: 'Soğuk akşamlarda ve gece yarısı maçlarında talep düşmez.', rank: 2, needs: 'cati', costs: [40000, 65000, 95000], maint: 3000, wear: 0.5 },
-  tribun: { key: 'tribun', name: 'Tribün', effect: 'Seyirci gelir: bilet ve kantin cirosu katlanır. Turnuva düzenlenebilir.', rank: 3, costs: [90000, 150000, 240000], maint: 4500, wear: 0.4 },
-  okul: { key: 'okul', name: 'Futbol okulu', effect: 'Hafta içi 16:00–18:00 çocuk antrenmanı: boş saatlerden aidat geliri.', rank: 3, costs: [35000, 55000, 85000], maint: 2500, wear: 0.6 },
-  fizyo: { key: 'fizyo', name: 'Fizyoterapi odası', effect: 'Sakatlıklar hafifler; kendi takımın olunca oyuncular çabuk iyileşir.', rank: 4, costs: [60000, 95000, 140000], maint: 3500, wear: 0.3 },
+  cit: { key: 'cit', name: 'Çit ve file', effect: 'Top komşuya kaçmaz, cam kırılmaz. Sv.2 file yırtılmasını da bitirir.', rank: 0, costs: [12000, 26000, 42000], maint: 1500, wear: 0.5 },
+  dus: { key: 'dus', name: 'Duş ve sıcak su', effect: 'Maç sonu sıcak duş: kalite ve memnuniyet artar, havlu ücreti gelir.', rank: 0, costs: [16000, 32000, 52000], maint: 2000, wear: 0.9, perMatch: 70 },
+  kamera: { key: 'kamera', name: 'Güvenlik kamerası', effect: 'Kayıp eşya ve kavga dertleri azalır; takımlara maç videosu satılır. Sv.2 dertleri bitirir.', rank: 0, costs: [12000, 24000, 40000], maint: 1200, wear: 0.3, perMatch: 80 },
+  ses: { key: 'ses', name: 'Ses sistemi', effect: 'Maç müziği ve anons: kantin cirosu artar, anons sponsoru para öder.', rank: 1, costs: [16000, 30000, 48000], maint: 1500, wear: 0.4, perMatch: 60 },
+  otopark: { key: 'otopark', name: 'Otopark', effect: 'Park derdi biter, talep artar, park ücreti gelir.', rank: 1, costs: [30000, 55000, 85000], maint: 2500, wear: 0.3, perMatch: 120 },
+  cati: { key: 'cati', name: 'Kapalı çatı', effect: 'Yağmurda maç iptali olmaz, saha her havada dolu; kapalı saha farkı alınır.', rank: 2, costs: [80000, 130000, 190000], maint: 5000, wear: 0.25, perMatch: 150 },
+  isitma: { key: 'isitma', name: 'Isıtma', effect: 'Soğuk akşamlarda ve gece yarısı maçlarında talep düşmez.', rank: 2, needs: 'cati', costs: [30000, 50000, 75000], maint: 3000, wear: 0.5 },
+  tribun: { key: 'tribun', name: 'Tribün', effect: 'Seyirci gelir: bilet ve kantin cirosu katlanır. Turnuva düzenlenebilir.', rank: 2, costs: [70000, 120000, 190000], maint: 4500, wear: 0.4 },
+  okul: { key: 'okul', name: 'Futbol okulu', effect: 'Hafta içi 16:00–17:00 çocuk antrenmanı: boş saatten aidat geliri.', rank: 2, costs: [30000, 48000, 72000], maint: 2500, wear: 0.6 },
+  fizyo: { key: 'fizyo', name: 'Fizyoterapi odası', effect: 'Sakatlıklar hafifler, mahalleye masaj hizmeti satılır; kendi takımın çabuk iyileşir.', rank: 3, costs: [45000, 75000, 110000], maint: 3500, wear: 0.3 },
 };
 export const EXTRA_KEYS = Object.keys(EXTRAS) as ExtraKey[];
 export const MAX_EXTRA = 3;
@@ -104,13 +106,16 @@ export function maintainExtras(s: GameState) {
 export const qualityBonus = (s: GameState) => eff(s, 'dus') * 3 + eff(s, 'ses') * 1.5 + eff(s, 'otopark') * 1 + eff(s, 'cati') * 2 + eff(s, 'tribun') * 1;
 /** Talep çarpanı; isitma gece yarısı maçını kurtarır */
 export function demandMul(s: GameState, hour: number) {
-  let m = 1 + eff(s, 'otopark') * 0.06 + eff(s, 'cati') * 0.03 + eff(s, 'isitma') * 0.04;
+  let m = 1 + eff(s, 'otopark') * 0.06 + eff(s, 'cati') * 0.06 + eff(s, 'isitma') * 0.04;
   if (hour >= 23) m += eff(s, 'isitma') * 0.12;
+  if (hour < 19) m += eff(s, 'cati') * 0.12; // güneşte de gölgede oynanır
   return m;
 }
 export const kantinMul = (s: GameState) => 1 + eff(s, 'ses') * 0.08 + eff(s, 'tribun') * 0.25;
 /** Tribünden maç başı bilet geliri */
 export const tribuneIncome = (s: GameState) => Math.round(eff(s, 'tribun') * 220);
+/** Maç başı hizmet gelirleri: havlu, video, anons sponsoru, park */
+export const serviceIncome = (s: GameState) => EXTRA_KEYS.reduce((a, k) => a + eff(s, k) * (EXTRAS[k].perMatch ?? 0), 0);
 export const injuryMul = (s: GameState) => Math.max(0.2, 1 - eff(s, 'fizyo') * 0.25);
 
 /** Olay kartı engelleri: tesis varsa bu kartlar gelmez. RNG kullanmaz. */
@@ -139,9 +144,11 @@ export function extrasDailyClose(s: GameState) {
     const f = extraOf(s, k);
     if (!f) continue;
     f.condition = clamp(f.condition - 0.8, 0, 100);
-    upkeep += EXTRAS[k].costs[0] * 0.006 * f.level;
+    upkeep += EXTRAS[k].costs[0] * 0.004 * (f.level - 1); // Sv.1'in sabit gideri yok
   }
   if (upkeep > 0) addCash(s, -upkeep, 'fatura', 'Tesis giderleri (elektrik, su, sigorta)');
+  const masaj = Math.round(eff(s, 'fizyo') * 700);
+  if (masaj > 0) addCash(s, masaj, 'saha', 'Fizyoterapi: mahalleye masaj seansları');
 }
 
 /** Net duruma katkı: ek tesislere yapılan yatırımın yarısı, bakıma göre */
@@ -154,4 +161,22 @@ export function extrasValue(s: GameState) {
     v += paid * 0.5 * (0.6 + f.condition / 250);
   }
   return v;
+}
+
+/**
+ * Tesis panelindeki "günde yaklaşık" getiri: doğrudan gelirin kaba tahmini (günde ~4,5 maç).
+ * Talep artışı ve açılan gündüz saatleri ayrıca yazılır; kesin hesap değil, yön gösterir.
+ */
+export function estDaily(s: GameState, k: ExtraKey, level: number): number {
+  const m = 4.5;
+  const d = EXTRAS[k];
+  let v = (d.perMatch ?? 0) * m * level;
+  if (k === 'tribun') v += 220 * m * level + 1800 * 0.25 * level * 0.8;
+  if (k === 'ses') v += 1800 * 0.08 * level * 0.8;
+  if (k === 'okul') v += Math.round((8 + level * 7) * 0.9) * 95 * 5 / 7;
+  if (k === 'fizyo') v += 700 * level;
+  if (k === 'isitma') v += 500 * level;
+  if (k === 'otopark' || k === 'cati') v += 250 * level;
+  const upkeep = d.costs[0] * 0.004 * Math.max(0, level - 1);
+  return Math.round((v - upkeep) / 50) * 50;
 }

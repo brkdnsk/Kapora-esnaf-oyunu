@@ -7,6 +7,7 @@ import { diff } from '../difficulty';
 import { chance, pick, rand, randRange } from '../rng';
 import type { FacilityKey, GameState, PitchSlot, Team } from '../types';
 import * as tesis from './tesis';
+import { ek } from '../tr';
 
 const TEAM_A = ['Sanayi', 'Çarşı', 'Mahalle', 'Esnaf', 'Kuyumcular', 'Muhtarlık', 'Belediye', 'Öğretmenler', 'Yazılımcılar', 'Kasaplar', 'Pazarcılar', 'Emlakçılar', 'Lise 2009', 'Hastane', 'Sigortacılar', 'Kargocular', 'Berberler', 'Çaycılar'];
 const TEAM_B = ['Spor', 'Gücü', 'FK', 'United', 'Veteranlar', 'Yıldızları', 'SK', 'Kartalları'];
@@ -31,7 +32,7 @@ export function facilityScore(s: GameState, key: FacilityKey) {
 
 /** 0..100 saha kalitesi */
 export function quality(s: GameState) {
-  return Math.min(110,
+  return Math.min(100,
     facilityScore(s, 'zemin') * 0.4 +
     facilityScore(s, 'isik') * 0.2 +
     facilityScore(s, 'soyunma') * 0.25 +
@@ -43,7 +44,8 @@ export function quality(s: GameState) {
 export function demand(s: GameState, hour: number) {
   const priceF = Math.pow(2500 / s.pitch.basePrice, 1.6);
   const qualityF = 0.45 + (quality(s) / 100) * 0.8 + (s.satisfaction - 50) / 200;
-  return WEEKDAY_DEMAND[weekday(s.day)] * (HOUR_DEMAND[hour] ?? 1) * priceF * Math.max(0.2, qualityF) * tesis.demandMul(s, hour);
+  const daytime = hour < 19 && weekday(s.day) >= 5 ? 1.5 : 1; // hafta sonu öğleden sonra da top oynanır
+  return WEEKDAY_DEMAND[weekday(s.day)] * (HOUR_DEMAND[hour] ?? 1) * daytime * priceF * Math.max(0.2, qualityF) * tesis.demandMul(s, hour);
 }
 
 export function emptySlot(hour: number, price: number): PitchSlot {
@@ -78,10 +80,30 @@ export function teamOf(s: GameState, slot: PitchSlot) {
   return slot.teamId ? s.pitch.teams.find((t) => t.id === slot.teamId) : undefined;
 }
 
+/** Gündüz saatleri: ek tesislerin toplam seviyesi bu eşiklere varınca açılır */
+export const DAY_HOUR_NEED: Record<number, number> = { 18: 2, 17: 5, 16: 9 };
+export const DAY_HOURS = [16, 17, 18];
+export const extraLevels = (s: GameState) => tesis.EXTRA_KEYS.reduce((a, k) => a + tesis.lv(s, k), 0);
+/** Bugün açık maç saatleri. Okul hafta içi 16:00'yı, turnuva günü öğleden sonrayı kullanır. */
+export function openHours(s: GameState) {
+  const n = extraLevels(s);
+  const wd = weekday(s.day);
+  const t = s.pitch.daytime?.tournament;
+  const cup = !!t && t.day === s.day && !t.done;
+  const day = DAY_HOURS.filter((h) => n >= DAY_HOUR_NEED[h] && !(cup && h < 18) && !(h === 16 && wd <= 4 && tesis.lv(s, 'okul') > 0));
+  return [...day, ...MATCH_HOURS];
+}
+/** Henüz açılmamış ilk gündüz saati ve eksik seviye (arayüzde ipucu) */
+export function nextDayHour(s: GameState) {
+  const n = extraLevels(s);
+  const h = [...DAY_HOURS].reverse().find((x) => n < DAY_HOUR_NEED[x]);
+  return h === undefined ? null : { hour: h, need: DAY_HOUR_NEED[h] - n };
+}
+
 /** Gün başında slotları üret, sabit takımları yaz. */
 export function generateSlots(s: GameState) {
   const wd = weekday(s.day);
-  s.pitch.slots = MATCH_HOURS.map((h) => emptySlot(h, s.pitch.basePrice));
+  s.pitch.slots = openHours(s).map((h) => emptySlot(h, s.pitch.basePrice));
   for (const team of s.pitch.teams) {
     if (team.active && team.regular && team.weekday === wd) {
       bookSlot(s, team.hour, { name: team.name, captain: team.captain, reliability: team.reliability, price: team.price, team });
@@ -91,14 +113,14 @@ export function generateSlots(s: GameState) {
 
 export function lightCost(s: GameState) {
   const l = s.pitch.facilities.isik.level;
-  return BAL.lightCostPerMatch * (l >= 3 ? 0.45 : l >= 2 ? 0.6 : 1);
+  return BAL.lightCostPerMatch * (l >= 3 ? 0.45 : l >= 2 ? 0.6 : 1) * (s.pitch.led && l < 3 ? 0.75 : 1);
 }
 
 function startMatch(s: GameState, slot: PitchSlot) {
   slot.status = 'oynaniyor';
-  addCash(s, -lightCost(s), 'fatura', `Aydınlatma ${hourLabel(slot.hour)}`);
-  if ((s.cooldowns.eksik_oyuncu ?? 0) <= s.day && chance(s, 0.12)) {
-    s.cooldowns.eksik_oyuncu = s.day + 3;
+  if (slot.hour >= 19) addCash(s, -lightCost(s), 'fatura', `Aydınlatma ${hourLabel(slot.hour)}`);
+  if ((s.cooldowns.eksik_oyuncu ?? 0) <= s.day && chance(s, 0.09)) {
+    s.cooldowns.eksik_oyuncu = s.day + 5;
     queueEvent(s, 'eksik_oyuncu', { hour: slot.hour });
   }
   const zemin = s.pitch.facilities.zemin.condition;
@@ -109,7 +131,8 @@ function endMatch(s: GameState, slot: PitchSlot) {
   slot.status = 'oynandi';
   const due = Math.max(0, slot.price - slot.deposit);
   const lateP = (1 - slot.reliability) * (slot.regular ? 0.25 : 0.32);
-  if (due > 0 && chance(s, lateP)) {
+  if (due > 0 && (s.cooldowns.haftaya_vereyim ?? 0) <= s.day && chance(s, lateP)) {
+    s.cooldowns.haftaya_vereyim = s.day + 3;
     queueEvent(s, 'haftaya_vereyim', { hour: slot.hour, amount: due, team: slot.teamName, captain: slot.captain });
   } else {
     addCash(s, due, 'saha', `${slot.teamName} · ${hourLabel(slot.hour)} maçı`);
@@ -120,6 +143,8 @@ function endMatch(s: GameState, slot: PitchSlot) {
   addCash(s, gross * (1 - BAL.kantinCostRatio), 'kantin', `Kantin · ${hourLabel(slot.hour)}`);
   const bilet = tesis.tribuneIncome(s);
   if (bilet > 0) addCash(s, bilet, 'saha', `Tribün bileti · ${hourLabel(slot.hour)}`);
+  const hizmet = Math.round(tesis.serviceIncome(s));
+  if (hizmet > 0) addCash(s, hizmet, 'saha', `Tesis hizmetleri (havlu, park, video) · ${hourLabel(slot.hour)}`);
   tesis.extrasMatchWear(s);
   // yıpranma
   const f = s.pitch.facilities;
@@ -130,15 +155,35 @@ function endMatch(s: GameState, slot: PitchSlot) {
   f.kantin.condition = clamp(f.kantin.condition - 1.6, 0, 100);
   // memnuniyet sahanın kalitesine doğru kayar
   const q = quality(s);
-  adjSat(s, (q - s.satisfaction) * 0.05);
+  // pahalı ama kötü saha: fiyat/kalite farkı memnuniyeti yer (2.500 ₺ ve kalite 50 denge)
+  const overprice = Math.max(0, slot.price / 2500 - 1) * 40 - Math.max(0, q - 50) * 0.5;
+  adjSat(s, (q - s.satisfaction) * 0.05 - Math.max(0, overprice) * 0.05);
   const team = teamOf(s, slot);
   if (team) {
-    team.satisfaction = clamp(team.satisfaction + (q - 55) / 12, 0, 100);
+    team.satisfaction = clamp(team.satisfaction + (q - 55) / 12 - Math.max(0, overprice) / 10, 0, 100);
     if (team.satisfaction < 25 && team.active) {
       team.active = false;
-      log(s, `${team.name} "saha bakımsız" diyip başka sahaya geçti.`, 'bad');
+      log(s, overprice > 8 ? `${team.name} "bu paraya bu saha olmaz" deyip başka sahaya geçti.` : `${team.name} "saha bakımsız" diyip başka sahaya geçti.`, 'bad');
     }
   }
+}
+
+export const CANCEL_CARD_GAP = 3;
+/** Kart açılmayan iptal: oyuncunun kuralına göre tek satırla çözülür */
+export function autoCancel(s: GameState, slot: PitchSlot) {
+  const name = slot.teamName;
+  const team = teamOf(s, slot);
+  if (slot.deposit) addCash(s, -slot.deposit, 'saha', `${name} kapora iadesi`);
+  if ((s.pitch.cancelRule ?? 'bul') === 'bul' && chance(s, clamp(0.25 + demand(s, slot.hour) * 0.25, 0.2, 0.75))) {
+    const t = randomTeam(s);
+    freeSlot(slot);
+    bookSlot(s, slot.hour, { ...t, price: round(s.pitch.basePrice * 0.9, 100) });
+    log(s, `${name} ${hourLabel(slot.hour)} maçını iptal etti; telefonla yerine ${t.name} bulundu.`, 'info');
+    return;
+  }
+  slot.status = 'iptal';
+  if (team) team.satisfaction = clamp(team.satisfaction + 4, 0, 100);
+  log(s, `${name} ${hourLabel(slot.hour)} maçını iptal etti${s.pitch.cancelRule === 'kabul' ? ', hayırlısı dedin' : ', yerine takım bulunamadı'}.`, 'warn');
 }
 
 /** Her tam saatte çağrılır (H = 9..24) */
@@ -147,16 +192,21 @@ export function pitchHourly(s: GameState, H: number) {
     if (slot.hour === H + 2 && slot.status === 'rezerve' && !slot.cancelChecked) {
       slot.cancelChecked = true;
       const p = (1 - slot.reliability) * 0.5 + (s.pitch.rainTonight ? 0.15 : 0);
-      if (chance(s, p)) queueEvent(s, 'son_dakika_iptal', { hour: slot.hour });
+      if (!chance(s, p)) continue;
+      // aynı kart her akşam gelmesin: 3 günde bir karar, arada oyuncunun kuralı işler
+      if (s.day - (s.pitch.cancelCardDay ?? -99) >= CANCEL_CARD_GAP) {
+        s.pitch.cancelCardDay = s.day;
+        queueEvent(s, 'son_dakika_iptal', { hour: slot.hour });
+      } else autoCancel(s, slot);
     }
   }
   for (const slot of s.pitch.slots) if (slot.hour === H - 1 && slot.status === 'oynaniyor') endMatch(s, slot);
   for (const slot of s.pitch.slots) {
     if (slot.hour === H && slot.status === 'rezerve') startMatch(s, slot);
-    if (slot.hour === H + 1 && slot.status === 'bos' && !slot.callPending && H >= 18 && chance(s, 0.1 * demand(s, slot.hour))) {
+    if (slot.hour === H + 1 && slot.status === 'bos' && !slot.callPending && H >= 15 && chance(s, 0.1 * demand(s, slot.hour))) {
       const t = randomTeam(s);
       bookSlot(s, slot.hour, { ...t, price: round(s.pitch.basePrice * 0.9, 100) });
-      log(s, `Kapıdan takım geldi: ${t.name} ${hourLabel(slot.hour)}'ı indirimli tuttu.`, 'good');
+      log(s, `Kapıdan takım geldi: ${t.name} ${ek(hourLabel(slot.hour), 'i')} indirimli tuttu.`, 'good');
     }
   }
 }

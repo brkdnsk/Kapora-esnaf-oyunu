@@ -4,6 +4,7 @@ import { addCash, adjSat, adjTrust, log } from '../helpers';
 import { chance, randInt } from '../rng';
 import type { GameState } from '../types';
 import { adjHuzur, ensureLife, isDone, markDone, partnerOf } from '../systems/life';
+import { ek } from '../tr';
 
 const spend = (s: GameState, n: number, text: string) => addCash(s, -n, 'hayat', text);
 const need = (s: GameState, n: number) => (s.cash < n ? 'Kasada yeterli para yok' : null);
@@ -37,7 +38,7 @@ export const LIFE_EVENTS: EventDef[] = [
     tag: 'galeri',
     icon: 'heart',
     title: (c) => `${c.name} geri geldi`,
-    text: (c) => `Geçen gün ${c.car} aldığın ${c.name} yanında bir akrabasıyla kapıda: "Usta, araba saat gibi. Kuzenim de araba bakıyor, sana getirdim."`,
+    text: (c) => `Geçen gün senden ${c.car} alan ${c.name} yanında bir akrabasıyla kapıda: "Usta, araba saat gibi. Kuzenim de araba bakıyor, sana getirdim."`,
     choices: () => [
       { label: 'Buyur, çay demleyelim', hint: '30 dakika · bugün alıcılar daha sık · güven artar', apply: (s) => { const r = s.rhythm; if (r) r.buyerDay = s.day; adjTrust(s, 2); log(s, 'Kuzen galeriyi gezdi; ağızdan ağıza ünün yayılıyor. Bugün alıcı bol.', 'good'); return 30; } },
       { label: '"Sağ ol, şu an çok yoğunum"', apply: (s) => { adjTrust(s, 0.5); } },
@@ -48,10 +49,10 @@ export const LIFE_EVENTS: EventDef[] = [
     tag: 'galeri',
     icon: 'heart',
     title: (c) => `${c.name} kızgın`,
-    text: (c) => `${c.car} aldığın ${c.name} kapıya dayandı: "Araba yolda kaldı! Usta söyledi, bu arıza eskiden beri varmış. Sen bilmiyor muydun?" Çarşı kulak kesildi.`,
+    text: (c) => `Senden ${c.car} alan ${c.name} kapıya dayandı: "Araba yolda kaldı! Usta söyledi, bu arıza eskiden beri varmış. Sen bilmiyor muydun?" Çarşı kulak kesildi.`,
     choices: (c, s) => [
-      { label: `Tamirini üstlen (${money(c.cost)})`, hint: 'Güven artar; çarşı dürüstlüğünü konuşur', disabled: need(s, c.cost), apply: (s) => { spend(s, c.cost, `${c.name}'in arabasının tamiri`); adjTrust(s, 3); log(s, `${c.name}: "Helal olsun usta, böylesi kalmadı."`, 'good'); } },
-      { label: `Yarısını öde (${money(Math.round(c.cost / 2))})`, disabled: need(s, Math.round(c.cost / 2)), apply: (s) => { spend(s, Math.round(c.cost / 2), `${c.name}'e tamir payı`); adjTrust(s, -0.5); } },
+      { label: `Tamirini üstlen (${money(c.cost)})`, hint: 'Güven artar; çarşı dürüstlüğünü konuşur', disabled: need(s, c.cost), apply: (s) => { spend(s, c.cost, `${ek(c.name, 'in')} arabasının tamiri`); adjTrust(s, 3); log(s, `${c.name}: "Helal olsun usta, böylesi kalmadı."`, 'good'); } },
+      { label: `Yarısını öde (${money(Math.round(c.cost / 2))})`, disabled: need(s, Math.round(c.cost / 2)), apply: (s) => { spend(s, Math.round(c.cost / 2), `${ek(c.name, 'e')} tamir payı`); adjTrust(s, -0.5); } },
       { label: '"Sattık, bitti. Ekspertiz yaptırsaydın"', hint: 'Bedava ama adın çıkar', apply: (s) => { adjTrust(s, -5); adjHuzur(s, -2); log(s, `${c.name} çarşıda herkese anlattı. Bakışlar değişti.`, 'bad'); } },
     ],
   },

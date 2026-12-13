@@ -7,6 +7,7 @@ import { SELLER_LABEL } from '../content/cars';
 import { addNote } from './finance';
 import { ARCHETYPES, carById, payConsignor, stockCount, type Archetype } from './gallery';
 import { peek } from './staff';
+import { ek } from '../tr';
 
 /** Ödeme şekline göre fiyat farkı. Fiyatlar nakit bazında tutulur, ekranda bu çarpanla gösterilir. */
 export const MODE_FACTOR: Record<PayMode, number> = { nakit: 1, kapora: 1, senet: 1.07, takas: 1.03 };
@@ -120,7 +121,7 @@ export function startSell(s: GameState, c: SellCtx) {
   };
   const n = s.negotiation;
   say(n, `"İlan ${money(v.listPrice ?? v.marketValue)} ama ben ${money(c.offer)} veririm."`);
-  if (c.trade) say(n, `"Benim ${c.trade.vehicle.title} var, onu ${money(c.trade.value)}'ye sayarsan farkı nakit veririm."`);
+  if (c.trade) say(n, `"Benim ${c.trade.vehicle.title} var, onu ${ek(money(c.trade.value), 'e')} sayarsan farkı nakit veririm."`);
 }
 
 // ───────────── pazarlık adımları ─────────────
@@ -150,7 +151,7 @@ export function makeOffer(s: GameState, amountShown: number) {
   const n = s.negotiation!;
   const O = amountShown / MODE_FACTOR[n.mode];
   n.lastMine = O;
-  say(n, n.side === 'alis' ? `${money(amountShown)} veririm.` : `${money(amountShown)}'den aşağı olmaz.`, 'me');
+  say(n, n.side === 'alis' ? `${money(amountShown)} veririm.` : `${ek(money(amountShown), 'den')} aşağı olmaz.`, 'me');
 
   if (n.side === 'alis') {
     if (O >= n.current) return deal(s, n.current);
@@ -283,8 +284,8 @@ function executeBuy(s: GameState, n: Negotiation, price: number) {
   s.gallery.vehicles.push(v);
   s.gallery.offers = s.gallery.offers.filter((x) => x.id !== o.id);
   adjTrust(s, 1);
-  say(n, `${v.title} ${money(price)}'ye senin. Anahtar teslim.`, 'sys');
-  log(s, `${v.title} ${o.seller}'den ${money(price)}'ye alındı (${MODE_LABEL[n.mode]}).`, 'good');
+  say(n, `${v.title} ${ek(money(price), 'e')} senin. Anahtar teslim.`, 'sys');
+  log(s, `${v.title} ${ek(o.seller, 'den')} ${ek(money(price), 'e')} alındı (${MODE_LABEL[n.mode]}).`, 'good');
 }
 
 function finishSale(s: GameState, v: Vehicle, price: number, buyer: string) {
@@ -310,14 +311,14 @@ function executeSell(s: GameState, n: Negotiation, price: number) {
       addCash(s, price, 'arac', `${v.title} satışı (${n.npc})`);
       finishSale(s, v, price, n.npc);
       say(n, `Para sayıldı: ${money(price)}. Hayırlı olsun!`, 'sys');
-      log(s, `${v.title} ${n.npc}'e ${money(price)}'ye satıldı.`, 'good');
+      log(s, `${v.title} ${ek(n.npc, 'e')} ${ek(money(price), 'e')} satıldı.`, 'good');
       return;
     case 'kapora':
       v.status = 'kaporali';
       v.deposit = { amount: KAPORA, price, buyer: n.npc, dueDay: s.day + 1 };
       addCash(s, KAPORA, 'arac', `${v.title} kapora (${n.npc})`);
       say(n, `${money(KAPORA)} kapora alındı, kalanı yarın 13:00'te.`, 'sys');
-      log(s, `${v.title} için ${n.npc}'den kapora alındı.`, 'info');
+      log(s, `${v.title} için ${ek(n.npc, 'den')} kapora alındı.`, 'info');
       return;
     case 'senet': {
       const down = round(price * SENET_DOWN_SELL, 1000);
@@ -325,7 +326,7 @@ function executeSell(s: GameState, n: Negotiation, price: number) {
       addNote(s, { direction: 'alacak', amount: price - down, dueDay: s.day + 10, counterparty: n.npc, reason: `${v.title} senedi`, defaultRisk: Math.min(0.8, n.buyerRisk + (v.hidden.length ? 0.25 : 0)) });
       finishSale(s, v, price, n.npc);
       say(n, `${money(down)} peşin alındı, ${money(price - down)} senede bağlandı.`, 'sys');
-      log(s, `${v.title} ${n.npc}'e senetle satıldı (${money(price)}).`, 'good');
+      log(s, `${v.title} ${ek(n.npc, 'e')} senetle satıldı (${money(price)}).`, 'good');
       return;
     }
     case 'takas': {
@@ -353,6 +354,6 @@ export function peekTrade(s: GameState) {
   const found = before - t.vehicle.hidden.reduce((a, d) => a + d.valueHit, 0);
   if (found > 0) {
     t.value = round(t.value - found * 0.6, 1000);
-    say(n, `Usta takas aracında ${money(found)}'lik kusur buldu. ${n.npc} söylene söylene takas değerini ${money(t.value)}'ye indirdi.`, 'sys');
+    say(n, `Usta takas aracında ${ek(money(found), 'lik')} kusur buldu. ${n.npc} söylene söylene takas değerini ${ek(money(t.value), 'e')} indirdi.`, 'sys');
   } else say(n, 'Usta takas aracına baktı, bir şey bulamadı.', 'sys');
 }

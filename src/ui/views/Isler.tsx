@@ -107,8 +107,9 @@ function BizExtras({ id }: { id: BizId }) {
       {id === 'lastikci' && (
         <div className="tires">
           <div><small>Depo</small><b>{b.stock ?? 0} takım</b></div>
-          <div><small>Toptan fiyat</small><b className={biz.tirePrice(s) < 1400 ? 'good' : biz.tirePrice(s) > 1750 ? 'bad' : ''}>{money(biz.tirePrice(s))}</b></div>
-          <div><small>Satış</small><b>{money(biz.TIRE_SELL)}</b></div>
+          <div><small>Toptan fiyat</small><b className={biz.tirePrice(s) < 1400 ? 'good' : biz.tirePrice(s) > 1900 ? 'bad' : ''}>{money(biz.tirePrice(s))}</b></div>
+          <div><small>Satış (şimdi)</small><b>{money(biz.tireSell(s))}</b></div>
+          <div><small>Takım başı kâr</small><b className={biz.tireSell(s) - biz.tirePrice(s) > 600 ? 'good' : biz.tireSell(s) - biz.tirePrice(s) < 300 ? 'bad' : ''}>{money(biz.tireSell(s) - biz.tirePrice(s))}</b></div>
           <Btn kind="sm" onClick={() => dispatch({ type: 'TIRES_BUY', n: 5 })} disabled={biz.canBuyTires(s, 5)}>+5 takım</Btn>
           {biz.tireSeason(s) && <span className="chip gold">Mevsim geçişi: talep çok yüksek</span>}
         </div>
@@ -153,11 +154,11 @@ function SeasonGoal() {
           <b>{target > 0 ? money(target) : 'Batmamak (≥ 0 ₺)'}</b>
         </div>
       </div>
-      {career.chapterOf(sn).needBiz > 0 && (
-        <p className={`note ${career.bizCount(s) >= career.chapterOf(sn).needBiz ? 'good' : 'warn'}`}>
-          Dükkân: {career.bizCount(s)}/{career.chapterOf(sn).needBiz}
+      {career.chapterReqs(s, career.chapterOf(sn)).map((r) => (
+        <p key={r.label} className={`note ${r.ok ? 'good' : 'warn'}`}>
+          {r.label}: {r.cur}/{r.need}
         </p>
-      )}
+      ))}
       <p className="note">Net durum: kasa + araçlar + dükkânlar + yatırımlar + alacaklar − borçlar.</p>
     </Card>
   );

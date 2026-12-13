@@ -1,8 +1,9 @@
 import { Armchair, Cctv, Coffee, Fence, GraduationCap, Heater, HeartPulse, Lightbulb, Lock, Shirt, ShowerHead, Speaker, Sprout, SquareParking, Star, Warehouse, Wrench, type LucideIcon } from 'lucide-react';
-import { career, FACILITY_LABEL, MAINTENANCE, money, pitch, staff, tesis, UPGRADES, type ExtraKey, type FacilityKey, type GameState } from '../engine';
+import { career, FACILITY_LABEL, hourLabel, MAINTENANCE, money, pitch, staff, tesis, UPGRADES, type ExtraKey, type FacilityKey, type GameState } from '../engine';
 import { Btn, Overlay } from './common';
 import { Ico } from './icons';
 import { useGame, useS } from './store';
+import { ek } from '../engine';
 
 const CORE: FacilityKey[] = ['zemin', 'isik', 'soyunma', 'kantin'];
 export const TESIS_ICON: Record<FacilityKey | ExtraKey, LucideIcon> = {
@@ -17,7 +18,7 @@ const CORE_EFFECT: Record<FacilityKey, string> = {
 };
 const isCore = (k: string): k is FacilityKey => (CORE as string[]).includes(k);
 export const isTesis = (k: string) => isCore(k) || k in tesis.EXTRAS;
-const MAX_Q = 110;
+const MAX_Q = 100;
 
 function state(s: GameState, k: FacilityKey | ExtraKey) {
   if (isCore(k)) {
@@ -97,20 +98,23 @@ export function TesisGrid({ onOpen }: { onOpen: (k: FacilityKey | ExtraKey) => v
         <h4>Temel tesisler</h4>
         <div className="tesis-grid">{CORE.map((k) => <Tile key={k} s={s} k={k} onOpen={() => onOpen(k)} hideLock={false} />)}</div>
       </div>
-      {ranks.map((r) => {
+      {ranks.filter((r) => r <= ri + 1).map((r) => {
         const keys = tesis.EXTRA_KEYS.filter((k) => tesis.EXTRAS[k].rank === r);
         const lockedGroup = ri < r;
         const need = career.RANKS[r].xp - career.xpOf(s);
         return (
           <div key={r} className={`t-group ${lockedGroup ? 'locked' : ''}`}>
             <h4>
-              {career.RANKS[r].name} tesisleri
+              {r === 0 ? 'Ek tesisler' : `${career.RANKS[r].name} tesisleri`}
               {lockedGroup && <span className="chip"><Ico icon={Lock} size={11} /> {need} puan kaldı</span>}
             </h4>
             <div className="tesis-grid">{keys.map((k) => <Tile key={k} s={s} k={k} onOpen={() => onOpen(k)} hideLock={lockedGroup} />)}</div>
           </div>
         );
       })}
+      {ranks.some((r) => r > ri + 1) && (
+        <p className="t-more"><Ico icon={Lock} size={13} /> Daha üst rütbelerde {tesis.EXTRA_KEYS.filter((k) => tesis.EXTRAS[k].rank > ri + 1).length} tesis daha açılacak</p>
+      )}
       {ownedX.length > 0 && (
         <Btn kind="ghost" onClick={() => dispatch({ type: 'EXTRA_MAINT' })} disabled={tesis.canMaintainExtras(s)}>
           <Ico icon={Wrench} size={14} /> Ek tesislere toplu bakım{mc ? ` · ${money(mc)}` : ''}
@@ -146,13 +150,28 @@ export function TesisSheet({ k, onClose }: { k: FacilityKey | ExtraKey; onClose:
       <div className={`ts-hero ${st.locked ? 'locked' : st.level ? 'owned' : 'buy'}`}>
         <span className="t-ico big"><Ico icon={st.locked ? Lock : TESIS_ICON[k]} size={30} /></span>
         <div>
-          <small>{isCore(k) ? 'Temel tesis' : `${career.RANKS[tesis.EXTRAS[k].rank].name} tesisi`}</small>
+          <small>{isCore(k) ? 'Temel tesis' : tesis.EXTRAS[k].rank === 0 ? 'Ek tesis' : `${career.RANKS[tesis.EXTRAS[k].rank].name} tesisi`}</small>
           <h2>{st.name}</h2>
           {st.level > 0 ? <Stars level={st.level} /> : <span className="muted">{st.locked ?? 'Henüz kurulmadı'}</span>}
         </div>
       </div>
       <p className="ts-eff">{isCore(k) ? CORE_EFFECT[k] : tesis.EXTRAS[k].effect}</p>
       <LevelSteps k={k} level={st.level} />
+      {!isCore(k) && (
+        <div className="ts-gain">
+          <div>
+            <small>{st.level ? 'Şu an getirisi' : 'Kurunca getirisi'}</small>
+            {tesis.estDaily(s, k, Math.max(1, st.level)) > 0 ? <b className="good">≈ +{money(tesis.estDaily(s, k, Math.max(1, st.level)))}<em>/gün</em></b> : <b>Dert önler</b>}
+          </div>
+          {st.level > 0 && st.level < tesis.MAX_EXTRA && tesis.estDaily(s, k, st.level + 1) > 0 && (
+            <div>
+              <small>Sv.{st.level + 1} olunca</small>
+              <b>≈ +{money(tesis.estDaily(s, k, st.level + 1))}<em>/gün</em></b>
+            </div>
+          )}
+          <p>Her ek tesis seviyesi gündüz maç saatlerine de sayılır{pitch.nextDayHour(s) ? `: ${pitch.nextDayHour(s)!.need} seviye sonra ${hourLabel(pitch.nextDayHour(s)!.hour)} açılır` : ''}.</p>
+        </div>
+      )}
       {st.level > 0 && (
         <div className="ts-cond">
           <div><span>Durum</span><b className={cond < 40 ? 'bad' : cond < 65 ? 'warn' : 'good'}>%{cond}</b></div>
@@ -177,7 +196,7 @@ export function TesisSheet({ k, onClose }: { k: FacilityKey | ExtraKey; onClose:
           <>
             {st.level < tesis.MAX_EXTRA && (
               <Btn kind="primary big" onClick={() => dispatch({ type: 'EXTRA_BUY', key: k })} disabled={tesis.canBuyExtra(s, k)}>
-                {st.level ? `Sv.${st.level + 1}'e yükselt` : 'Satın al'} · {money(tesis.nextCost(s, k))}
+                {st.level ? `Sv.${ek(st.level + 1, 'e')} yükselt` : 'Satın al'} · {money(tesis.nextCost(s, k))}
               </Btn>
             )}
             {st.level > 0 && <small className="muted">Toplu bakımdaki payı {money(tesis.EXTRAS[k].maint)}. Ek tesislerin bakımı Tesisler ekranından tek düğmeyle yapılır.</small>}

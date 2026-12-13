@@ -10,6 +10,7 @@ import { buyerBoost, expertiseDiscount, repairDiscount } from './business';
 import { perkBuyers, perkExpertise } from './career';
 import { buyerBoostToday } from './rhythm';
 import type { Defect } from '../types';
+import { ek } from '../tr';
 
 /** Lastikçi varsa sanayi ve ekspertiz ucuzlar */
 export const expertisePrice = (s: GameState) => round(BAL.expertiseCost * expertiseDiscount(s) * perkExpertise(s), 50);
@@ -52,7 +53,7 @@ export function revealAll(s: GameState, v: Vehicle) {
 export function payConsignor(s: GameState, v: Vehicle) {
   if (!v.consign) return;
   addCash(s, -v.consign.payout, 'arac', `${v.title} emanet bedeli (${v.consign.owner})`);
-  log(s, `${v.consign.owner}'e emanet aracının parası ödendi: ${money(v.consign.payout)}.`, 'info');
+  log(s, `${ek(v.consign.owner, 'e')} emanet aracının parası ödendi: ${money(v.consign.payout)}.`, 'info');
   v.consign = null;
 }
 
@@ -65,7 +66,7 @@ export function sellCar(s: GameState, v: Vehicle, price: number, buyer: string) 
   v.deposit = null;
   adjTrust(s, 2);
   rememberSale(s, v, price, buyer);
-  log(s, `${v.title} ${buyer}'e ${money(price)}'ye satıldı. Hayırlı olsun!`, 'good');
+  log(s, `${v.title} ${ek(buyer, 'e')} ${ek(money(price), 'e')} satıldı. Hayırlı olsun!`, 'good');
 }
 
 // ───────────── stoktaki araç aksiyonları ─────────────
@@ -113,7 +114,7 @@ export function canList(s: GameState, v: Vehicle, price: number): string | null 
 }
 export function doList(s: GameState, v: Vehicle, price: number) {
   v.listPrice = round(price, 1000);
-  log(s, `${v.title} ilana ${money(v.listPrice)}'den kondu.`, 'info');
+  log(s, `${v.title} ilana ${ek(money(v.listPrice), 'den')} kondu.`, 'info');
 }
 
 export const quickSellPrice = (v: Vehicle) => round(carTrueValue(v) * BAL.quickSellRatio, 1000);
@@ -142,13 +143,13 @@ export function doOfferExpertise(s: GameState, o: CarOffer): number {
   const v = o.vehicle;
   addCash(s, -expertisePrice(s), 'arac', `${v.title} (ilan) ekspertiz`);
   v.expertiseDone = true;
-  if (v.story) log(s, v.storyLie ? `${o.seller}'in "${v.story.replace(/\.$/, '')}" hikâyesi yalan çıktı. Pazarlıkta koz.` : `${o.seller}'in anlattıkları doğru çıktı.`, v.storyLie ? 'warn' : 'info');
+  if (v.story) log(s, v.storyLie ? `${ek(o.seller, 'in')} "${v.story.replace(/\.$/, '')}" hikâyesi yalan çıktı. Pazarlıkta koz.` : `${ek(o.seller, 'in')} anlattıkları doğru çıktı.`, v.storyLie ? 'warn' : 'info');
   const hit = v.hidden.reduce((a, d) => a + d.valueHit, 0);
   if (v.hidden.length) {
     revealAll(s, v);
     o.ask = round(o.ask - hit * 0.5, 1000);
     o.reservation = round(o.reservation - hit * 0.75, 1000);
-    log(s, `Rapor elinde: ${o.seller} fiyatı ${money(o.ask)}'ye indirdi.`, 'info');
+    log(s, `Rapor elinde: ${o.seller} fiyatı ${ek(money(o.ask), 'e')} indirdi.`, 'info');
   } else log(s, `${v.title} (ilan) ekspertizden temiz çıktı.`, 'good');
   return BAL.expertiseMinutes;
 }
@@ -226,7 +227,7 @@ export function galleryDailyClose(s: GameState) {
   const g = s.gallery;
   for (const v of g.vehicles) {
     if (v.consign && v.status === 'stokta' && s.day >= v.consign.untilDay) {
-      log(s, `${v.consign.owner} "Satamadın, arabamı geri alıyorum" dedi, ${v.title}'i çekip götürdü.`, 'warn');
+      log(s, `${v.consign.owner} "Satamadın, arabamı geri alıyorum" dedi, ${ek(v.title, 'i')} çekip götürdü.`, 'warn');
       v.status = 'satildi';
       v.soldFor = null;
       v.consign = null;

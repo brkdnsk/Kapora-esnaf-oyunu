@@ -4,6 +4,8 @@
  */
 import { addCash, adjTrust, log } from '../helpers';
 import type { GameState } from '../types';
+import { xpMul } from './defter';
+import { ek } from '../tr';
 
 // ───────────── rütbe ─────────────
 export interface Rank { name: string; xp: number; perk: string }
@@ -45,7 +47,7 @@ function ensure(s: GameState) {
 export function gainXp(s: GameState, n: number) {
   const c = ensure(s);
   const before = rankIndex(s);
-  c.xp += Math.round(n);
+  c.xp += Math.round(n * xpMul(s));
   const after = rankIndex(s);
   for (let i = before + 1; i <= after; i++) {
     log(s, `Rütbe atladın: ${RANKS[i].name}! ${RANKS[i].perk}`, 'good');
@@ -70,7 +72,7 @@ export function jobText(j: Job): string {
     case 'kantin': return `Kantinden ${fmt(j.target)} ciro`;
     case 'bizIncome': return `Dükkânlardan ${fmt(j.target)} ciro`;
     case 'plusDay': return 'Günü artıda kapat';
-    case 'trust': return `Esnaf güvenini ${j.target}'e çıkar`;
+    case 'trust': return `Esnaf güvenini ${ek(j.target, 'e')} çıkar`;
     case 'cashAbove': return `Kasayı ${fmt(j.target)} üstünde kapat`;
   }
 }
@@ -192,15 +194,25 @@ export function careerDayClose(s: GameState) {
 }
 
 // ───────────── bölümler ─────────────
-export interface Chapter { n: number; title: string; goal: string; target: number; needBiz: number }
+export interface Chapter { n: number; title: string; goal: string; target: number; needBiz: number; needBranches?: number; needTier?: number }
 export const CHAPTERS: Chapter[] = [
   { n: 1, title: 'Batmamak', goal: '30 gün ayakta kal, net durumu artıya çevir.', target: 0, needBiz: 0 },
-  { n: 2, title: 'Borçtan kurtul', goal: 'Yeni senetleri çevir, net 120 bine çık.', target: 120000, needBiz: 0 },
+  { n: 2, title: 'Borçtan kurtul', goal: 'Yeni senetleri çevir, net 100 bine çık.', target: 100000, needBiz: 0 },
   { n: 3, title: 'Büyü', goal: 'En az 2 dükkân aç, net 200 bine çık.', target: 200000, needBiz: 2 },
   { n: 4, title: 'Çarşının ağası', goal: '3 dükkânın hepsi senin olsun, net 300 bin.', target: 300000, needBiz: 3 },
+  { n: 5, title: 'Zincir kur', goal: 'Üç semtin üçünde de şuben olsun, net 600 bine çık.', target: 600000, needBiz: 3, needBranches: 3 },
+  { n: 6, title: 'Kupayı getir', goal: 'Kulübün Amatör Süper Lig\'e çıksın, net 1 milyona ulaş.', target: 1000000, needBiz: 3, needBranches: 3, needTier: 3 },
 ];
+/** Bölüm şartlarının listesi: net hedef dışındakiler (dükkân, şube, lig) */
+export function chapterReqs(s: GameState, ch: Chapter) {
+  const out: { label: string; cur: number; need: number; ok: boolean }[] = [];
+  if (ch.needBiz) out.push({ label: 'Dükkân', cur: bizCount(s), need: ch.needBiz, ok: bizCount(s) >= ch.needBiz });
+  if (ch.needBranches) { const n = s.branches?.length ?? 0; out.push({ label: 'Şube', cur: n, need: ch.needBranches, ok: n >= ch.needBranches }); }
+  if (ch.needTier) { const n = s.club?.tier ?? 0; out.push({ label: 'Kulübün ligi', cur: n, need: ch.needTier, ok: n >= ch.needTier }); }
+  return out;
+}
 export function chapterOf(sn: number): Chapter {
-  return CHAPTERS[sn - 1] ?? { n: sn, title: 'Serbest sezon', goal: `Kariyer tamam. Rekor için: net ${fmt(100000 * (sn - 1))}.`, target: 100000 * (sn - 1), needBiz: 0 };
+  return CHAPTERS[sn - 1] ?? { n: sn, title: 'Serbest sezon', goal: `Kariyer tamam. Rekor için: net ${fmt(200000 * (sn - 1))}.`, target: 200000 * (sn - 1), needBiz: 0 };
 }
 export const FINAL_CHAPTER = CHAPTERS.length;
 export const bizCount = (s: GameState) => Object.keys(s.biz ?? {}).length;

@@ -29,7 +29,7 @@ export const BAL = {
 };
 
 export const WEEKDAY_DEMAND = [1.0, 0.95, 1.05, 1.1, 1.5, 1.4, 1.2];
-export const HOUR_DEMAND: Record<number, number> = { 19: 0.8, 20: 1.2, 21: 1.3, 22: 1.0, 23: 0.55 };
+export const HOUR_DEMAND: Record<number, number> = { 16: 0.42, 17: 0.52, 18: 0.66, 19: 0.8, 20: 1.2, 21: 1.3, 22: 1.0, 23: 0.55 };
 
 export const FACILITY_LABEL: Record<FacilityKey, string> = {
   zemin: 'Zemin',

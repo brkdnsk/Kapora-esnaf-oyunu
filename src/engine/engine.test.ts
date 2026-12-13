@@ -117,7 +117,7 @@ describe('işletmeler ve sezon', () => {
     expect(t.phase).toBe('playing');
     expect(F.season(t)).toBe(2);
     expect(F.seasonEnd(t)).toBe(s.day + 30);
-    expect(t.seasonTarget).toBe(120000);
+    expect(t.seasonTarget).toBe(100000);
     // kaybedilen oyunda devam yok
     const l = ng(9);
     l.phase = 'over';

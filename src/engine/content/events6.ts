@@ -4,6 +4,7 @@ import { addCash, adjTrust, log } from '../helpers';
 import { chance } from '../rng';
 import type { GameState } from '../types';
 import { addNote, season } from '../systems/finance';
+import { ek } from '../tr';
 
 /** Riskli büyük kararlar: ya batırır ya uçurur. Beklenen değer hafif artı, sapma yüksek. */
 const k = (s: GameState) => 1 + 0.5 * (season(s) - 1);
@@ -37,7 +38,7 @@ export const RISK_EVENTS: EventDef[] = [
         addCash(s, -stake, 'yan_gelir', 'İhale zarfı');
         if (chance(s, 0.42)) {
           addCash(s, stake * 2, 'yan_gelir', 'İhale kazanıldı, parçalar satıldı');
-          log(s, `İhaleyi aldın! Parçaları sanayiye ${money(stake * 2)}'ye dağıttın.`, 'good');
+          log(s, `İhaleyi aldın! Parçaları sanayiye ${ek(money(stake * 2), 'e')} dağıttın.`, 'good');
         } else {
           addCash(s, R(stake * 0.55), 'yan_gelir', 'İhale kaybedildi, hurda payı');
           log(s, `Zarf başkasına çıktı; elinde kalan hurda ${money(R(stake * 0.55))} etti.`, 'bad');
@@ -133,7 +134,7 @@ export const RISK_EVENTS: EventDef[] = [
     icon: 'map',
     random: pool(10, 30, arsaStake),
     title: () => 'Köydeki tarla',
-    text: (_c, s) => `Uzak bir akraban köydeki tarlayı ${money(arsaStake(s))}'ye satıyor. Söylentiye göre yanından otoyol geçecek; geçerse iki hafta içinde üç katına alıcı çıkar. Geçmezse tarla tarla kalır.`,
+    text: (_c, s) => `Uzak bir akraban köydeki tarlayı ${ek(money(arsaStake(s)), 'e')} satıyor. Söylentiye göre yanından otoyol geçecek; geçerse iki hafta içinde üç katına alıcı çıkar. Geçmezse tarla tarla kalır.`,
     choices: (_c, s) => [
       {
         label: `Tarlayı al (${money(arsaStake(s))})`,
@@ -147,7 +148,7 @@ export const RISK_EVENTS: EventDef[] = [
             log(s, `Tapu senin. Kulağına fısıldadılar: yol kesin geçiyor. Müteahhit ${money(st * 3)} için söz verdi.`, 'good');
           } else {
             addNote(s, { direction: 'alacak', amount: R(st * 0.7), dueDay: s.day + 14, counterparty: 'Köylü komşu', reason: 'Tarla geri satışı', defaultRisk: 0.1 });
-            log(s, `Yol başka köyden geçecekmiş. Komşu tarlayı ${money(R(st * 0.7))}'ye almaya razı.`, 'warn');
+            log(s, `Yol başka köyden geçecekmiş. Komşu tarlayı ${ek(money(R(st * 0.7)), 'e')} almaya razı.`, 'warn');
           }
           return 60;
         },

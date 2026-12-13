@@ -5,12 +5,13 @@ describe('tesis ağacı', () => {
   it('kilitli tesis alınamaz, rütbe gelince alınır ve 3 seviyeye çıkar', () => {
     let s = newGame(3);
     s.cash = 2_000_000;
-    expect(tesis.canBuyExtra(s, 'cit')).toMatch(/Kalfa/);
-    expect(step(s, { type: 'EXTRA_BUY', key: 'cit' })).toBe(s);
+    expect(tesis.canBuyExtra(s, 'cit')).toBeNull();
+    expect(tesis.canBuyExtra(s, 'ses')).toMatch(/Kalfa/);
+    expect(step(s, { type: 'EXTRA_BUY', key: 'ses' })).toBe(s);
     s.career!.xp = 300;
-    for (let i = 0; i < 3; i++) s = step(s, { type: 'EXTRA_BUY', key: 'cit' });
-    expect(tesis.lv(s, 'cit')).toBe(3);
-    expect(tesis.canBuyExtra(s, 'cit')).toBe('En üst seviye');
+    for (let i = 0; i < 3; i++) s = step(s, { type: 'EXTRA_BUY', key: 'ses' });
+    expect(tesis.lv(s, 'ses')).toBe(3);
+    expect(tesis.canBuyExtra(s, 'ses')).toBe('En üst seviye');
   });
 
   it('ısıtma çatısız açılmaz; çatı yağmur kartını engeller', () => {

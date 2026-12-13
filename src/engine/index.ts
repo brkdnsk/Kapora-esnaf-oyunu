@@ -21,3 +21,5 @@ export * as tesis from './systems/tesis';
 export * as gunduz from './systems/gunduz';
 export * as sube from './systems/sube';
 export * as kulup from './systems/kulup';
+export * from './tr';
+export * as defter from './systems/defter';

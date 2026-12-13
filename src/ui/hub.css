@@ -327,3 +327,33 @@
 .squad.market li .buy2 { flex-direction: row; align-items: center; justify-content: space-between; }
 .squad.market li .buy2 > div { flex-direction: row; }
 .squad.market li .buy2 .btn { min-width: 74px; }
+
+/* ═══ katmanlar: açık panelin üstüne uçan para ve kutlama binmesin ═══ */
+.phone:has(.overlay) .coin-layer { display: none; }
+.phone:has(.overlay) .toasts > :not(:last-child) { display: none; }
+.phone:has(.end-wrap) .moment, .phone:has(.end-wrap) .toasts { display: none; }
+.t-more { display: flex; align-items: center; gap: 6px; margin: 12px 2px 0; color: var(--muted); font-size: 12.5px; font-weight: 600; }
+.day-next { margin: 8px 0 0; font-size: 12px; color: var(--muted); font-weight: 600; }
+.strip button.day time { color: var(--gold); }
+.ts-gain { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.ts-gain > div { background: var(--well); border-radius: 12px; padding: 9px 11px; display: flex; flex-direction: column; gap: 2px; }
+.ts-gain small { color: var(--muted); font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+.ts-gain b { font: 800 20px var(--head-font); } .ts-gain b.good { color: var(--good); }
+.ts-gain b em { font-style: normal; font-size: 12px; color: var(--muted); margin-left: 2px; }
+.ts-gain p { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+/* ═══ USTA DEFTERİ ═══ */
+.defter-hero { display: flex; flex-direction: column; align-items: center; padding: 14px; border-radius: 16px;
+  background: radial-gradient(220px 110px at 50% 0%, color-mix(in srgb, var(--gold) 25%, transparent), transparent 75%), var(--panel-2); }
+.defter-hero b { font: 800 46px/1 var(--head-font); color: var(--gold); }
+.defter-hero small { color: var(--muted); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.perks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.perks li { display: flex; align-items: center; gap: 10px; padding: 10px 11px; border-radius: 12px; background: var(--panel-2); }
+.perks li > div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.perks b { font-size: 14px; } .perks small { color: var(--muted); font-size: 12px; line-height: 1.35; }
+.perks li.own { box-shadow: inset 3px 0 0 var(--good); }
+.perk-own { display: inline-flex; align-items: center; gap: 4px; color: var(--good); font-weight: 700; font-size: 13px; white-space: nowrap; }
+.perks .btn { white-space: nowrap; }
+.defter-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; }
+.defter-btn.glow { border-color: var(--gold) !important; color: var(--gold) !important; }
+.chip.gold.record { background: color-mix(in srgb, var(--gold) 18%, transparent); color: var(--gold); }

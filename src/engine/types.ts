@@ -41,6 +41,8 @@ export interface Branch {
   lastNet: Money;
   /** toplam yatırım (net durum için) */
   invested: Money;
+  /** İndirim kampanyası: kalan gün (fiyat %10 düşük, talep artar) */
+  promoDays?: number;
 }
 
 export interface Player { id: string; name: string; pos: 'K' | 'D' | 'O' | 'F'; age: number; power: number; wage: Money; mood: number; injured: number }
@@ -102,10 +104,16 @@ export interface Pitch {
   kantinBoostDays: number;
   /** Telefonla gelen rezervasyon: sor = kart aç, yaz = direkt yaz, kapora = kapora iste */
   bookingPolicy?: 'sor' | 'yaz' | 'kapora';
+  /** Son dakika iptalinde kart açılmadığı günler için kural: kabul et ya da yerine takım ara */
+  cancelRule?: 'kabul' | 'bul';
+  /** İptal kartının en son açıldığı gün (kart en çok 3 günde bir gelir) */
+  cancelCardDay?: number;
+  /** LED dönüşümü yapıldı: aydınlatma gideri düşük */
+  led?: boolean;
   curfewTonight: boolean;
   rainTonight: boolean;
   /** Gündüz işleri: futbol okulu, şirket maçı, hafta sonu turnuvası */
-  daytime?: { okulDay?: number; okulKids?: number; corpDay?: number; tournament?: { day: number; teams: number; fee: number; done?: boolean } };
+  daytime?: { okulDay?: number; okulKids?: number; corpDay?: number; corpLeft?: number; corpWd?: number; tournament?: { day: number; teams: number; fee: number; done?: boolean } };
 }
 
 export type DefectPart = 'motor' | 'sanziman' | 'kaporta' | 'boya' | 'elektrik' | 'suspansiyon' | 'tramer' | 'km';
@@ -263,6 +271,8 @@ export interface DayReport {
 export interface Outcome { won: boolean; title: string; text: string; netWorth: Money }
 
 export interface GameState {
+  /** Usta defterinden gelen kalıcı avantajlar */
+  perks?: string[];
   version: 3;
   difficulty?: 'kolay' | 'normal' | 'zor';
   seed: number;

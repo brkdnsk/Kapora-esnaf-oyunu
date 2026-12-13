@@ -27,6 +27,7 @@ export type Action =
   | { type: 'CONTINUE_SEASON' }
   | { type: 'SET_PRICE'; price: number }
   | { type: 'SET_BOOKING_POLICY'; policy: 'sor' | 'yaz' | 'kapora' }
+  | { type: 'SET_CANCEL_RULE'; rule: 'kabul' | 'bul' }
   | { type: 'MAINTAIN'; key: FacilityKey }
   | { type: 'BIZ_OPEN'; id: BizId; senet: boolean }
   | { type: 'BIZ_UPGRADE'; id: BizId }
@@ -170,6 +171,9 @@ function stepInner(prev: GameState, action: Action): GameState {
       s.pitch.basePrice = Math.max(PRICE_MIN, Math.min(PRICE_MAX, Math.round(action.price / 100) * 100));
       for (const sl of s.pitch.slots) if (sl.status === 'bos') sl.price = s.pitch.basePrice;
       break;
+    case 'SET_CANCEL_RULE':
+      s.pitch.cancelRule = action.rule;
+      break;
     case 'SET_BOOKING_POLICY':
       s.pitch.bookingPolicy = action.policy;
       break;
@@ -218,7 +222,7 @@ function stepInner(prev: GameState, action: Action): GameState {
       kulup.setTactic(s, action.tactic);
       break;
     case 'BRANCH_OPEN':
-      if (sube.canOpenBranch(s, action.semt)) return prev;
+      if (sube.canOpenBranch(s, action.semt, action.manager)) return prev;
       sube.openBranch(s, action.semt, action.manager);
       break;
     case 'BRANCH_UPGRADE': {

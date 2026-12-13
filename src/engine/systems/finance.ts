@@ -9,7 +9,8 @@ import type { DayReport, GameState, Note, TxCategory } from '../types';
 import { carVisibleValue } from './gallery';
 import { portfolioValue } from './market';
 import { bizValue } from './business';
-import { bizCount, chapterOf, FINAL_CHAPTER, gainXp, perkRent } from './career';
+import { chapterOf, chapterReqs, FINAL_CHAPTER, gainXp, perkRent } from './career';
+import { ek } from '../tr';
 
 export function addNote(
   s: GameState,
@@ -74,7 +75,7 @@ export function discountNote(s: GameState, note: Note) {
   const cash = discountCash(s, note);
   addCash(s, cash, 'alacak', `Senet kırdırma: ${note.counterparty} (${DISCOUNTER})`);
   note.status = 'odendi';
-  log(s, `${note.counterparty} senedini ${DISCOUNTER}'ya kırdırdın: ${money(note.amount)} yerine ${money(cash)} nakit.`, 'info');
+  log(s, `${note.counterparty} senedini ${ek(DISCOUNTER, 'e')} kırdırdın: ${money(note.amount)} yerine ${money(cash)} nakit.`, 'info');
   return 20;
 }
 
@@ -168,7 +169,8 @@ export function checkEnd(s: GameState) {
     const sn = season(s);
     const ch = chapterOf(sn);
     const target = s.seasonTarget ?? ch.target;
-    const bizOk = bizCount(s) >= ch.needBiz;
+    const miss = chapterReqs(s, ch).filter((r) => !r.ok);
+    const bizOk = miss.length === 0;
     const won = nw >= target && bizOk;
     const finale = won && sn === FINAL_CHAPTER;
     s.phase = 'over';
@@ -177,7 +179,7 @@ export function checkEnd(s: GameState) {
       won,
       title: won
         ? finale
-          ? 'Çarşının ağası oldun!'
+          ? 'Şehrin efsanesi oldun!'
           : sn === 1
             ? nw > 150000 ? 'Çarşının yeni abisi' : 'Günü kurtardın'
             : `${sn}. bölüm tamam: ${ch.title}`
@@ -189,7 +191,7 @@ export function checkEnd(s: GameState) {
           ? `Dayının borç batağındaki dükkânını çarşının en büyük işine çevirdin. Net durumun ${money(nw)}. Kariyer tamam; istersen serbest sezonlarla rekor kovala.`
           : `${ch.title} bölümünü bitirdin. Net durumun ${money(nw)}. Sırada: ${chapterOf(sn + 1).title}. ${chapterOf(sn + 1).goal}`
         : !bizOk
-          ? `Sezon bitti. Bu bölüm için en az ${ch.needBiz} dükkân gerekiyordu, sende ${bizCount(s)} var. Net durumun ${money(nw)}.`
+          ? `Sezon bitti. Eksik kalan şart: ${miss.map((r) => `${r.label} ${r.cur}/${r.need}`).join(', ')}. Net durumun ${money(nw)}.`
           : target > 0
             ? `Sezon bitti; hedef ${money(target)} net değerdi, sende ${money(nw)} var.`
             : `30 gün bitti, kepenk açık ama net durumun ${money(nw)}. Borç hâlâ boğazında.`,
@@ -214,7 +216,7 @@ export function continueSeason(s: GameState, debtMul: number) {
   s.seasonEnd = s.day + 30;
   s.seasonTarget = seasonTarget(sn);
   s.outcome = null;
-  const m = debtMul * (1 + 0.3 * (sn - 2));
+  const m = debtMul * (sn === 2 ? 0.76 : 1 + 0.3 * (sn - 2));
   const d0 = s.day;
   addNote(s, { direction: 'borc', amount: 50000 * m, dueDay: d0 + 6, counterparty: 'Galeri sahibi', reason: 'Dükkân kirası (yıllık zam farkı)' });
   addNote(s, { direction: 'borc', amount: 80000 * m, dueDay: d0 + 13, counterparty: 'Esnaf Kooperatifi', reason: 'Yeni dönem kredi taksiti' });

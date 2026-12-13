@@ -8,6 +8,7 @@ import { addCash, adjTrust, clamp, log, uid, weekday } from '../helpers';
 import { pick, rand, randInt, randRange } from '../rng';
 import type { Club, ClubMatch, GameState, LeagueTeam, Player } from '../types';
 import { lv } from './tesis';
+import { ek } from '../tr';
 
 export const TIERS = ['Mahalle Ligi', 'İlçe Ligi', 'Amatör Süper Lig', 'Bölgesel Amatör Lig', '3. Lig'];
 export const FOUND_COST = 60000;
@@ -262,7 +263,7 @@ export function buyPlayer(s: GameState, id: string, haggle: boolean) {
   addCash(s, -fee, 'kulup', `Transfer: ${p.name}`);
   p.mood = 80;
   c.players.push(p);
-  log(s, `${p.name} (${p.pos}, güç ${p.power}) ${money(fee)} bonservisle ${c.name}'a imza attı.`, 'good');
+  log(s, `${p.name} (${p.pos}, güç ${p.power}) ${money(fee)} bonservisle ${ek(c.name, 'e')} imza attı.`, 'good');
 }
 /** Satışta alınan bonservis: piyasa değerinin %75'i */
 export const sellFee = (p: Player) => Math.round((transferFee(p) * 0.75) / 500) * 500;

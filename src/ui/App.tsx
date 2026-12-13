@@ -20,6 +20,7 @@ import { ActionDock, TezgahGame } from './Tezgah';
 import { HuzurPill, HuzurWhy, LifeSheet, PartnerPick } from './Life';
 import { loadRecords } from './records';
 import { getTheme, setTheme } from './theme';
+import { DefterButton } from './Defter';
 
 function useTicker() {
   const st = useGame((x) => x.state);
@@ -69,9 +70,11 @@ function InstallHint() {
 }
 
 function Intro() {
-  const { newGame, loadSave, hasSave, startDemo } = useGame();
+  const { newGame, loadSave, hasSave, startDemo, saveInfo } = useGame();
   const demo = typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
-  const can = hasSave();
+  const info = saveInfo();
+  // kaybedilmiş oyuna "devam" denmez; kazanılmış sezon bir sonrakine geçebilir
+  const can = hasSave() && !(info?.over && !info.won);
   const [pick, setPick] = useState(false);
   const [d, setD] = useState<Difficulty>('normal');
   const [help, setHelp] = useState(false);
@@ -106,7 +109,7 @@ function Intro() {
       <div className="intro-actions">
         {!pick && can && (
           <button className="btn primary big" onClick={() => loadSave()}>
-            Kaldığın yerden devam
+            {info?.over ? 'Sonraki sezona geç' : 'Kaldığın yerden devam'}
           </button>
         )}
         {!pick ? (
@@ -126,6 +129,7 @@ function Intro() {
             Deneme kaydı: geç oyun (kayıt silinir)
           </button>
         )}
+        {!pick && <DefterButton />}
         {!pick && <button className="btn ghost" onClick={() => setHelp(true)}><Ico icon={BookOpen} /> Nasıl oynanır?</button>}
       </div>
       {help && <HelpSheet onClose={() => setHelp(false)} />}
