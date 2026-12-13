@@ -3,7 +3,7 @@ import type { LucideIcon } from 'lucide-react';
 import { Award, BookOpen, Car, MoonStar, SunMedium, CarFront, Download, FastForward, Goal, HardHat, Home, Menu, MessageSquare, Moon, Pause, Play, Scale, Store, Volume2, VolumeX, Save, Upload, Wallet, FileText, Handshake, Smile } from 'lucide-react';
 import { clean, Ico } from './icons';
 import { CoinFlyers } from './Coins';
-import { biz, clock, DAY_END, DIFFICULTY, finance, gallery, money, moneyShort, SCENARIO_INTRO, WEEKDAYS, weekday, type Difficulty, type GameState } from '../engine';
+import { biz, clock, DAY_END, DIFFICULTY, finance, gallery, mevsim, money, moneyShort, SCENARIO_INTRO, WEEKDAYS, weekday, type Difficulty, type GameState } from '../engine';
 import { useGame, useS, type Tab } from './store';
 import { isMuted, setMuted } from './sfx';
 import { canPromptInstall, isIOS, isStandalone, onInstallChange, promptInstall } from './pwa';
@@ -221,7 +221,7 @@ function TopBar() {
       <div className="tb-row">
         <button className="tb-day" onClick={() => setMenu(true)}>
           <b>Gün {s.day}<small>/{finance.seasonEnd(s)}</small></b>
-          <span>{WEEKDAYS[weekday(s.day)]} · {finance.season(s) > 1 ? `S${finance.season(s)} · ` : ''}{DIFFICULTY[s.difficulty ?? 'normal'].label}</span>
+          <span>{WEEKDAYS[weekday(s.day)]} · <em className={`mv mv-${mevsim.mevsimOf(s)}`}>{mevsim.MEVSIM[mevsim.mevsimOf(s)].label}</em> · {DIFFICULTY[s.difficulty ?? 'normal'].label}</span>
         </button>
         <div className="tb-clock">{clock(s.minute)}</div>
         <button className="tb-menu" onClick={() => setMenu(true)} aria-label="Menü"><Ico icon={Menu} size={18} /></button>

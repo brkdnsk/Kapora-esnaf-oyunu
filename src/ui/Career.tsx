@@ -1,5 +1,5 @@
 import { Award, Building2, Check, CircleCheck, Circle, ClipboardList, Flag, Lock, Shield, Store, Trophy, X, type LucideIcon } from 'lucide-react';
-import { biz, career, finance, kulup, money, sube, tesis, type GameState } from '../engine';
+import { biz, career, finance, kulup, mevsim, money, sube, tesis, type GameState } from '../engine';
 import { useEffect, useRef, useState } from 'react';
 import { Ico } from './icons';
 import { buzz, sfx } from './sfx';
@@ -89,7 +89,7 @@ export function CareerRoad({ s }: { s: GameState }) {
           <li key={c.n} className={st}>
             <span className="road-dot">{st === 'done' ? <Ico icon={Check} size={14} /> : st === 'next' ? <Ico icon={Lock} size={12} /> : c.n}</span>
             <div>
-              <b>{c.n}. {c.title}</b>
+              <b>{c.n}. {c.title} <em className={`mv mv-${mevsim.ORDER[(c.n - 1) % 4]}`}>· {mevsim.MEVSIM[mevsim.ORDER[(c.n - 1) % 4]].label}</em></b>
               <small>{c.goal}</small>
             </div>
           </li>

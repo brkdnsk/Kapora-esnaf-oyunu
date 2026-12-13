@@ -11,8 +11,8 @@ import { bookSlot, slotAt } from './pitch';
 
 export const LIG_SIZE = 6;
 export const LIG_COST = 6000;
-export const LIG_FEE = 1500;
-export const LIG_PRICE_MUL = 1.2;
+export const LIG_FEE = 1000;
+export const LIG_PRICE_MUL = 1.1;
 export const LIG_KANTIN_MUL = 1.3;
 export const LIG_MIN_DAY = 2;
 

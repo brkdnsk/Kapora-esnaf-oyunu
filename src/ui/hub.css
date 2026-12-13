@@ -524,3 +524,10 @@ html.lite .sheet, html.lite .card { backdrop-filter: none !important; box-shadow
 .teams li b { font-size: 14px; }
 .teams li small { display: block; color: var(--muted); font-size: 11.5px; margin: 1px 0 5px; }
 .teams .bar { height: 5px; }
+
+/* ── Mevsim etiketi (üst bar) ── */
+.mv { font-style: normal; font-weight: 700; }
+.mv-ilkbahar { color: #8fd18a; }
+.mv-yaz { color: #f2c14e; }
+.mv-sonbahar { color: #e59a5b; }
+.mv-kis { color: #9cc8f0; }

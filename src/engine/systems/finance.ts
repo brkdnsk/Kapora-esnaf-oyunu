@@ -8,6 +8,7 @@ import { chance } from '../rng';
 import type { DayReport, GameState, Note, TxCategory } from '../types';
 import { carVisibleValue } from './gallery';
 import { portfolioValue } from './market';
+import { MEVSIM, mevsimOf } from './mevsim';
 import { bizValue } from './business';
 import { chapterOf, chapterReqs, FINAL_CHAPTER, gainXp, perkRent } from './career';
 import { ek } from '../tr';
@@ -217,13 +218,14 @@ export function continueSeason(s: GameState, debtMul: number) {
   s.seasonEnd = s.day + 30;
   s.seasonTarget = seasonTarget(sn);
   s.outcome = null;
-  const m = debtMul * (sn === 2 ? 0.76 : 1 + 0.3 * (sn - 2));
+  const m = debtMul * (sn === 2 ? 0.9 : 1 + 0.3 * (sn - 2));
   const d0 = s.day;
   addNote(s, { direction: 'borc', amount: 50000 * m, dueDay: d0 + 6, counterparty: 'Galeri sahibi', reason: 'Dükkân kirası (yıllık zam farkı)' });
   addNote(s, { direction: 'borc', amount: 80000 * m, dueDay: d0 + 13, counterparty: 'Esnaf Kooperatifi', reason: 'Yeni dönem kredi taksiti' });
   addNote(s, { direction: 'borc', amount: 80000 * m, dueDay: d0 + 20, counterparty: 'Oto pazarı Cevdet', reason: 'Toplu araç senedi' });
   addNote(s, { direction: 'borc', amount: 50000 * m, dueDay: d0 + 27, counterparty: 'Vergi dairesi', reason: 'Vergi ve SGK yapılandırması' });
   log(s, `${sn}. sezon başladı! Hedef: ${s.seasonEnd}. günde net ${money(s.seasonTarget)}. Kira %${25 * (sn - 1)} zamlandı.`, 'good');
+  log(s, MEVSIM[mevsimOf(s)].intro, 'info');
 }
 
 /** Kasa eksiye düştüyse sabah kredi kartına yazılır */

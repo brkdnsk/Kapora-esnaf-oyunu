@@ -1,6 +1,8 @@
 import type { EventDef } from '../events';
 import { money, round } from '../format';
-import { clamp, log } from '../helpers';
+import { addCash, adjSat, clamp, log } from '../helpers';
+import { mevsimOf } from '../systems/mevsim';
+import { lv } from '../systems/tesis';
 import { ek } from '../tr';
 import { chance, pick, randRange } from '../rng';
 import type { GameState } from '../types';
@@ -13,6 +15,36 @@ const team = (s: GameState, id: string) => s.pitch.teams.find((t) => t.id === id
 const listed = (s: GameState) => s.gallery.vehicles.filter((v) => v.status === 'stokta' && v.listPrice && !v.deposit);
 
 export const BAG_EVENTS: EventDef[] = [
+  {
+    id: 'kar_yagdi',
+    tag: 'saha',
+    icon: '❄️',
+    random: {
+      weight: 3, from: H(12), to: H(17), cooldown: 5,
+      can: (s) => mevsimOf(s) === 'kis' && lv(s, 'cati') === 0 && s.pitch.slots.some((x) => x.hour >= 19 && x.status === 'rezerve'),
+    },
+    title: () => 'Kar yağıyor',
+    text: () => 'Öğleden beri lapa lapa kar yağıyor; saha bembeyaz. Akşamki takımlar "oynanır mı abi?" diye arıyor.',
+    choices: (_c, s) => [
+      {
+        label: 'Sahacıyla kar küre',
+        hint: '1.500 ₺ yevmiye + 2 saat · maçlar oynanır',
+        disabled: s.cash < 1500 ? 'Kasada yeterli para yok' : null,
+        apply: (s) => { addCash(s, -1500, 'bakim', 'Kar küreme'); s.pitch.facilities.zemin.condition = Math.max(0, s.pitch.facilities.zemin.condition - 3); log(s, 'Saha küreklendi, çizgiler yeniden boyandı. Maçlar oynanacak.', 'good'); return 120; },
+      },
+      {
+        label: 'Akşam maçlarını ertele',
+        hint: 'Bu akşam gelir yok; takımlar anlayışla karşılar.',
+        apply: (s) => {
+          let n = 0;
+          for (const x of s.pitch.slots) if (x.hour >= 19 && x.status === 'rezerve') { if (x.deposit) addCash(s, -x.deposit, 'saha', `${x.teamName} kapora iadesi`); x.status = 'iptal'; n++; }
+          for (const t of s.pitch.teams) if (t.active) t.satisfaction = clamp(t.satisfaction + 1, 0, 100);
+          log(s, `Kar yüzünden ${n} maç ertelendi.`, 'warn');
+        },
+      },
+      { label: '"Karda top güzel olur"', hint: 'Memnuniyet düşer, sakatlık riski', apply: (s) => { adjSat(s, -6); s.pitch.facilities.zemin.condition = Math.max(0, s.pitch.facilities.zemin.condition - 8); } },
+    ],
+  },
   {
     id: 'kaptan_araba',
     tag: 'galeri',
