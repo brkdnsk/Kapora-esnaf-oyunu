@@ -264,6 +264,8 @@ export function buyPlayer(s: GameState, id: string, haggle: boolean) {
   c.players.push(p);
   log(s, `${p.name} (${p.pos}, güç ${p.power}) ${money(fee)} bonservisle ${c.name}'a imza attı.`, 'good');
 }
+/** Satışta alınan bonservis: piyasa değerinin %75'i */
+export const sellFee = (p: Player) => Math.round((transferFee(p) * 0.75) / 500) * 500;
 export function canSell(s: GameState, id: string): string | null {
   const c = s.club;
   if (!c || !c.players.some((p) => p.id === id)) return 'Oyuncu yok';
@@ -273,7 +275,7 @@ export function canSell(s: GameState, id: string): string | null {
 export function sellPlayer(s: GameState, id: string) {
   const c = s.club!;
   const p = c.players.find((x) => x.id === id)!;
-  const fee = Math.round((transferFee(p) * 0.75) / 500) * 500;
+  const fee = sellFee(p);
   c.players = c.players.filter((x) => x.id !== id);
   addCash(s, fee, 'kulup', `Satış: ${p.name}`);
   log(s, `${p.name} ${money(fee)} bonservisle satıldı.`, 'info');

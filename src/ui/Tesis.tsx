@@ -1,6 +1,6 @@
-import { Armchair, Cctv, Coffee, Fence, GraduationCap, Heater, HeartPulse, Lightbulb, Lock, Shirt, ShowerHead, Speaker, Sprout, SquareParking, Warehouse, Wrench, type LucideIcon } from 'lucide-react';
-import { FACILITY_LABEL, MAINTENANCE, money, pitch, staff, tesis, UPGRADES, type ExtraKey, type FacilityKey, type GameState } from '../engine';
-import { Bar, Btn, Card, Overlay } from './common';
+import { Armchair, Cctv, Coffee, Fence, GraduationCap, Heater, HeartPulse, Lightbulb, Lock, Shirt, ShowerHead, Speaker, Sprout, SquareParking, Star, Warehouse, Wrench, type LucideIcon } from 'lucide-react';
+import { career, FACILITY_LABEL, MAINTENANCE, money, pitch, staff, tesis, UPGRADES, type ExtraKey, type FacilityKey, type GameState } from '../engine';
+import { Btn, Overlay } from './common';
 import { Ico } from './icons';
 import { useGame, useS } from './store';
 
@@ -17,6 +17,7 @@ const CORE_EFFECT: Record<FacilityKey, string> = {
 };
 const isCore = (k: string): k is FacilityKey => (CORE as string[]).includes(k);
 export const isTesis = (k: string) => isCore(k) || k in tesis.EXTRAS;
+const MAX_Q = 110;
 
 function state(s: GameState, k: FacilityKey | ExtraKey) {
   if (isCore(k)) {
@@ -27,40 +28,110 @@ function state(s: GameState, k: FacilityKey | ExtraKey) {
   return { name: tesis.EXTRAS[k].name, level: f?.level ?? 0, cond: f?.condition ?? 0, locked: f ? null : tesis.lockedReason(s, k) };
 }
 
+export const qualityWord = (q: number) => (q >= 90 ? 'Yıldız tesis' : q >= 70 ? 'Çok iyi' : q >= 50 ? 'İyi' : q >= 32 ? 'İdare eder' : 'Bakımsız');
+
+/** Kalite halkası: dolan yay ve ortada sayı */
+function Ring({ v, max }: { v: number; max: number }) {
+  const r = 30, C = 2 * Math.PI * r;
+  const pct = Math.max(0, Math.min(1, v / max));
+  return (
+    <svg className="ring" viewBox="0 0 76 76" width="76" height="76" aria-hidden>
+      <circle cx="38" cy="38" r={r} className="ring-bg" />
+      <circle cx="38" cy="38" r={r} className="ring-fg" strokeDasharray={`${C * pct} ${C}`} transform="rotate(-90 38 38)" />
+      <text x="38" y="44" textAnchor="middle">{Math.round(v)}</text>
+    </svg>
+  );
+}
+
+function Stars({ level, max = 3 }: { level: number; max?: number }) {
+  return (
+    <span className="stars">
+      {Array.from({ length: max }, (_, i) => <Ico key={i} icon={Star} size={11} className={i < level ? 'on' : ''} />)}
+    </span>
+  );
+}
+
+function Tile({ s, k, onOpen, hideLock }: { s: GameState; k: FacilityKey | ExtraKey; onOpen: () => void; hideLock: boolean }) {
+  const st = state(s, k);
+  const buyable = !isCore(k) && !st.level && !st.locked;
+  const cls = st.locked ? 'locked' : buyable ? 'buy' : st.cond < 40 ? 'owned worn' : 'owned';
+  return (
+    <button className={`tesis ${cls}`} onClick={onOpen}>
+      <span className="t-ico"><Ico icon={st.locked && !hideLock ? Lock : TESIS_ICON[k]} size={19} /></span>
+      <b>{st.name}</b>
+      {st.level > 0 ? (
+        <Stars level={st.level} />
+      ) : st.locked ? (
+        <small>{hideLock ? 'Kilitli' : st.locked.replace(' rütbesinde açılır', '')}</small>
+      ) : (
+        <small className="price">{money(tesis.nextCost(s, k as ExtraKey)).replace(' ₺', '')}</small>
+      )}
+      {st.level > 0 && <i className="t-bar"><b style={{ width: `${st.cond}%` }} className={st.cond < 40 ? 'bad' : st.cond < 65 ? 'warn' : ''} /></i>}
+    </button>
+  );
+}
+
 export function TesisGrid({ onOpen }: { onOpen: (k: FacilityKey | ExtraKey) => void }) {
   const s = useS();
   const dispatch = useGame((x) => x.dispatch);
-  const all: (FacilityKey | ExtraKey)[] = [...CORE, ...tesis.EXTRA_KEYS];
-  const owned = tesis.EXTRA_KEYS.filter((k) => tesis.lv(s, k) > 0).length;
+  const q = pitch.quality(s);
+  const ownedX = tesis.EXTRA_KEYS.filter((k) => tesis.lv(s, k) > 0);
   const mc = tesis.maintAllCost(s);
+  const worn = [...CORE.filter((k) => s.pitch.facilities[k].condition < 40), ...ownedX.filter((k) => (tesis.extraOf(s, k)?.condition ?? 100) < 40)].length;
+  const ri = career.rankIndex(s);
+  const ranks = [...new Set(tesis.EXTRA_KEYS.map((k) => tesis.EXTRAS[k].rank))].sort((a, b) => a - b);
   return (
-    <Card title="Tesisler" right={<span className="chip">Kalite {Math.round(pitch.quality(s))}</span>}>
-      <div className="tesis-grid">
-        {all.map((k) => {
-          const st = state(s, k);
-          const buyable = !isCore(k) && !st.level && !st.locked;
-          return (
-            <button key={k} className={`tesis ${st.locked ? 'locked' : ''} ${buyable ? 'buy' : ''} ${st.level && st.cond < 40 ? 'worn' : ''}`} onClick={() => onOpen(k)}>
-              <span className="t-ico"><Ico icon={st.locked ? Lock : TESIS_ICON[k]} size={18} /></span>
-              <b>{st.name}</b>
-              {st.level > 0 ? (
-                <span className="pips">{[1, 2, 3].map((i) => <i key={i} className={i <= st.level ? 'on' : ''} />)}</span>
-              ) : st.locked ? (
-                <small>{st.locked.replace(' rütbesinde açılır', '')}</small>
-              ) : (
-                <small className="gold">{money(tesis.nextCost(s, k as ExtraKey))}</small>
-              )}
-              {st.level > 0 && <i className="t-bar"><b style={{ width: `${st.cond}%` }} className={st.cond < 40 ? 'bad' : st.cond < 65 ? 'warn' : ''} /></i>}
-            </button>
-          );
-        })}
+    <section className="card tesis-hub">
+      <div className="q-hero">
+        <Ring v={q} max={MAX_Q} />
+        <div>
+          <small>Tesis kalitesi</small>
+          <b>{qualityWord(q)}</b>
+          <div className="q-stats">
+            <span><b>{CORE.length + ownedX.length}</b>/{CORE.length + tesis.EXTRA_KEYS.length} tesis</span>
+            {worn > 0 ? <span className="bad">{worn} tesis yıprandı</span> : <span className="good">Hepsi bakımlı</span>}
+          </div>
+        </div>
       </div>
-      {owned > 0 && (
-        <Btn kind="sm ghost" onClick={() => dispatch({ type: 'EXTRA_MAINT' })} disabled={tesis.canMaintainExtras(s)}>
-          <Ico icon={Wrench} size={14} /> Ek tesislere bakım{mc ? ` · ${money(mc)}` : ''}
+      <div className="t-group">
+        <h4>Temel tesisler</h4>
+        <div className="tesis-grid">{CORE.map((k) => <Tile key={k} s={s} k={k} onOpen={() => onOpen(k)} hideLock={false} />)}</div>
+      </div>
+      {ranks.map((r) => {
+        const keys = tesis.EXTRA_KEYS.filter((k) => tesis.EXTRAS[k].rank === r);
+        const lockedGroup = ri < r;
+        const need = career.RANKS[r].xp - career.xpOf(s);
+        return (
+          <div key={r} className={`t-group ${lockedGroup ? 'locked' : ''}`}>
+            <h4>
+              {career.RANKS[r].name} tesisleri
+              {lockedGroup && <span className="chip"><Ico icon={Lock} size={11} /> {need} puan kaldı</span>}
+            </h4>
+            <div className="tesis-grid">{keys.map((k) => <Tile key={k} s={s} k={k} onOpen={() => onOpen(k)} hideLock={lockedGroup} />)}</div>
+          </div>
+        );
+      })}
+      {ownedX.length > 0 && (
+        <Btn kind="ghost" onClick={() => dispatch({ type: 'EXTRA_MAINT' })} disabled={tesis.canMaintainExtras(s)}>
+          <Ico icon={Wrench} size={14} /> Ek tesislere toplu bakım{mc ? ` · ${money(mc)}` : ''}
         </Btn>
       )}
-    </Card>
+    </section>
+  );
+}
+
+/** Sv.1 → Sv.3 basamakları; ek tesislerde her basamağın fiyatı görünür */
+function LevelSteps({ k, level }: { k: FacilityKey | ExtraKey; level: number }) {
+  const costs = isCore(k) ? null : tesis.EXTRAS[k].costs;
+  return (
+    <ol className="lv-steps">
+      {[1, 2, 3].map((i) => (
+        <li key={i} className={i <= level ? 'done' : i === level + 1 ? 'next' : ''}>
+          <span>{i <= level ? <Ico icon={Star} size={13} /> : i}</span>
+          <small>{costs ? money(costs[i - 1]).replace(' ₺', '') : `Sv.${i}`}</small>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -69,48 +140,52 @@ export function TesisSheet({ k, onClose }: { k: FacilityKey | ExtraKey; onClose:
   const dispatch = useGame((x) => x.dispatch);
   const st = state(s, k);
   const sahaci = staff.staffOf(s, 'sahaci');
+  const cond = Math.round(st.cond);
   return (
     <Overlay onClose={onClose} className="tesis-sheet">
-        <div className="ts-h">
-          <span className={`t-ico big ${st.locked ? 'locked' : ''}`}><Ico icon={st.locked ? Lock : TESIS_ICON[k]} size={24} /></span>
-          <div>
-            <h2>{st.name}</h2>
-            {st.level > 0 ? <span className="pips">{[1, 2, 3].map((i) => <i key={i} className={i <= st.level ? 'on' : ''} />)} <small>Sv.{st.level}</small></span> : <small className="muted">{st.locked ?? 'Henüz yok'}</small>}
-          </div>
+      <div className={`ts-hero ${st.locked ? 'locked' : st.level ? 'owned' : 'buy'}`}>
+        <span className="t-ico big"><Ico icon={st.locked ? Lock : TESIS_ICON[k]} size={30} /></span>
+        <div>
+          <small>{isCore(k) ? 'Temel tesis' : `${career.RANKS[tesis.EXTRAS[k].rank].name} tesisi`}</small>
+          <h2>{st.name}</h2>
+          {st.level > 0 ? <Stars level={st.level} /> : <span className="muted">{st.locked ?? 'Henüz kurulmadı'}</span>}
         </div>
-        <p className="ts-eff">{isCore(k) ? CORE_EFFECT[k] : tesis.EXTRAS[k].effect}</p>
-        {st.level > 0 && (
-          <div className="ts-cond">
-            <span>Durum %{Math.round(st.cond)}</span>
-            <Bar v={st.cond} />
-          </div>
-        )}
-        <div className="ts-actions">
-          {isCore(k) ? (
-            <>
-              <Btn onClick={() => dispatch({ type: 'MAINTAIN', key: k })} disabled={pitch.canMaintain(s, k)}>
-                {MAINTENANCE[k].label} · {money(MAINTENANCE[k].cost)}
+      </div>
+      <p className="ts-eff">{isCore(k) ? CORE_EFFECT[k] : tesis.EXTRAS[k].effect}</p>
+      <LevelSteps k={k} level={st.level} />
+      {st.level > 0 && (
+        <div className="ts-cond">
+          <div><span>Durum</span><b className={cond < 40 ? 'bad' : cond < 65 ? 'warn' : 'good'}>%{cond}</b></div>
+          <i className="t-bar static big"><b style={{ width: `${cond}%` }} className={cond < 40 ? 'bad' : cond < 65 ? 'warn' : ''} /></i>
+          {cond < 40 && <small className="bad">Bakımsız tesis yarım verimle çalışır.</small>}
+        </div>
+      )}
+      <div className="ts-actions">
+        {isCore(k) ? (
+          <>
+            {st.level < 3 && (
+              <Btn kind="primary big" onClick={() => dispatch({ type: 'UPGRADE', key: k })} disabled={pitch.canUpgrade(s, k)}>
+                {pitch.upgradeLabel(s, k)} · {money(pitch.upgradeCost(s, k))}
               </Btn>
-              {st.level < 3 && (
-                <Btn kind="primary" onClick={() => dispatch({ type: 'UPGRADE', key: k })} disabled={pitch.canUpgrade(s, k)}>
-                  {pitch.upgradeLabel(s, k)} · {money(pitch.upgradeCost(s, k))}
-                </Btn>
-              )}
-              {st.level === 1 && <small className="muted">{UPGRADES[k].desc}</small>}
-            </>
-          ) : (
-            <>
-              {st.level < tesis.MAX_EXTRA && (
-                <Btn kind="primary" onClick={() => dispatch({ type: 'EXTRA_BUY', key: k })} disabled={tesis.canBuyExtra(s, k)}>
-                  {st.level ? `Sv.${st.level + 1}'e yükselt` : 'Satın al'} · {money(tesis.nextCost(s, k))}
-                </Btn>
-              )}
-              {st.level > 0 && <small className="muted">Bakım: {money(tesis.EXTRAS[k].maint)} (ek tesislerin bakımı topluca yapılır)</small>}
-            </>
-          )}
-        </div>
-        {k === 'zemin' && <p className="note">{sahaci ? <>Sahacı <b>{sahaci.name}</b>{sahaci.absentToday ? ' bugün yok' : `, moral %${Math.round(sahaci.mood)}`}</> : <b className="bad">Sahacı yok, saha hızlı yıpranıyor</b>}</p>}
-        <Btn kind="ghost" onClick={onClose}>Kapat</Btn>
+            )}
+            <Btn onClick={() => dispatch({ type: 'MAINTAIN', key: k })} disabled={pitch.canMaintain(s, k)}>
+              <Ico icon={Wrench} size={14} /> {MAINTENANCE[k].label} · {money(MAINTENANCE[k].cost)}
+            </Btn>
+            {st.level === 1 && <small className="muted">{UPGRADES[k].desc}</small>}
+          </>
+        ) : (
+          <>
+            {st.level < tesis.MAX_EXTRA && (
+              <Btn kind="primary big" onClick={() => dispatch({ type: 'EXTRA_BUY', key: k })} disabled={tesis.canBuyExtra(s, k)}>
+                {st.level ? `Sv.${st.level + 1}'e yükselt` : 'Satın al'} · {money(tesis.nextCost(s, k))}
+              </Btn>
+            )}
+            {st.level > 0 && <small className="muted">Toplu bakımdaki payı {money(tesis.EXTRAS[k].maint)}. Ek tesislerin bakımı Tesisler ekranından tek düğmeyle yapılır.</small>}
+          </>
+        )}
+      </div>
+      {k === 'zemin' && <p className="note">{sahaci ? <>Sahacı <b>{sahaci.name}</b>{sahaci.absentToday ? ' bugün yok' : `, moral %${Math.round(sahaci.mood)}`}</> : <b className="bad">Sahacı yok, saha hızlı yıpranıyor</b>}</p>}
+      <Btn kind="ghost" onClick={onClose}>Kapat</Btn>
     </Overlay>
   );
 }

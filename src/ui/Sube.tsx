@@ -1,9 +1,26 @@
 import { useState } from 'react';
-import { Lock, MapPin, Plus, Wrench } from 'lucide-react';
-import { money, sube, type Branch, type SemtId } from '../engine';
-import { Btn, Card, Overlay } from './common';
+import { Building2, Check, Factory, Lock, Plus, UserRound, Waves, Wrench, type LucideIcon } from 'lucide-react';
+import { money, sube, type Branch, type GameState, type SemtId } from '../engine';
+import { Btn, Overlay } from './common';
 import { Ico } from './icons';
 import { useGame, useS } from './store';
+
+export const SEMT_LOOK: Record<SemtId, { icon: LucideIcon; color: string }> = {
+  sanayi: { icon: Factory, color: '#f08a3c' },
+  sahil: { icon: Waves, color: '#3fa9f5' },
+  merkez: { icon: Building2, color: '#b18cff' },
+};
+const LEVEL_NAME = ['Tek saha', 'İki saha', 'Kapalı saha ve kafe'];
+const short = (id: SemtId) => sube.SEMTLER[id].name.replace(' şubesi', '');
+
+/** Seviye kadar küçük saha simgesi; üçüncüsü kapalı */
+function Pitches({ level }: { level: number }) {
+  return (
+    <span className="mini-pitches" aria-label={LEVEL_NAME[level - 1]}>
+      {[1, 2, 3].map((i) => <i key={i} className={`${i <= level ? 'on' : ''} ${i === 3 ? 'roof' : ''}`} />)}
+    </span>
+  );
+}
 
 export function BranchesCard() {
   const s = useS();
@@ -14,44 +31,67 @@ export function BranchesCard() {
   const total = list.reduce((a, b) => a + b.lastNet, 0);
   const canMore = list.length < sube.SEMT_IDS.length;
   return (
-    <Card title="Şubeler" right={list.length ? <span className={`chip ${total >= 0 ? 'good' : 'bad'}`}>Dün {total >= 0 ? '+' : ''}{money(total)}</span> : undefined}>
-      {list.length === 0 && (
-        <p className="br-empty">{locked ? <><Ico icon={Lock} size={14} /> {locked}</> : 'Başka semtte ikinci bir saha aç; müdür işletir, gece ciro gelir.'}</p>
-      )}
-      <div className="br-list">
-        {list.map((b) => <BranchRow key={b.id} b={b} />)}
+    <section className="card branches">
+      <div className="hub-head">
+        <div>
+          <small>Şubeler</small>
+          <b>{list.length}/{sube.SEMT_IDS.length} semt</b>
+        </div>
+        {list.length > 0 && (
+          <div className="right">
+            <small>Dün toplam</small>
+            <b className={total >= 0 ? 'good' : 'bad'}>{total >= 0 ? '+' : ''}{money(total)}</b>
+          </div>
+        )}
       </div>
+      {list.length === 0 && (
+        <>
+          <p className="hub-intro">Başka semtte ikinci bir saha aç. Müdür işletir, gece ciro kasana gelir; sen yalnızca büyük kararları verirsin.</p>
+          <div className="semt-preview">
+            {sube.SEMT_IDS.map((id) => (
+              <div key={id} className="sp" style={{ ['--semt' as string]: SEMT_LOOK[id].color }}>
+                <span className="sp-ico"><Ico icon={SEMT_LOOK[id].icon} size={18} /></span>
+                <b>{short(id)}</b>
+                <small>{money(sube.SEMTLER[id].cost)}</small>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      {list.length > 0 && <div className="br-list">{list.map((b) => <BranchRow key={b.id} b={b} />)}</div>}
+      {locked && <p className="hub-lock"><Ico icon={Lock} size={14} /> {locked}</p>}
       {canMore && (
         <Btn kind={locked ? 'ghost' : 'primary'} onClick={() => setOpen(true)} disabled={locked}>
           <Ico icon={Plus} size={15} /> Yeni şube aç
         </Btn>
       )}
       {open && <OpenSheet onClose={() => setOpen(false)} onOpen={(semt, manager) => { dispatch({ type: 'BRANCH_OPEN', semt, manager }); setOpen(false); }} />}
-    </Card>
+    </section>
   );
 }
 
 function BranchRow({ b }: { b: Branch }) {
   const s = useS();
   const dispatch = useGame((x) => x.dispatch);
-  const d = sube.SEMTLER[b.semt];
+  const look = SEMT_LOOK[b.semt];
+  const cond = Math.round(b.condition);
   return (
-    <div className="br">
+    <div className="br" style={{ ['--semt' as string]: look.color }}>
       <div className="br-h">
-        <span className="t-ico"><Ico icon={MapPin} size={17} /></span>
+        <span className="sp-ico"><Ico icon={look.icon} size={19} /></span>
         <div>
-          <b>{d.name}</b>
-          <small>{sube.MANAGER[b.manager].label} · {5 * b.level} maç saati</small>
+          <b>{short(b.semt)}</b>
+          <small><Ico icon={UserRound} size={11} /> {sube.MANAGER[b.manager].label}</small>
         </div>
-        <span className="pips">{[1, 2, 3].map((i) => <i key={i} className={i <= b.level ? 'on' : ''} />)}</span>
+        <Pitches level={b.level} />
       </div>
       <div className="br-kpi">
-        <span>Dün <b>{b.lastMatches}</b> maç</span>
-        <span className={b.lastNet >= 0 ? 'good' : 'bad'}>{b.lastNet >= 0 ? '+' : ''}{money(b.lastNet)}</span>
-        <i className="t-bar static"><b style={{ width: `${b.condition}%` }} className={b.condition < 40 ? 'bad' : b.condition < 65 ? 'warn' : ''} /></i>
+        <div><small>Dün maç</small><b>{b.lastMatches}/{5 * b.level}</b></div>
+        <div><small>Dün net</small><b className={b.lastNet >= 0 ? 'good' : 'bad'}>{b.lastNet >= 0 ? '+' : ''}{money(b.lastNet).replace(' ₺', '')}</b></div>
+        <div><small>Durum</small><b className={cond < 40 ? 'bad' : cond < 65 ? 'warn' : ''}>%{cond}</b><i className="t-bar static"><b style={{ width: `${cond}%` }} className={cond < 40 ? 'bad' : cond < 65 ? 'warn' : ''} /></i></div>
       </div>
       <div className="br-a">
-        <Btn kind="sm" onClick={() => dispatch({ type: 'BRANCH_MAINT', id: b.id })} disabled={sube.canMaintainBranch(s, b)}><Ico icon={Wrench} size={13} /> {money(sube.BRANCH_MAINT)}</Btn>
+        <Btn kind="sm" onClick={() => dispatch({ type: 'BRANCH_MAINT', id: b.id })} disabled={sube.canMaintainBranch(s, b)}><Ico icon={Wrench} size={13} /> Bakım · {money(sube.BRANCH_MAINT)}</Btn>
         {b.level < sube.BRANCH_MAX_LEVEL && (
           <Btn kind="sm primary" onClick={() => dispatch({ type: 'BRANCH_UPGRADE', id: b.id })} disabled={sube.canUpgradeBranch(s, b)}>
             {b.level === 1 ? '2. saha' : 'Kapalı saha'} · {money(sube.branchUpgradeCost(b))}
@@ -62,39 +102,55 @@ function BranchRow({ b }: { b: Branch }) {
   );
 }
 
+function SemtCard({ s, id, on, onPick }: { s: GameState; id: SemtId; on: boolean; onPick: () => void }) {
+  const d = sube.SEMTLER[id];
+  const look = SEMT_LOOK[id];
+  const taken = sube.branches(s).some((b) => b.semt === id);
+  const why = sube.canOpenBranch(s, id);
+  return (
+    <button className={`semt ${on ? 'on' : ''}`} disabled={taken} onClick={onPick} style={{ ['--semt' as string]: look.color }}>
+      <span className="sp-ico"><Ico icon={taken ? Check : look.icon} size={20} /></span>
+      <div>
+        <b>{short(id)}</b>
+        <small>{d.pitch}</small>
+        <div className="semt-stats">
+          <span>Kira <b>{money(d.rent)}</b>/gün</span>
+          <span>Saat <b>{money(d.price)}</b></span>
+          <span>Hafta sonu <b>×{d.weekendMul}</b></span>
+        </div>
+        {taken ? <em>Şuben var</em> : why && why !== 'Kasada yeterli para yok' ? <em>{why}</em> : null}
+      </div>
+      <strong className="gold">{money(d.cost)}</strong>
+    </button>
+  );
+}
+
 function OpenSheet({ onClose, onOpen }: { onClose: () => void; onOpen: (semt: SemtId, m: Branch['manager']) => void }) {
   const s = useS();
   const [semt, setSemt] = useState<SemtId | null>(null);
   const [mgr, setMgr] = useState<Branch['manager']>('usta');
   return (
-    <Overlay onClose={onClose}>
-        <h2>Yeni şube</h2>
-        <div className="semt-list">
-          {sube.SEMT_IDS.map((id) => {
-            const d = sube.SEMTLER[id];
-            const why = sube.canOpenBranch(s, id);
-            const taken = sube.branches(s).some((b) => b.semt === id);
-            return (
-              <button key={id} className={`semt ${semt === id ? 'on' : ''}`} disabled={taken} onClick={() => setSemt(id)}>
-                <b>{d.name.replace(' şubesi', '')}</b>
-                <small>{d.pitch}</small>
-                <span><em className="gold">{money(d.cost)}</em> · kira {money(d.rent)}/gün · saat {money(d.price)}</span>
-                {taken ? <small className="muted">Şuben var</small> : why && why !== 'Kasada yeterli para yok' ? <small className="muted">{why}</small> : null}
-              </button>
-            );
-          })}
-        </div>
-        <h4 className="mini-h">Müdür</h4>
-        <div className="seg">
-          {(['usta', 'akraba'] as const).map((m) => (
-            <button key={m} className={mgr === m ? 'on' : ''} onClick={() => setMgr(m)}>{sube.MANAGER[m].label} · {money(sube.MANAGER[m].wage)}</button>
-          ))}
-        </div>
-        <p className="note">{sube.MANAGER[mgr].desc}</p>
-        <Btn kind="primary" onClick={() => semt && onOpen(semt, mgr)} disabled={!semt ? 'Semt seç' : sube.canOpenBranch(s, semt)}>
-          {semt ? `${sube.SEMTLER[semt].name} aç · ${money(sube.SEMTLER[semt].cost)}` : 'Semt seç'}
-        </Btn>
-        <Btn kind="ghost" onClick={onClose}>Vazgeç</Btn>
+    <Overlay onClose={onClose} className="open-branch">
+      <h2>Yeni şube</h2>
+      <p className="note">Her semtin kendine göre müşterisi var. Şube her gece kendi cirosunu ve sorunlarını getirir.</p>
+      <div className="semt-list">
+        {sube.SEMT_IDS.map((id) => <SemtCard key={id} s={s} id={id} on={semt === id} onPick={() => setSemt(id)} />)}
+      </div>
+      <h4 className="mini-h">Müdür</h4>
+      <div className="mgr">
+        {(['usta', 'akraba'] as const).map((m) => (
+          <button key={m} className={mgr === m ? 'on' : ''} onClick={() => setMgr(m)}>
+            <span className="sp-ico"><Ico icon={UserRound} size={17} /></span>
+            <b>{sube.MANAGER[m].label}</b>
+            <small>{sube.MANAGER[m].desc}</small>
+            <em>{money(sube.MANAGER[m].wage)}/gün</em>
+          </button>
+        ))}
+      </div>
+      <Btn kind="primary big" onClick={() => semt && onOpen(semt, mgr)} disabled={!semt ? 'Önce bir semt seç' : sube.canOpenBranch(s, semt)}>
+        {semt ? `${short(semt)} şubesini aç · ${money(sube.SEMTLER[semt].cost)}` : 'Semt seç'}
+      </Btn>
+      <Btn kind="ghost" onClick={onClose}>Vazgeç</Btn>
     </Overlay>
   );
 }

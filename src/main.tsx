@@ -9,6 +9,7 @@ import '@fontsource/barlow-condensed/700.css';
 import '@fontsource/barlow-condensed/800.css';
 import './ui/styles.css';
 import './ui/tycoon.css';
+import './ui/hub.css';
 import { initPWA } from './ui/pwa';
 import { applyTheme } from './ui/theme';
 

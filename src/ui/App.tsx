@@ -69,7 +69,8 @@ function InstallHint() {
 }
 
 function Intro() {
-  const { newGame, loadSave, hasSave } = useGame();
+  const { newGame, loadSave, hasSave, startDemo } = useGame();
+  const demo = typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
   const can = hasSave();
   const [pick, setPick] = useState(false);
   const [d, setD] = useState<Difficulty>('normal');
@@ -119,6 +120,11 @@ function Intro() {
             </button>
             <button className="btn ghost" onClick={() => setPick(false)}>Geri</button>
           </>
+        )}
+        {!pick && demo && (
+          <button className="btn ghost demo-btn" onClick={() => startDemo()}>
+            Deneme kaydı: geç oyun (kayıt silinir)
+          </button>
         )}
         {!pick && <button className="btn ghost" onClick={() => setHelp(true)}><Ico icon={BookOpen} /> Nasıl oynanır?</button>}
       </div>

@@ -1,6 +1,6 @@
-import { clock, gunduz, hourLabel, money, pitch, tesis, weekday } from '../../engine';
+import { clock, gunduz, hourLabel, kulup, money, pitch, sube, tesis, weekday } from '../../engine';
 import { useEffect, useState } from 'react';
-import { Settings2, X } from 'lucide-react';
+import { Building2, Lock, Settings2, Shield, Warehouse, X } from 'lucide-react';
 import { PitchScene } from '../Scene';
 import { isTesis, TesisGrid, TesisSheet } from '../Tesis';
 import { BranchesCard } from '../Sube';
@@ -125,6 +125,41 @@ function PriceControl() {
   );
 }
 
+type HubTab = 'tesis' | 'kulup' | 'sube';
+let lastHub: HubTab = 'tesis';
+
+/** Tesisler, kulüp ve şubeler: uzun kaydırma yerine üç sekme */
+function Hub({ onOpen }: { onOpen: (k: string) => void }) {
+  const s = useS();
+  const [tab, setTab] = useState<HubTab>(lastHub);
+  const pick = (t: HubTab) => { lastHub = t; setTab(t); };
+  const worn = (['zemin', 'isik', 'soyunma', 'kantin'] as const).some((k) => s.pitch.facilities[k].condition < 40)
+    || tesis.EXTRA_KEYS.some((k) => (tesis.extraOf(s, k)?.condition ?? 100) < 40);
+  const matchToday = kulup.isMatchDay(s);
+  const brBad = sube.branches(s).some((b) => b.condition < 40);
+  const tabs: { k: HubTab; label: string; icon: typeof Shield; locked: boolean; dot?: 'bad' | 'gold' }[] = [
+    { k: 'tesis', label: 'Tesisler', icon: Warehouse, locked: false, dot: worn ? 'bad' : undefined },
+    { k: 'kulup', label: s.club ? s.club.name : 'Kulüp', icon: Shield, locked: !s.club && !!kulup.clubLocked(s), dot: matchToday ? 'gold' : undefined },
+    { k: 'sube', label: 'Şubeler', icon: Building2, locked: !sube.branches(s).length && !!sube.branchLocked(s), dot: brBad ? 'bad' : undefined },
+  ];
+  return (
+    <>
+      <div className="hub-tabs" role="tablist">
+        {tabs.map((t) => (
+          <button key={t.k} role="tab" aria-selected={tab === t.k} className={`${tab === t.k ? 'on' : ''} ${t.locked ? 'locked' : ''}`} onClick={() => pick(t.k)}>
+            <Ico icon={t.locked ? Lock : t.icon} size={15} />
+            <span>{t.label}</span>
+            {t.dot && <i className={`dot ${t.dot}`} />}
+          </button>
+        ))}
+      </div>
+      {tab === 'tesis' && <TesisGrid onOpen={onOpen} />}
+      {tab === 'kulup' && <ClubCard />}
+      {tab === 'sube' && <BranchesCard />}
+    </>
+  );
+}
+
 export function SahaView() {
   const [open, setOpen] = useState<string | null>(null);
   const setTab = useGame((x) => x.setTab);
@@ -139,9 +174,7 @@ export function SahaView() {
       <Ticker />
       <JobsCard />
       <Slots />
-      <TesisGrid onOpen={setOpen} />
-      <ClubCard />
-      <BranchesCard />
+      <Hub onOpen={setOpen} />
       {open && <TesisSheet k={open as never} onClose={() => setOpen(null)} />}
     </div>
   );

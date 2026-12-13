@@ -1,5 +1,5 @@
-import { Award, Check, CircleCheck, Circle, ClipboardList, Flag, Lock, X } from 'lucide-react';
-import { career, finance, money, type GameState } from '../engine';
+import { Award, Building2, Check, CircleCheck, Circle, ClipboardList, Flag, Lock, Shield, Store, Trophy, X, type LucideIcon } from 'lucide-react';
+import { biz, career, finance, kulup, money, sube, tesis, type GameState } from '../engine';
 import { useEffect, useRef, useState } from 'react';
 import { Ico } from './icons';
 import { buzz, sfx } from './sfx';
@@ -106,6 +106,57 @@ export function CareerRoad({ s }: { s: GameState }) {
   );
 }
 
+interface Unlock { key: string; icon: LucideIcon; title: string; text: string; open: boolean; when: string; pct?: number; next?: boolean }
+
+/** Oyunun önünde ne var: rütbeyle, günle ya da tesisle açılan her şey sırayla */
+export function unlocksOf(s: GameState): Unlock[] {
+  const ri = career.rankIndex(s);
+  const xp = career.xpOf(s);
+  const out: Unlock[] = [];
+  for (const id of biz.BIZ_IDS) {
+    const d = biz.BIZ[id];
+    const open = s.day >= d.unlock.day && s.trust >= d.unlock.trust;
+    out.push({ key: id, icon: Store, title: d.name, text: d.pitch, open, when: open ? 'Açık' : `${d.unlock.day}. gün${d.unlock.trust ? ` · güven ${d.unlock.trust}` : ''}` });
+  }
+  career.RANKS.forEach((r, i) => {
+    if (i === 0) return;
+    const names = tesis.EXTRA_KEYS.filter((k) => tesis.EXTRAS[k].rank === i).map((k) => tesis.EXTRAS[k].name.toLocaleLowerCase('tr'));
+    const extra = [names.length ? `Yeni tesis: ${names.join(', ')}` : '', i === 3 ? 'şubeler' : ''].filter(Boolean).join(' · ');
+    const prev = career.RANKS[i - 1].xp;
+    out.push({
+      key: `r${i}`, icon: Award, title: r.name, text: [r.perk, extra].filter(Boolean).join(' '), open: ri >= i,
+      when: ri >= i ? 'Açık' : `${r.xp - xp} puan`, pct: ri === i - 1 ? (xp - prev) / (r.xp - prev) : undefined,
+    });
+  });
+  const tribun = tesis.lv(s, 'tribun') > 0;
+  out.push({ key: 'kulup', icon: Shield, title: 'Kendi kulübün', text: `Tribün kurulunca ${money(kulup.FOUND_COST)} ile tescil; Mahalle Ligi'nden 3. Lig'e.`, open: tribun, when: tribun ? (s.club ? 'Kuruldu' : 'Açık') : 'Tribün gerekir' });
+  out.push({ key: 'cup', icon: Trophy, title: 'Cuma turnuvaları', text: 'Tribün ve Sv.2 aydınlatmayla her cuma turnuva teklifi gelir.', open: tribun && s.pitch.facilities.isik.level >= 2, when: tribun && s.pitch.facilities.isik.level >= 2 ? 'Açık' : 'Tribün + Sv.2 ışık' });
+  const brOpen = !sube.branchLocked(s);
+  out.push({ key: 'sube', icon: Building2, title: 'Şubeler', text: 'Sanayi, sahil ve merkezde ikinci saha; müdür işletir.', open: brOpen, when: brOpen ? 'Açık' : '2. sezon ya da Esnaf' });
+  // açıklar sonda kalsın; sıradaki hedef en üstte
+  const firstLocked = out.findIndex((u) => !u.open);
+  return [...out.filter((u) => !u.open), ...out.filter((u) => u.open)].map((u) => (firstLocked >= 0 && u === out[firstLocked] ? { ...u, next: true } : u));
+}
+
+function Unlocks({ s }: { s: GameState }) {
+  const list = unlocksOf(s);
+  return (
+    <ul className="unlocks">
+      {list.map((u) => (
+        <li key={u.key} className={u.open ? 'open' : u.next ? 'next' : ''}>
+          <span><Ico icon={u.open ? Check : u.icon} size={17} /></span>
+          <div>
+            <b>{u.title}</b>
+            <small>{u.text}</small>
+          </div>
+          <em>{u.when}</em>
+          {u.pct !== undefined && !u.open && <i className="ul-bar"><i style={{ width: `${Math.round(u.pct * 100)}%` }} /></i>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function CareerSheet() {
   const s = useS();
   const setCareer = useGame((x) => x.setCareer);
@@ -126,16 +177,8 @@ export function CareerSheet() {
         </div>
         <h4 className="sec">Bölümler</h4>
         <CareerRoad s={s} />
-        <h4 className="sec">Rütbeler</h4>
-        <ul className="ranks">
-          {career.RANKS.map((r, i) => (
-            <li key={r.name} className={i <= ri ? 'on' : ''}>
-              <b>{r.name}</b>
-              <small>{r.perk}</small>
-              <span>{r.xp}</span>
-            </li>
-          ))}
-        </ul>
+        <h4 className="sec">Yol haritası: neler açılacak</h4>
+        <Unlocks s={s} />
         <p className="note">Puan: araç sat (kârına göre daha çok), araç al, dükkân aç, günün işlerini bitir, bölüm kazan.</p>
       </div>
     </div>

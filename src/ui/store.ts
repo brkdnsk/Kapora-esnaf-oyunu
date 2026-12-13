@@ -3,6 +3,7 @@ import { career, moneyShort, newGame, step, type Action, type Difficulty, type G
 
 import { buzz, sfx } from './sfx';
 import { recordEnd } from './records';
+import { demoState } from './demo';
 
 export interface Moment { id: number; icon: 'sale' | 'protest' | 'rank'; title: string; sub: string; tone: 'good' | 'bad' }
 
@@ -123,6 +124,7 @@ interface Store {
   dispatch: (a: Action) => void;
   newGame: (d?: Difficulty, partner?: string) => void;
   loadSave: () => boolean;
+  startDemo: () => void;
   hasSave: () => boolean;
   quit: () => void;
   setTab: (t: Tab) => void;
@@ -221,6 +223,11 @@ export const useGame = create<Store>((set, get) => ({
     saveTut({ tut: [], tutHidden: false, seenHints: get().seenHints });
     save(s);
   },
+  startDemo: () => {
+    const s = demoState();
+    set({ state: s, tab: 'saha', speed: 1, ff: false, toasts: [], tutHidden: true });
+    save(s);
+  },
   hasSave: () => {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
@@ -251,3 +258,6 @@ export const useGame = create<Store>((set, get) => ({
 }));
 
 export const useS = () => useGame((x) => x.state!);
+
+// geliştirme sırasında tarayıcı konsolundan duruma erişim
+if (import.meta.env.DEV) (window as unknown as { __game: typeof useGame }).__game = useGame;
