@@ -125,6 +125,11 @@ interface Store {
   dispatch: (a: Action) => void;
   newGame: (d?: Difficulty, partner?: string) => void;
   loadSave: () => boolean;
+  /** Kayıt kodundan gelen oyunu yükle */
+  loadState: (s: GameState) => void;
+  /** Uzun aradan sonra dönüşte özet */
+  welcome: boolean;
+  closeWelcome: () => void;
   /** Son biten oyunun deftere yazdığı puan */
   defterGain: number;
   startDemo: () => void;
@@ -139,7 +144,7 @@ interface Store {
 
 function save(s: GameState | null) {
   try {
-    if (s) localStorage.setItem(SAVE_KEY, JSON.stringify(s));
+    if (s) { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); localStorage.setItem('esnaf-saved-at', String(Date.now())); }
     else localStorage.removeItem(SAVE_KEY);
   } catch {
     /* kayıt yapılamazsa oyun yine çalışır */
@@ -257,12 +262,19 @@ export const useGame = create<Store>((set, get) => ({
       if (!raw) return false;
       const s = JSON.parse(raw) as GameState;
       if (s.version !== 3) return false;
-      set({ state: s, ff: false });
+      const at = Number(localStorage.getItem('esnaf-saved-at') ?? 0);
+      set({ state: s, ff: false, welcome: s.phase === 'playing' && at > 0 && Date.now() - at > 20 * 60 * 1000 });
       return true;
     } catch {
       return false;
     }
   },
+  loadState: (s) => {
+    set({ state: s, tab: 'saha', ff: false, menu: false, welcome: true });
+    save(s);
+  },
+  welcome: false,
+  closeWelcome: () => set({ welcome: false }),
   quit: () => set({ state: null, ff: false, menu: false, ask: null, careerOpen: false, lifeOpen: false, tezgahOpen: false, rankUp: null }),
   setTab: (tab) => {
     set({ tab });

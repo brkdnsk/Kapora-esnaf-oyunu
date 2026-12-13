@@ -12,8 +12,12 @@ import './ui/tycoon.css';
 import './ui/hub.css';
 import { initPWA } from './ui/pwa';
 import { applyTheme } from './ui/theme';
+import { applyLite } from './ui/perf';
+import { initMusic } from './ui/music';
 
 applyTheme();
+applyLite();
+initMusic();
 initPWA();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

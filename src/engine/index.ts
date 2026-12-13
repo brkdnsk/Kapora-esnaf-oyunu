@@ -23,3 +23,5 @@ export * as sube from './systems/sube';
 export * as kulup from './systems/kulup';
 export * from './tr';
 export * as defter from './systems/defter';
+export * as kantin from './systems/kantin';
+export * as carsi from './systems/carsi';

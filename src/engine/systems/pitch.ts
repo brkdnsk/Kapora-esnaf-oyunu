@@ -8,6 +8,7 @@ import { chance, pick, rand, randRange } from '../rng';
 import type { FacilityKey, GameState, PitchSlot, Team } from '../types';
 import * as tesis from './tesis';
 import { ek } from '../tr';
+import { menuDailyClose, menuMatchSales } from './kantin';
 
 const TEAM_A = ['Sanayi', 'Çarşı', 'Mahalle', 'Esnaf', 'Kuyumcular', 'Muhtarlık', 'Belediye', 'Öğretmenler', 'Yazılımcılar', 'Kasaplar', 'Pazarcılar', 'Emlakçılar', 'Lise 2009', 'Hastane', 'Sigortacılar', 'Kargocular', 'Berberler', 'Çaycılar'];
 const TEAM_B = ['Spor', 'Gücü', 'FK', 'United', 'Veteranlar', 'Yıldızları', 'SK', 'Kartalları'];
@@ -145,6 +146,7 @@ function endMatch(s: GameState, slot: PitchSlot) {
   if (bilet > 0) addCash(s, bilet, 'saha', `Tribün bileti · ${hourLabel(slot.hour)}`);
   const hizmet = Math.round(tesis.serviceIncome(s));
   if (hizmet > 0) addCash(s, hizmet, 'saha', `Tesis hizmetleri (havlu, park, video) · ${hourLabel(slot.hour)}`);
+  menuMatchSales(s);
   tesis.extrasMatchWear(s);
   // yıpranma
   const f = s.pitch.facilities;
@@ -241,6 +243,7 @@ export function pitchDailyClose(s: GameState) {
   f.soyunma.condition = clamp(f.soyunma.condition - 0.5 * w, 0, 100);
   f.isik.condition = clamp(f.isik.condition - 0.3, 0, 100);
   if (s.pitch.kantinBoostDays > 0) s.pitch.kantinBoostDays--;
+  menuDailyClose(s);
   tesis.extrasDailyClose(s);
   s.pitch.curfewTonight = false;
   s.pitch.rainTonight = false;

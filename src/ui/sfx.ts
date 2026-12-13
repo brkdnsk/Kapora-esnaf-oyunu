@@ -8,6 +8,24 @@ let muted = (() => {
   }
 })();
 
+let fxVol = (() => {
+  try {
+    const v = localStorage.getItem('esnaf-fxvol');
+    return v === null ? 1 : Math.max(0, Math.min(1, Number(v)));
+  } catch {
+    return 1;
+  }
+})();
+export const getFxVol = () => fxVol;
+export function setFxVol(v: number) {
+  fxVol = Math.max(0, Math.min(1, v));
+  try {
+    localStorage.setItem('esnaf-fxvol', String(fxVol));
+  } catch {
+    /* önemsiz */
+  }
+}
+
 export const isMuted = () => muted;
 export function setMuted(v: boolean) {
   muted = v;
@@ -31,7 +49,8 @@ function ac() {
 
 function tone(freq: number, start: number, dur: number, type: OscillatorType = 'sine', vol = 0.12, slide?: number) {
   const a = ac();
-  if (!a) return;
+  if (!a || fxVol <= 0) return;
+  vol *= fxVol;
   const t = a.currentTime + start;
   const o = a.createOscillator();
   const g = a.createGain();

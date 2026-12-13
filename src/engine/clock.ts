@@ -16,6 +16,7 @@ import { lifeDailyClose, lifeEpilogue, lifeHourly } from './systems/life';
 import { gunduzHourly } from './systems/gunduz';
 import { branchesDailyClose } from './systems/sube';
 import { clubDailyClose, clubHourly } from './systems/kulup';
+import { carsiWeekly } from './systems/carsi';
 
 function onBoundary(s: GameState, ff: boolean) {
   const m = s.minute;
@@ -66,6 +67,7 @@ export function maybeFinalize(s: GameState) {
   branchesDailyClose(s);
   clubDailyClose(s);
   careerDayClose(s);
+  carsiWeekly(s);
   lifeDailyClose(s);
   finishReport(s, hl);
   if (!checkEnd(s)) s.phase = 'dayEnd';

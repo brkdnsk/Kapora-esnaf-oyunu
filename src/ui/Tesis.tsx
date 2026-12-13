@@ -1,5 +1,5 @@
 import { Armchair, Cctv, Coffee, Fence, GraduationCap, Heater, HeartPulse, Lightbulb, Lock, Shirt, ShowerHead, Speaker, Sprout, SquareParking, Star, Warehouse, Wrench, type LucideIcon } from 'lucide-react';
-import { career, FACILITY_LABEL, hourLabel, MAINTENANCE, money, pitch, staff, tesis, UPGRADES, type ExtraKey, type FacilityKey, type GameState } from '../engine';
+import { career, FACILITY_LABEL, hourLabel, kantin, MAINTENANCE, money, pitch, staff, tesis, UPGRADES, type ExtraKey, type FacilityKey, type GameState } from '../engine';
 import { Btn, Overlay } from './common';
 import { Ico } from './icons';
 import { useGame, useS } from './store';
@@ -157,6 +157,7 @@ export function TesisSheet({ k, onClose }: { k: FacilityKey | ExtraKey; onClose:
       </div>
       <p className="ts-eff">{isCore(k) ? CORE_EFFECT[k] : tesis.EXTRAS[k].effect}</p>
       <LevelSteps k={k} level={st.level} />
+      {k === 'kantin' && <KantinMenu />}
       {!isCore(k) && (
         <div className="ts-gain">
           <div>
@@ -206,5 +207,43 @@ export function TesisSheet({ k, onClose }: { k: FacilityKey | ExtraKey; onClose:
       {k === 'zemin' && <p className="note">{sahaci ? <>Sahacı <b>{sahaci.name}</b>{sahaci.absentToday ? ' bugün yok' : `, moral %${Math.round(sahaci.mood)}`}</> : <b className="bad">Sahacı yok, saha hızlı yıpranıyor</b>}</p>}
       <Btn kind="ghost" onClick={onClose}>Kapat</Btn>
     </Overlay>
+  );
+}
+
+/** Kantin menüsü: stok al, fiyat ayarla */
+function KantinMenu() {
+  const s = useS();
+  const dispatch = useGame((x) => x.dispatch);
+  return (
+    <div className="kmenu">
+      <h3>Menü</h3>
+      {kantin.MENU_KEYS.map((k) => {
+        const d = kantin.MENU[k];
+        const it = kantin.itemOf(s, k);
+        const lock = kantin.menuLocked(s, k);
+        const price = it?.price ?? d.base;
+        const exp = kantin.expectedSale(s, k);
+        return (
+          <div key={k} className={`km-row ${lock ? 'locked' : ''}`}>
+            <div className="km-top">
+              <b>{d.name}</b>
+              <small>{lock ?? `maliyet ${money(d.cost)} · stok ${it?.stock ?? 0}`}</small>
+            </div>
+            {!lock && (
+              <div className="km-ctl">
+                <div className="stepper">
+                  <button className="btn sm ghost" onClick={() => dispatch({ type: 'MENU_PRICE', item: k, price: price - 10 })} aria-label="Fiyatı düşür">−</button>
+                  <b>{money(price)}</b>
+                  <button className="btn sm ghost" onClick={() => dispatch({ type: 'MENU_PRICE', item: k, price: price + 10 })} aria-label="Fiyatı artır">+</button>
+                </div>
+                <Btn kind="sm primary" onClick={() => dispatch({ type: 'MENU_STOCK', item: k })} disabled={kantin.canStock(s, k)}>+{d.batch} · {money(d.cost * d.batch)}</Btn>
+              </div>
+            )}
+            {!lock && <small className={`km-hint ${!it?.stock ? '' : price > d.base * 1.4 ? 'bad' : price <= d.base ? 'good' : ''}`}>{it?.stock ? `Maç başı ~${exp.toFixed(1)} satar, porsiyon kârı ${money(price - d.cost)}` : 'Stok yok; malzeme al'}</small>}
+          </div>
+        );
+      })}
+      <p className="note">Her gece stokun %{Math.round(kantin.SPOIL * 100)}'i bozulur; az ve sık al. Pahalı fiyat satışı hızla düşürür.</p>
+    </div>
   );
 }

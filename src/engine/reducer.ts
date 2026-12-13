@@ -16,6 +16,8 @@ import { diff } from './difficulty';
 import { canExpertise, canList, canOfferExpertise, canQuickSell, canRepair, carById, doExpertise, doList, doOfferExpertise, doQuickSell, doRepair, offerById } from './systems/gallery';
 import { buyGold, buyStock, canBuyGold, canBuyStock, canSellGold, canSellStock, sellGold, sellStock } from './systems/market';
 import { canMaintain, canUpgrade, doMaintain, doUpgrade, PRICE_MAX, PRICE_MIN } from './systems/pitch';
+import * as kantin from './systems/kantin';
+import type { MenuKey } from './types';
 
 export type Action =
   | { type: 'TICK'; minutes: number; ff?: boolean }
@@ -47,6 +49,8 @@ export type Action =
   | { type: 'CLUB_SELL'; id: string }
   | { type: 'CLUB_TACTIC'; tactic: 'savunma' | 'dengeli' | 'hucum' }
   | { type: 'CLUB_LIVE_SEEN' }
+  | { type: 'MENU_STOCK'; item: MenuKey }
+  | { type: 'MENU_PRICE'; item: MenuKey; price: number }
   | { type: 'CLUB_LIST'; id: string }
   | { type: 'CAR_EXPERTISE'; id: string }
   | { type: 'CAR_REPAIR'; id: string; defectId: string }
@@ -222,6 +226,13 @@ function stepInner(prev: GameState, action: Action): GameState {
     case 'CLUB_LIST':
       if (!s.club) return prev;
       kulup.toggleList(s, action.id);
+      break;
+    case 'MENU_STOCK':
+      if (kantin.canStock(s, action.item)) return prev;
+      kantin.stock(s, action.item);
+      break;
+    case 'MENU_PRICE':
+      kantin.setPrice(s, action.item, action.price);
       break;
     case 'CLUB_LIVE_SEEN':
       if (!s.club?.live) return prev;

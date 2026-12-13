@@ -100,6 +100,8 @@ export interface Team {
   active: boolean;
 }
 
+export type MenuKey = 'tost' | 'gozleme' | 'kumpir';
+
 export interface PitchSlot {
   hour: number;
   price: Money;
@@ -127,6 +129,8 @@ export interface Pitch {
   /** Telefonla gelen rezervasyon: sor = kart aç, yaz = direkt yaz, kapora = kapora iste */
   bookingPolicy?: 'sor' | 'yaz' | 'kapora';
   /** Son dakika iptalinde kart açılmadığı günler için kural: kabul et ya da yerine takım ara */
+  /** Kantin menüsü: fiyat ve stok */
+  menu?: Partial<Record<MenuKey, { price: Money; stock: number }>>;
   cancelRule?: 'kabul' | 'bul';
   /** İptal kartının en son açıldığı gün (kart en çok 3 günde bir gelir) */
   cancelCardDay?: number;
@@ -295,6 +299,8 @@ export interface Outcome { won: boolean; title: string; text: string; netWorth: 
 export interface GameState {
   /** Usta defterinden gelen kalıcı avantajlar */
   perks?: string[];
+  /** Son haftalık çarşı sırası */
+  carsiRank?: number;
   version: 3;
   difficulty?: 'kolay' | 'normal' | 'zor';
   seed: number;

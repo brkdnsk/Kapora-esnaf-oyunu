@@ -57,7 +57,7 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
   useEffect(() => {
     const root = svg.current;
     if (!root) return;
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lite');
     const n = mode === 'match' ? 10 : mode === 'school' ? 7 : 2;
     const movers: Mover[] = Array.from({ length: n }, (_, i) => {
       const side = (i % 2) as 0 | 1;
@@ -301,6 +301,31 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
             <text x={W / 2} y={TOP + 64} textAnchor="middle">GOL!</text>
           </g>
         )}
+        {/* kulüp süsü: bayrak dizisi ve tribün pankartı */}
+        {s.club && (
+          <g className="bunting" aria-hidden>
+            <path d={`M${TL - 18},${TOP - 8} Q${(TL + TR) / 2},${TOP + 16} ${TR + 18},${TOP - 8}`} fill="none" stroke="#c9d3cc" strokeOpacity="0.5" strokeWidth="0.8" />
+            {Array.from({ length: 13 }).map((_, i) => {
+              const u = (i + 0.5) / 13;
+              const x = TL - 18 + u * (TR - TL + 36);
+              const y = TOP - 8 + 12 * (1 - (2 * u - 1) ** 2) - 2;
+              return <path key={i} className="flag" d={`M${x - 4},${y} L${x + 4},${y} L${x},${y + 8} Z`} fill={i % 2 ? s.club!.color : '#f4f4f4'} style={{ ['--i' as string]: i % 5 }} />;
+            })}
+            {e('tribun') > 0 && (
+              <g>
+                <rect x={(TL + TR) / 2 - 46} y={38} width="92" height="11" rx="2" fill={s.club.color} opacity="0.92" />
+                <text x={(TL + TR) / 2} y={46.4} textAnchor="middle" fontSize="7.5" fontWeight="800" fill="#10170f" letterSpacing="0.6">{s.club.name.toLocaleUpperCase('tr-TR').slice(0, 20)}</text>
+              </g>
+            )}
+            {s.club.tier >= 3 && [TL - 24, TR + 24].map((x, i) => (
+              <g key={i}>
+                <line x1={x} y1={TOP + 4} x2={x} y2={TOP - 34} stroke="#9aa69e" strokeWidth="1.2" />
+                <path className="flag" d={`M${x},${TOP - 34} l14,4 l-14,4 Z`} fill={s.club!.color} style={{ ['--i' as string]: i * 2 }} />
+              </g>
+            ))}
+          </g>
+        )}
+
       </svg>
 
       {bizOwned.length > 0 && (

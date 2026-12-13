@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { ArrowUpCircle, Link2, Lock, Store, Target, TrendingUp } from 'lucide-react';
+import { ArrowUpCircle, Link2, Lock, Store, Target, TrendingUp, Trophy } from 'lucide-react';
 import { BIZ_ICO, Ico } from '../icons';
-import { biz, career, finance, money, type BizId } from '../../engine';
+import { biz, carsi, career, finance, money, moneyShort, type BizId } from '../../engine';
 import { Bar, Btn, Card } from '../common';
 import { useGame, useS } from '../store';
 import { YatirimView } from './Yatirim';
@@ -164,6 +164,25 @@ function SeasonGoal() {
   );
 }
 
+/** Çarşı sıralaması: mahallenin esnafıyla yarış */
+export function CarsiCard() {
+  const s = useS();
+  const rows = carsi.ranking(s);
+  return (
+    <Card title={<><Ico icon={Trophy} size={17} /> Çarşı sıralaması</>} right={<small className="muted">pazar gecesi açıklanır</small>}>
+      <ol className="carsi">
+        {rows.map((r, i) => (
+          <li key={r.name} className={r.me ? 'me' : ''}>
+            <span className={`cr-pos p${i + 1}`}>{i + 1}</span>
+            <div><b>{r.name}</b><small>{r.trade}</small></div>
+            <em className={r.net < 0 ? 'bad' : ''}>{moneyShort(r.net)}</em>
+          </li>
+        ))}
+      </ol>
+    </Card>
+  );
+}
+
 export function IslerView() {
   const [sub, setSub] = useState<'dukkan' | 'borsa'>('dukkan');
   return (
@@ -175,6 +194,7 @@ export function IslerView() {
       {sub === 'dukkan' ? (
         <>
           <SeasonGoal />
+          <CarsiCard />
           {biz.BIZ_IDS.map((id) => (
             <BizCard key={id} id={id} />
           ))}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Award, BookOpen, Car, MoonStar, SunMedium, CarFront, Download, FastForward, Goal, HardHat, Home, Menu, MessageSquare, Moon, Pause, Play, Scale, Store, Volume2, VolumeX, Wallet, FileText, Handshake, Smile } from 'lucide-react';
+import { Award, BookOpen, Car, MoonStar, SunMedium, CarFront, Download, FastForward, Goal, HardHat, Home, Menu, MessageSquare, Moon, Pause, Play, Scale, Store, Volume2, VolumeX, Save, Upload, Wallet, FileText, Handshake, Smile } from 'lucide-react';
 import { clean, Ico } from './icons';
 import { CoinFlyers } from './Coins';
 import { biz, clock, DAY_END, DIFFICULTY, finance, money, moneyShort, SCENARIO_INTRO, WEEKDAYS, weekday, type Difficulty, type GameState } from '../engine';
@@ -22,13 +22,14 @@ import { loadRecords } from './records';
 import { getTheme, setTheme } from './theme';
 import { DefterButton } from './Defter';
 import { LiveMatch, liveOpen } from './Live';
+import { SaveCodeSheet, SoundSheet, WelcomeBack } from './Settings';
 
 function useTicker() {
   const st = useGame((x) => x.state);
   const speed = useGame((x) => x.speed);
   const ff = useGame((x) => x.ff);
   const dispatch = useGame((x) => x.dispatch);
-  const paused = useGame((x) => x.menu || !!x.ask || x.careerOpen || x.lifeOpen || x.tezgahOpen || x.rankUp !== null);
+  const paused = useGame((x) => x.menu || x.welcome || !!x.ask || x.careerOpen || x.lifeOpen || x.tezgahOpen || x.rankUp !== null);
   const [hidden, setHidden] = useState(document.hidden);
   useEffect(() => {
     const on = () => setHidden(document.hidden);
@@ -80,6 +81,7 @@ function Intro() {
   const [d, setD] = useState<Difficulty>('normal');
   const [help, setHelp] = useState(false);
   const [partner, setPartner] = useState('Elif');
+  const [codeOpen, setCodeOpen] = useState(false);
   return (
     <div className="intro">
       <div className="intro-badge">ESNAF</div>
@@ -131,6 +133,8 @@ function Intro() {
           </button>
         )}
         {!pick && <DefterButton />}
+        {!pick && <button className="btn ghost" onClick={() => setCodeOpen(true)}><Ico icon={Upload} size={16} /> Kayıt kodu yükle</button>}
+        {codeOpen && <SaveCodeSheet onClose={() => setCodeOpen(false)} />}
         {!pick && <button className="btn ghost" onClick={() => setHelp(true)}><Ico icon={BookOpen} /> Nasıl oynanır?</button>}
       </div>
       {help && <HelpSheet onClose={() => setHelp(false)} />}
@@ -160,7 +164,10 @@ function MenuSheet() {
   const [m, setM] = useState(isMuted());
   const [th, setTh] = useState(getTheme());
   const [help, setHelp] = useState<null | 'nasil' | 'sozluk'>(null);
+  const [sub, setSub] = useState<null | 'ses' | 'kod'>(null);
   if (help) return <HelpSheet start={help} onClose={() => setHelp(null)} />;
+  if (sub === 'ses') return <SoundSheet onClose={() => { setSub(null); setM(isMuted()); }} />;
+  if (sub === 'kod') return <SaveCodeSheet state={s} onClose={() => setSub(null)} />;
   return (
     <div className="overlay top" onClick={() => setMenu(false)}>
       <div className="sheet menu" onClick={(e) => e.stopPropagation()}>
@@ -174,7 +181,8 @@ function MenuSheet() {
           <button className="menu-item" onClick={() => { setMenu(false); setCareer(true); }}><Ico icon={Award} size={20} /><span>Kariyer ve rütbe</span></button>
           <button className="menu-item" onClick={() => setHelp('nasil')}><Ico icon={BookOpen} size={20} /><span>Nasıl oynanır</span></button>
           <button className="menu-item" onClick={() => setHelp('sozluk')}><Ico icon={Scale} size={20} /><span>Esnaf sözlüğü</span></button>
-          <button className="menu-item" onClick={() => { setMuted(!m); setM(!m); }}><Ico icon={m ? VolumeX : Volume2} size={20} /><span>Ses {m ? 'kapalı' : 'açık'}</span></button>
+          <button className="menu-item" onClick={() => setSub('ses')}><Ico icon={m ? VolumeX : Volume2} size={20} /><span>Ses, müzik, hafif mod</span></button>
+          <button className="menu-item" onClick={() => setSub('kod')}><Ico icon={Save} size={20} /><span>Kayıt kodu (yedek)</span></button>
           <button className="menu-item" onClick={() => { const n = th === 'light' ? 'dark' : 'light'; setTheme(n); setTh(n); }}><Ico icon={th === 'light' ? SunMedium : MoonStar} size={20} /><span>Tema: {th === 'light' ? 'Gündüz' : 'Gece'}</span></button>
           <a className="menu-item" href={FEEDBACK_URL} target="_blank" rel="noreferrer"><Ico icon={MessageSquare} size={20} /><span>Geri bildirim</span></a>
         </div>
@@ -383,6 +391,7 @@ function Game() {
   const s = useS();
   const tab = useGame((x) => x.tab);
   const menu = useGame((x) => x.menu);
+  const welcome = useGame((x) => x.welcome);
   const careerOpen = useGame((x) => x.careerOpen);
   const lifeOpen = useGame((x) => x.lifeOpen);
   const tezgahOpen = useGame((x) => x.tezgahOpen);
@@ -406,6 +415,7 @@ function Game() {
       {s.phase === 'dayEnd' && <DayReportSheet />}
       {s.phase === 'over' && <EndScreen />}
       {menu && <MenuSheet />}
+      {welcome && !menu && <WelcomeBack />}
       {careerOpen && <CareerSheet />}
       {lifeOpen && <LifeSheet />}
       <RankUpSheet />
