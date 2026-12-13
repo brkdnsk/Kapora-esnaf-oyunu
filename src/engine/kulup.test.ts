@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { kulup, newGame, step, type GameState } from './index';
+import { getEventView, kulup, newGame, step, type GameState } from './index';
 
 function day(s: GameState): GameState {
   for (let i = 0; i < 400 && s.phase === 'playing'; i++) {
     if (s.negotiation) s = step(s, s.negotiation.result ? { type: 'NEG_CLOSE' } : { type: 'NEG_LEAVE' });
-    else if (s.activeEvent) s = step(s, { type: 'RESOLVE', choice: 0 });
+    else if (s.activeEvent) s = step(s, { type: 'RESOLVE', choice: Math.max(0, getEventView(s)!.choices.findIndex((c) => !c.disabled)) });
     else s = step(s, { type: 'END_DAY' });
   }
   return s.phase === 'dayEnd' ? step(s, { type: 'START_NEXT_DAY' }) : s;
