@@ -16,6 +16,7 @@ import { runFollowups } from './content/events7';
 import { lifeDailyClose, lifeEpilogue, lifeHourly } from './systems/life';
 import { gunduzHourly } from './systems/gunduz';
 import { branchesDailyClose } from './systems/sube';
+import { kompleksDailyClose } from './systems/kompleks';
 import { clubDailyClose, clubHourly } from './systems/kulup';
 import { carsiWeekly } from './systems/carsi';
 
@@ -62,6 +63,7 @@ export function maybeFinalize(s: GameState) {
   const hl = financeDailyClose(s);
   staffDailyClose(s, s.pitch.slots.filter((x) => x.status === 'oynandi').length);
   galleryDailyClose(s);
+  kompleksDailyClose(s);
   pitchDailyClose(s);
   teamsDailyClose(s);
   bizDailyClose(s);

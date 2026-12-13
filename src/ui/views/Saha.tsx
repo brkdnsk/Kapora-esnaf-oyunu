@@ -1,9 +1,9 @@
-import { clock, gunduz, hourLabel, kulup, lig, money, pitch, sube, tesis, weekday } from '../../engine';
+import { clock, gunduz, hourLabel, kompleks, kulup, lig, money, pitch, sube, tesis, weekday } from '../../engine';
 import { useEffect, useState } from 'react';
 import { Building2, Lock, Settings2, Shield, Trophy, Warehouse, X } from 'lucide-react';
 import { PitchScene } from '../Scene';
 import { isTesis, TesisGrid, TesisSheet } from '../Tesis';
-import { BranchesCard } from '../Sube';
+import { BranchesCard, KompleksCard } from '../Sube';
 import { ClubCard } from '../Kulup';
 import { LigCard, TakimlarCard } from '../Lig';
 import { clean, Ico } from '../icons';
@@ -159,7 +159,7 @@ function Hub({ onOpen }: { onOpen: (k: string) => void }) {
     { k: 'tesis', label: 'Tesisler', icon: Warehouse, locked: false, dot: worn ? 'bad' : undefined },
     { k: 'lig', label: 'Lig', icon: Trophy, locked: false, dot: lig.todayFix(s)?.today ? 'gold' : undefined },
     { k: 'kulup', label: s.club ? s.club.name : 'Kulüp', icon: Shield, locked: !s.club && !!kulup.clubLocked(s), dot: matchToday ? 'gold' : undefined },
-    { k: 'sube', label: 'Şubeler', icon: Building2, locked: !sube.branches(s).length && !!sube.branchLocked(s), dot: brBad ? 'bad' : undefined },
+    { k: 'sube', label: 'Kompleks', icon: Building2, locked: !sube.branches(s).length && !!sube.branchLocked(s) && !!kompleks.kompleksLocked(s), dot: brBad || (s.pitch.kompleks?.level && s.pitch.kompleks.condition < 40) ? 'bad' : undefined },
   ];
   return (
     <>
@@ -175,16 +175,18 @@ function Hub({ onOpen }: { onOpen: (k: string) => void }) {
       {tab === 'tesis' && <TesisGrid onOpen={onOpen} />}
       {tab === 'lig' && <><LigCard /><TakimlarCard /></>}
       {tab === 'kulup' && <ClubCard />}
-      {tab === 'sube' && <BranchesCard />}
+      {tab === 'sube' && <><KompleksCard /><BranchesCard /></>}
     </>
   );
 }
 
 export function SahaView() {
   const [open, setOpen] = useState<string | null>(null);
+  const [hubKey, setHubKey] = useState(0);
   const setTab = useGame((x) => x.setTab);
   const onPick = (w: string) => {
     if (isTesis(w)) setOpen(w);
+    else if (w === 'kompleks') { lastHub = 'sube'; document.querySelector('.hub-tabs')?.scrollIntoView({ behavior: 'smooth' }); setHubKey((n) => n + 1); }
     else if (w === 'kahvehane' || w === 'yikama' || w === 'lastikci') setTab('yatirim');
   };
   return (
@@ -194,7 +196,7 @@ export function SahaView() {
       <Ticker />
       <JobsCard />
       <Slots />
-      <Hub onOpen={setOpen} />
+      <Hub key={hubKey} onOpen={setOpen} />
       {open && <TesisSheet k={open as never} onClose={() => setOpen(null)} />}
     </div>
   );

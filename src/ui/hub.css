@@ -531,3 +531,15 @@ html.lite .sheet, html.lite .card { backdrop-filter: none !important; box-shadow
 .mv-yaz { color: #f2c14e; }
 .mv-sonbahar { color: #e59a5b; }
 .mv-kis { color: #9cc8f0; }
+
+/* ── Ana tesis (kompleks) ── */
+.kompleks { margin-bottom: 10px; }
+.kp-next { padding: 10px 12px; border-radius: 12px; background: var(--panel-2); margin: 4px 0 10px; }
+.kp-next b { font-size: 14.5px; color: var(--gold); }
+.kp-next p { margin: 3px 0 0; color: var(--text-2); font-size: 13px; line-height: 1.45; }
+.scene .k-pitch, .scene .k-dome { cursor: pointer; }
+.scene .k-dot { animation: kDot 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * -0.6s); }
+@keyframes kDot { 50% { transform: translate(4px, -2px); } }
+.lite .scene .k-dot { animation: none; }
+.scene.kx .scene-cap { left: 50%; transform: translateX(-50%); max-width: 64%; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.scene.kx .scene-cap b { font-size: 12.5px; }

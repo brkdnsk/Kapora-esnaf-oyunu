@@ -129,6 +129,8 @@ export interface PitchSlot {
   lig?: number;
 }
 
+export interface Kompleks { level: number; condition: number; invested: Money; lastMatches: number; lastNet: Money }
+
 export interface Pitch {
   basePrice: Money;
   facilities: Record<FacilityKey, Facility>;
@@ -149,6 +151,8 @@ export interface Pitch {
   led?: boolean;
   curfewTonight: boolean;
   rainTonight: boolean;
+  /** Ana tesisin ek sahaları: 1 ikinci saha, 2 kapalı saha */
+  kompleks?: Kompleks;
   /** Gündüz işleri: futbol okulu, şirket maçı, hafta sonu turnuvası */
   daytime?: { okulDay?: number; okulKids?: number; corpDay?: number; corpLeft?: number; corpWd?: number; tournament?: { day: number; teams: number; fee: number; done?: boolean } };
 }

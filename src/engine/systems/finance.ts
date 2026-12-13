@@ -1,5 +1,6 @@
 import { extrasValue } from './tesis';
 import { branchesValue } from './sube';
+import { kompleksValue } from './kompleks';
 import { clubValue } from './kulup';
 import { BAL, MAX_DAY } from '../constants';
 import { money, round } from '../format';
@@ -45,7 +46,7 @@ export function netWorth(s: GameState) {
     .reduce((a, v) => a + (v.consign ? Math.max(0, carVisibleValue(v) * 0.9 - v.consign.payout) : carVisibleValue(v) * 0.9), 0);
   // dayıya bırakılan emanet güvenli: tam sayılır; diğer alacaklar %70
   const recv = openNotes(s, 'alacak').reduce((a, n) => a + n.amount * (n.counterparty === 'Dayın' ? 1 : 0.7), 0);
-  return s.cash + cars + portfolioValue(s) + recv + bizValue(s) + extrasValue(s) + branchesValue(s) + clubValue(s) - totalDebt(s);
+  return s.cash + cars + portfolioValue(s) + recv + bizValue(s) + extrasValue(s) + branchesValue(s) + kompleksValue(s) + clubValue(s) - totalDebt(s);
 }
 
 export function payNote(s: GameState, note: Note) {

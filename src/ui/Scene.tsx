@@ -50,6 +50,8 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
   const cars = Math.min(8, (live ? 4 : night ? 2 : 1) + e('otopark') * 2);
   const crowd = live && e('tribun') ? 10 + e('tribun') * 8 : 0;
   const grass = `hsl(${118 + q / 10}, ${28 + q / 3.2}%, ${night ? 20 + q / 12 : 26 + q / 9}%)`;
+  const kLv = s.pitch.kompleks?.level ?? 0;
+  const kBusy = !!live || (night && s.pitch.slots.some((x) => x.status === 'rezerve' || x.status === 'oynaniyor'));
   const bizOwned = (['kahvehane', 'yikama', 'lastikci'] as const).filter((b) => (s.biz?.[b]?.level ?? 0) > 0);
 
   // --- hareket: oyuncular, top, gol ---
@@ -153,7 +155,7 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
   const [cx, cy] = P(0.5, 0.5);
 
   return (
-    <div className={`scene ${night ? 'night' : dusk ? 'dusk' : 'day'} ${live ? 'live' : ''}`}>
+    <div className={`scene ${night ? 'night' : dusk ? 'dusk' : 'day'} ${live ? 'live' : ''} ${kLv ? 'kx' : ''}`}>
       <svg ref={svg} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={live ? `${live.teamName} sahada` : 'Halı saha'}>
         <defs>
           <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
@@ -183,10 +185,29 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
           </g>
         ) : (
           <g opacity="0.55">
-            {[[20, 28], [52, 18], [84, 34], [250, 22], [286, 30], [318, 16]].map(([x, h], i) => (
+            {[[20, 28], [52, 18], [84, 34], [250, 22], [286, 30], [318, 16]].filter(([x]) => !(kLv >= 1 && x < 70) && !(kLv >= 2 && x > 290)).map(([x, h], i) => (
               <rect key={i} x={x} y={52 - h} width="26" height={h} fill="#0a140e" />
             ))}
             {night && [[28, 34], [60, 26], [292, 38], [324, 24]].map(([x, y], i) => <rect key={i} x={x} y={y} width="4" height="4" fill="#f3c94b" opacity="0.6" />)}
+          </g>
+        )}
+
+        {/* kompleks: ikinci açık saha (sol) ve balonlu kapalı saha (sağ) */}
+        {kLv >= 1 && (
+          <g className="k-pitch" onClick={pick('kompleks')}>
+            <path d="M9,18 L45,18 L51,50 L2,50 Z" fill={grass} stroke="#fff" strokeOpacity="0.55" strokeWidth="0.9" />
+            <line x1="27" y1="18" x2="26.5" y2="50" stroke="#fff" strokeOpacity="0.45" strokeWidth="0.7" />
+            {kBusy && [[14, 28], [22, 40], [33, 30], [40, 42]].map(([x, y], i) => <rect key={i} x={x} y={y} width="2.6" height="4" rx="1" fill={KITS[(i * 3 + 1) % KITS.length]} className="k-dot" style={{ ['--i' as string]: i }} />)}
+            {night && kBusy && [[7, 14], [47, 14]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2.2" fill="#fff4c8" className="lamp on" />)}
+            <text x="26" y="58" textAnchor="middle" className="sc-lbl">2. saha</text>
+          </g>
+        )}
+        {kLv >= 2 && (
+          <g className="k-dome" onClick={pick('kompleks')}>
+            <path d="M302,50 Q302,12 330,12 Q358,12 358,50 Z" fill={night ? '#cfe2d6' : '#dde8e1'} opacity={night ? 0.32 : 0.22} stroke="#e8f1eb" strokeOpacity="0.5" strokeWidth="0.9" />
+            {[316, 330, 344].map((x) => <path key={x} d={`M${x},50 Q${x},18 ${330 + (x - 330) * 0.3},13`} fill="none" stroke="#e8f1eb" strokeOpacity="0.25" strokeWidth="0.7" />)}
+            {night && kBusy && <ellipse cx="330" cy="40" rx="22" ry="8" fill="#ffe9a8" opacity="0.28" />}
+            <text x="330" y="58" textAnchor="middle" className="sc-lbl">Kapalı</text>
           </g>
         )}
 

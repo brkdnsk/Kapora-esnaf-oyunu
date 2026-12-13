@@ -16,6 +16,7 @@ import { diff } from './difficulty';
 import { galleryOpen, canExpertise, canList, canOfferExpertise, canQuickSell, canRepair, carById, doExpertise, doList, doOfferExpertise, doQuickSell, doRepair, offerById } from './systems/gallery';
 import * as dayi from './systems/dayi';
 import * as lig from './systems/lig';
+import * as kompleks from './systems/kompleks';
 import { canMaintain, canUpgrade, doMaintain, doUpgrade, PRICE_MAX, PRICE_MIN } from './systems/pitch';
 import * as kantin from './systems/kantin';
 import type { MenuKey } from './types';
@@ -41,6 +42,8 @@ export type Action =
   | { type: 'BRANCH_OPEN'; semt: SemtId; manager: Branch['manager'] }
   | { type: 'BRANCH_UPGRADE'; id: string }
   | { type: 'BRANCH_MAINT'; id: string }
+  | { type: 'KOMPLEKS_BUILD' }
+  | { type: 'KOMPLEKS_MAINT' }
   | { type: 'BIZ_ADDON'; id: BizId; addon: string }
   | { type: 'BIZ_MODE'; id: BizId; mode: string }
   | { type: 'TIRES_BUY'; n: number }
@@ -260,6 +263,14 @@ function stepInner(prev: GameState, action: Action): GameState {
       sube.maintainBranch(s, b);
       break;
     }
+    case 'KOMPLEKS_BUILD':
+      if (kompleks.canBuild(s)) return prev;
+      kompleks.build(s);
+      break;
+    case 'KOMPLEKS_MAINT':
+      if (kompleks.canMaintain(s)) return prev;
+      kompleks.maintain(s);
+      break;
     case 'EXTRA_MAINT':
       if (tesis.canMaintainExtras(s)) return prev;
       spend = tesis.maintainExtras(s);
