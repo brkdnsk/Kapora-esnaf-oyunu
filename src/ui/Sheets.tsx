@@ -1,5 +1,5 @@
-import { career, DIFFICULTY, finance, getEventView, life, money, moneyShort, signedMoney, type GameState, type TxCategory } from '../engine';
-import { ArrowRight, CarFront, Heart, Home, Medal, Share2, Smile, Sun, TrendingDown, Trophy, Users } from 'lucide-react';
+import { career, DIFFICULTY, finance, getEventView, life, lig, money, moneyShort, signedMoney, sonsuz, type GameState, type TxCategory } from '../engine';
+import { ArrowRight, Building2, CarFront, Gift, Heart, Home, Infinity as InfinityIco, Medal, Shield, Share2, Smile, Sun, TrendingDown, Trophy, Users, type LucideIcon } from 'lucide-react';
 import { eventIcon, Ico } from './icons';
 import { Btn } from './common';
 import { useGame, useS } from './store';
@@ -119,6 +119,7 @@ export function DayReportSheet() {
             ))}
           </div>
         </div>
+        <NightSummary s={s} day={r.day} />
         {s.career && (
           <div className="day-career">
             <div>
@@ -150,6 +151,46 @@ export function DayReportSheet() {
           <Ico icon={Sun} /> {r.day + 1}. güne başla
         </Btn>
       </div>
+    </div>
+  );
+}
+
+/** Gün sonu: ana sahanın dışında bu gece ne oldu (ek sahalar, şubeler, lig, kulüp, haftalık hedef, sandık) */
+function NightSummary({ s, day }: { s: GameState; day: number }) {
+  const rows: { icon: LucideIcon; text: string; val?: string; tone?: 'good' | 'bad' | 'gold' }[] = [];
+  const k = s.pitch.kompleks;
+  if (k?.level) rows.push({ icon: Building2, text: `Ek sahalar: ${k.lastMatches} maç`, val: signedMoney(k.lastNet), tone: k.lastNet >= 0 ? 'good' : 'bad' });
+  const br = s.branches ?? [];
+  if (br.length) {
+    const net = br.reduce((a, b) => a + b.lastNet, 0);
+    rows.push({ icon: Building2, text: `Şubeler: ${br.reduce((a, b) => a + b.lastMatches, 0)} maç`, val: signedMoney(net), tone: net >= 0 ? 'good' : 'bad' });
+  }
+  const L = s.lig;
+  const f = L?.fix.find((x) => x.day === day && x.gh !== undefined);
+  if (L && f) rows.push({ icon: Trophy, text: `Lig: ${lig.teamName(s, f.h)} ${f.gh}–${f.ga} ${lig.teamName(s, f.a)}`, val: L.done ? `Şampiyon ${L.history[L.history.length - 1]?.champ ?? ''}` : `Lider ${lig.table(s)[0]?.name ?? ''}`, tone: L.done ? 'gold' : undefined });
+  const c = s.club;
+  if (c?.lastResult && c.live?.day === day) {
+    const { gf, ga, opp } = c.lastResult;
+    rows.push({ icon: Shield, text: `${c.name} – ${opp}`, val: `${gf}–${ga} ${gf > ga ? 'galibiyet' : gf === ga ? 'beraberlik' : 'yenilgi'}`, tone: gf > ga ? 'good' : gf < ga ? 'bad' : undefined });
+  }
+  if (s.endless && s.weekly) {
+    const n = s.weekly.goals.filter((g) => g.done).length;
+    rows.push({ icon: InfinityIco, text: `${s.weekly.week + 1}. haftanın hedefleri`, val: `${n}/${s.weekly.goals.length}`, tone: n === s.weekly.goals.length ? 'good' : undefined });
+  }
+  const stars = sonsuz.weekStars(s);
+  if (day % 7 === 0) rows.push({ icon: Gift, text: stars >= sonsuz.CHEST_STARS ? 'Haftalık sandık kazandın' : 'Hafta bitti, sandık çıkmadı', val: `${stars}/${sonsuz.CHEST_STARS} tam gün`, tone: stars >= sonsuz.CHEST_STARS ? 'gold' : undefined });
+  else if (stars > 0) rows.push({ icon: Gift, text: 'Haftalık sandık', val: `${stars}/${sonsuz.CHEST_STARS} tam gün · ${7 - (day % 7)} gün kaldı` });
+  if (!rows.length) return null;
+  return (
+    <div className="night-sum">
+      <h4 className="report-sub">Gecenin özeti</h4>
+      {rows.map((x, i) => (
+        <div key={i} className="ns-row">
+          <Ico icon={x.icon} size={15} />
+          <span>{x.text}</span>
+          {x.val && <b className={x.tone ?? ''}>{x.val}</b>}
+        </div>
+      ))}
     </div>
   );
 }

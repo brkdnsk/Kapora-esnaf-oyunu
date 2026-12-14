@@ -86,7 +86,7 @@ export function kompleksDailyClose(s: GameState) {
   }
   const cost = 1500 * kinds.length + matches * 200;
   addCash(s, income, 'saha', `Ek sahalar: ${matches} maç`);
-  addCash(s, -cost, 'saha', 'Ek sahalar: elektrik, sahacı');
+  addCash(s, -cost, 'fatura', 'Ek sahalar: elektrik, sahacı');
   k.lastMatches = matches;
   k.lastNet = Math.round(income - cost);
   k.condition = clamp(k.condition - (0.8 + matches * 0.3), 0, 100);

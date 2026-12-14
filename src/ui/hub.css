@@ -587,3 +587,11 @@ html.lite .sheet, html.lite .card { backdrop-filter: none !important; box-shadow
 @keyframes chestPop { from { transform: scale(.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .chest-sw { display: block; width: 46px; height: 46px; border-radius: 12px; box-shadow: 0 0 0 3px #fff3; }
 .lite .chest-box, .lite .scene-paint.gift { animation: none; }
+
+/* ── Gün sonu: gecenin özeti ── */
+.night-sum { display: flex; flex-direction: column; gap: 5px; margin-top: 4px; }
+.ns-row { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: center; padding: 7px 10px; border-radius: 10px; background: var(--panel-2); font-size: 13px; }
+.ns-row svg { color: var(--muted); }
+.ns-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ns-row b { font-size: 12.5px; white-space: nowrap; }
+.ns-row b.good { color: var(--good); } .ns-row b.bad { color: var(--bad); } .ns-row b.gold { color: var(--gold); }
