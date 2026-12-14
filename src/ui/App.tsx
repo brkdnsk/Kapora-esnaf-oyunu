@@ -1,3 +1,5 @@
+import { NamePick, NameSheet } from './SahaAdi';
+import { Signpost } from 'lucide-react';
 import { useTween } from './common';
 import { useEffect, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
@@ -85,6 +87,7 @@ function Intro() {
   const [d, setD] = useState<Difficulty>('normal');
   const [help, setHelp] = useState(false);
   const [partner, setPartner] = useState('Elif');
+  const [name, setName] = useState('');
   const [codeOpen, setCodeOpen] = useState(false);
   return (
     <div className="intro">
@@ -100,6 +103,7 @@ function Intro() {
         </div>
       ) : (
         <>
+        <NamePick value={name} onChange={setName} />
         <div className="diffs">
           {(Object.keys(DIFFICULTY) as Difficulty[]).map((k) => (
             <button key={k} className={`diff ${d === k ? 'on' : ''}`} onClick={() => setD(k)}>
@@ -125,7 +129,7 @@ function Intro() {
           </button>
         ) : (
           <>
-            <button className="btn primary big" onClick={() => newGame(d, partner)}>
+            <button className="btn primary big" onClick={() => newGame(d, partner, undefined, name)}>
               {DIFFICULTY[d].label} başla
             </button>
             <button className="btn ghost" onClick={() => setPick(false)}>Geri</button>
@@ -169,22 +173,24 @@ function MenuSheet() {
   const [m, setM] = useState(isMuted());
   const [th, setTh] = useState(getTheme());
   const [help, setHelp] = useState<null | 'nasil' | 'sozluk'>(null);
-  const [sub, setSub] = useState<null | 'ses' | 'kod'>(null);
+  const [sub, setSub] = useState<null | 'ses' | 'kod' | 'ad'>(null);
   if (help) return <HelpSheet start={help} onClose={() => setHelp(null)} />;
   if (sub === 'ses') return <SoundSheet onClose={() => { setSub(null); setM(isMuted()); }} />;
+  if (sub === 'ad') return <NameSheet onClose={() => setSub(null)} />;
   if (sub === 'kod') return <SaveCodeSheet state={s} onClose={() => setSub(null)} />;
   return (
     <div className="overlay top" onClick={() => setMenu(false)}>
       <div className="sheet menu" onClick={(e) => e.stopPropagation()}>
         <div className="menu-h">
           <small>Oyun duraklatıldı</small>
-          <h2>Gün {s.day} · {clock(s.minute)}</h2>
+          <h2>{s.sahaAdi ?? `Gün ${s.day}`} · {clock(s.minute)}</h2>
           <span className="muted">{DIFFICULTY[s.difficulty ?? 'normal'].label} · {s.day}. gün · bölüm {career.chapterNo(s)} · oyun kayıtlı</span>
         </div>
         <button className="btn primary big" onClick={() => setMenu(false)}><Ico icon={Play} /> Devam et</button>
         <div className="menu-grid">
           <button className="menu-item" onClick={() => { setMenu(false); setCareer(true); }}><Ico icon={Award} size={20} /><span>Kariyer ve rütbe</span></button>
           <button className="menu-item" onClick={() => setHelp('nasil')}><Ico icon={BookOpen} size={20} /><span>Nasıl oynanır</span></button>
+          <button className="menu-item" onClick={() => setSub('ad')}><Ico icon={Signpost} size={20} /><span>Sahanın adı</span></button>
           <button className="menu-item" onClick={() => useGame.getState().startRehber()}><Ico icon={MessageSquare} size={20} /><span>Dayının turu</span></button>
           <button className="menu-item" onClick={() => setHelp('sozluk')}><Ico icon={Scale} size={20} /><span>Esnaf sözlüğü</span></button>
           <button className="menu-item" onClick={() => setSub('ses')}><Ico icon={m ? VolumeX : Volume2} size={20} /><span>Ses, müzik, hafif mod</span></button>
@@ -230,7 +236,7 @@ function TopBar() {
       <div className="tb-row">
         <button className="tb-day" onClick={() => setMenu(true)}>
           <b>Gün {s.day}<small>{s.endless ? ` · ${sonsuz.weekNo(s)}. hf` : `/${finance.seasonEnd(s)}`}</small></b>
-          <span>{WEEKDAYS[weekday(s.day)]} · <em className={`mv mv-${mevsim.mevsimOf(s)}`}>{mevsim.MEVSIM[mevsim.mevsimOf(s)].label}</em> · {DIFFICULTY[s.difficulty ?? 'normal'].label}</span>
+          <span>{s.sahaAdi ? <em className="tb-name">{s.sahaAdi}</em> : DIFFICULTY[s.difficulty ?? 'normal'].label} · {WEEKDAYS[weekday(s.day)]} · <em className={`mv mv-${mevsim.mevsimOf(s)}`}>{mevsim.MEVSIM[mevsim.mevsimOf(s)].label}</em></span>
         </button>
         <div className="tb-clock">{clock(s.minute)}</div>
         <button className="tb-menu" onClick={() => setMenu(true)} aria-label="Menü"><Ico icon={Menu} size={18} /></button>

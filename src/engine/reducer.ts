@@ -4,7 +4,7 @@ import { canTakeOpp, canTezgah, doTezgah, takeOpp, touch } from './systems/rhyth
 import { advance, maybeFinalize, startNextDay } from './clock';
 import { DAY_END } from './constants';
 import { ensureDefsLoaded, resolveEvent } from './events';
-import { CARD_REST, pullQueue } from './helpers';
+import { CARD_REST, cleanName, log, pullQueue } from './helpers';
 import type { BizId, Branch, ExtraKey, FacilityKey, GameState, PayMode, SemtId } from './types';
 import * as tesis from './systems/tesis';
 import * as sube from './systems/sube';
@@ -53,6 +53,7 @@ export type Action =
   | { type: 'BRANCH_DEAL'; id: string; deal: 'maas' | 'yuzde' | 'kira' }
   | { type: 'ARSA_BUY' }
   | { type: 'ANLIK'; id: AnlikId }
+  | { type: 'SAHA_ADI'; name: string }
   | { type: 'ARSA_SELL' }
   | { type: 'CONTRACT_ACCEPT'; id: string }
   | { type: 'CONTRACT_DECLINE'; id: string }
@@ -294,6 +295,13 @@ function stepInner(prev: GameState, action: Action): GameState {
       const b = sube.branchById(s, action.id);
       if (!b || sube.canMaintainBranch(s, b)) return prev;
       sube.maintainBranch(s, b);
+      break;
+    }
+    case 'SAHA_ADI': {
+      const n = cleanName(action.name).trim();
+      if (n.length < 2 || n === s.sahaAdi) return prev;
+      s.sahaAdi = n;
+      log(s, `Tabelayı astın: ${n}`, 'good');
       break;
     }
     case 'ANLIK':

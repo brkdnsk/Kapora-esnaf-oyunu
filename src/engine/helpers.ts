@@ -18,6 +18,10 @@ export function log(s: GameState, text: string, tone: Tone = 'info') {
 export const adjTrust = (s: GameState, d: number) => (s.trust = clamp(s.trust + d, 0, 100));
 export const adjSat = (s: GameState, d: number) => (s.satisfaction = clamp(s.satisfaction + d, 0, 100));
 
+/** Sahanın adı: harf, rakam ve boşluk; en çok 22 karakter */
+export const cleanName = (v: string) => v.replace(/[^\p{L}\p{N} '.&-]/gu, '').replace(/\s+/g, ' ').trimStart().slice(0, 22);
+export const sahaAdi = (s: GameState) => s.sahaAdi?.trim() || 'Mahallenin Sahası';
+
 export const uid = (s: GameState, prefix: string) => `${prefix}${++s.uidCounter}`;
 
 export function queueEvent(s: GameState, defId: string, ctx: Record<string, any> = {}) {

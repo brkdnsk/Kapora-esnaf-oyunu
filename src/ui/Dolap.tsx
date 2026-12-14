@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Gift, Lock, Paintbrush, Sparkles, X } from 'lucide-react';
 import { Btn, Overlay } from './common';
+import { cleanName } from '../engine';
 import { Crest, inkFor } from './Crest';
 import { Ico } from './icons';
 import { sfx, buzz } from './sfx';
@@ -8,7 +9,8 @@ import { useGame, useS } from './store';
 import { ALL_ITEMS, BANNERS, COLORS, CRESTS, FLAGS, KIND_LABEL, LOCKED_ITEMS, PATTERNS, useStil, type FlagShape, type Item, type Stil } from './stil';
 
 /** Pankart yazısı: boşsa kulüp adı ya da sahanın adı */
-export const bannerText = (st: Stil, club?: string) => (st.text.trim() || club || 'MAHALLENİN SAHASI').toLocaleUpperCase('tr-TR').slice(0, 22);
+/** Pankart: sahanın adı varsa o; yoksa eski serbest yazı, kulüp adı */
+export const bannerText = (st: Stil, name?: string, club?: string) => (name?.trim() || st.text.trim() || club || 'MAHALLENİN SAHASI').toLocaleUpperCase('tr-TR').slice(0, 22);
 
 /** Forma: gövde + kollar, desen kumaşa kırpılır */
 export function Kit({ st, size = 70, id = 'kit' }: { st: Stil; size?: number; id?: string }) {
@@ -138,7 +140,7 @@ export function DolapSheet({ onClose }: { onClose: () => void }) {
         <svg viewBox="0 0 130 34" width="170" aria-hidden>
           <path d="M2,4 Q65,16 128,4" fill="none" stroke="#c9d3cc" strokeOpacity="0.5" strokeWidth="0.6" />
           {Array.from({ length: 9 }, (_, i) => { const u = (i + 0.5) / 9; const x = 2 + u * 126; const y = 4 + 12 * (1 - (2 * u - 1) ** 2) * 0.5; return <path key={i} d={flagPath(st.flag, x, y, 5, 9)} fill={i % 2 ? st.c2 : st.c1} />; })}
-          <Banner st={st} text={bannerText(st, s.club?.name)} cx={65} y={20} w={110} h={12} />
+          <Banner st={st} text={bannerText(st, s.sahaAdi, s.club?.name)} cx={65} y={20} w={110} h={12} />
         </svg>
       </div>
       <h4 className="sec">Ana renk</h4>
@@ -151,10 +153,21 @@ export function DolapSheet({ onClose }: { onClose: () => void }) {
       <Swatches items={FLAGS} value={st.flag} onPick={(v) => set({ flag: v as Stil['flag'] })} />
       <h4 className="sec">Pankart</h4>
       <Swatches items={BANNERS} value={st.banner} onPick={(v) => set({ banner: v as Stil['banner'] })} />
-      <input className="dl-text" maxLength={22} placeholder={s.club?.name ?? 'MAHALLENİN SAHASI'} value={st.text} onChange={(e) => set({ text: e.target.value })} aria-label="Pankart yazısı" />
+      <NameField />
       <h4 className="sec">Arma</h4>
       <Swatches items={CRESTS} value={st.crest} onPick={(v) => set({ crest: v as Stil['crest'] })} />
       <p className="note">Kilitli süsler haftalık sandıktan çıkar: bir haftada en az 3 gün günün üç işini bitir. Dolap: {got}/{total}. Süsler bütün oyunlarda geçerli{s.club ? '; ana renk kulübünün rengi olur' : ''}.</p>
     </Overlay>
+  );
+}
+
+/** Pankart yazısı = sahanın adı; yazarken önizlenir, bırakınca tabelaya da işlenir */
+function NameField() {
+  const s = useS();
+  const dispatch = useGame((x) => x.dispatch);
+  const [v, setV] = useState(s.sahaAdi ?? '');
+  const commit = () => { if (v.trim().length >= 2 && v.trim() !== s.sahaAdi) dispatch({ type: 'SAHA_ADI', name: v }); };
+  return (
+    <input className="dl-text" maxLength={22} placeholder="Sahanın adı" value={v} onChange={(e) => setV(cleanName(e.target.value))} onBlur={commit} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} aria-label="Sahanın adı (pankart)" />
   );
 }

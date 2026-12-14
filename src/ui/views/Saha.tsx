@@ -1,3 +1,4 @@
+import { NameCard } from '../SahaAdi';
 import { clock, gunduz, hourLabel, kompleks, kulup, lig, money, moneyShort, pitch, sube, tesis, weekday } from '../../engine';
 import { useEffect, useRef, useState } from 'react';
 import { Building2, Lock, Settings2, Shield, Trophy, Warehouse, X } from 'lucide-react';
@@ -229,6 +230,7 @@ export function SahaView() {
   return (
     <div className="stack">
       <PitchScene onPick={onPick} />
+      <NameCard />
       <TutorialCard />
       <Ticker />
       <AjandaStrip />

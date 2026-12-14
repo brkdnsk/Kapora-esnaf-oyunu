@@ -94,6 +94,7 @@ export function DayReportSheet() {
   return (
     <div className="overlay">
       <div className="sheet report">
+        {s.sahaAdi && <small className="report-name">{s.sahaAdi}</small>}
         <h2>{r.day}. gün kapandı</h2>
         {r.startNet !== undefined && r.endNet !== undefined ? (
           <>

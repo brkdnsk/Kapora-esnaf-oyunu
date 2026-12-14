@@ -344,7 +344,7 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
             const y = TOP - 8 + 12 * (1 - (2 * u - 1) ** 2) - 2;
             return <path key={i} className="flag" d={flagPath(st.flag, x, y)} fill={i % 2 ? st.c1 : st.c2} style={{ ['--i' as string]: i % 5 }} />;
           })}
-          <Banner st={st} text={bannerText(st, s.club?.name)} cx={(TL + TR) / 2} y={e('tribun') > 0 ? 38 : 40} w={92} h={11} />
+          <Banner st={st} text={bannerText(st, s.sahaAdi, s.club?.name)} cx={(TL + TR) / 2} y={e('tribun') > 0 ? 38 : 40} w={92} h={11} />
           {s.club && s.club.tier >= 3 && [TL - 24, TR + 24].map((x, i) => (
             <g key={i}>
               <line x1={x} y1={TOP + 4} x2={x} y2={TOP - 34} stroke="#9aa69e" strokeWidth="1.2" />

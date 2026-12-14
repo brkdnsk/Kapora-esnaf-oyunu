@@ -1,6 +1,6 @@
 import { newlyOpened } from './unlocks';
 import { create } from 'zustand';
-import { career, moneyShort, newGame, step, upgradeSave, YENI_GOTO, type Action, type Difficulty, type GameState, type LogEntry, type TxCategory } from '../engine';
+import { career, moneyShort, newGame, step, upgradeSave, YENI_GOTO, type Action, type Difficulty, type GameState, type LogEntry, type TxCategory, cleanName } from '../engine';
 import type { MiniId } from '../engine/systems/mini';
 
 import { buzz, sfx } from './sfx';
@@ -172,7 +172,7 @@ interface Store {
   dolapReq: number;
   openDolap: () => void;
   dispatch: (a: Action) => void;
-  newGame: (d?: Difficulty, partner?: string, endless?: boolean) => void;
+  newGame: (d?: Difficulty, partner?: string, endless?: boolean, name?: string) => void;
   loadSave: () => boolean;
   /** Kayıt kodundan gelen oyunu yükle */
   loadState: (s: GameState) => void;
@@ -322,8 +322,10 @@ export const useGame = create<Store>((set, get) => ({
     if (a.type === 'NEG_CLOSE' || a.type === 'NEG_LEAVE') get().seeHint('arac_alicisi');
     save(next);
   },
-  newGame: (d, partner, endless) => {
+  newGame: (d, partner, endless, name) => {
     const s = newGame(undefined, d ?? get().state?.difficulty ?? 'normal', partner?.trim() || 'Elif', loadDefter().owned, !!endless);
+    const nm = cleanName(name ?? '').trim();
+    if (nm.length >= 2) s.sahaAdi = nm;
     const reh = loadReh();
     // ilk oyunda dayı turu; sonraki oyunlarda ilk günlerin lafları yeniden başlar (kapatılmadıysa)
     set({ state: s, tab: 'saha', speed: 1, ff: false, toasts: [], tut: [], tutHidden: false, rehber: reh.tourDone && reh.tourV === TOUR_V ? null : 0, tipsSeen: [], tip: null });

@@ -8,7 +8,7 @@ export * as pitch from './systems/pitch';
 export * as gallery from './systems/gallery';
 export * as finance from './systems/finance';
 export * as dayi from './systems/dayi';
-export { weekday } from './helpers';
+export { weekday, sahaAdi, cleanName } from './helpers';
 export { DIFFICULTY, type Difficulty } from './difficulty';
 export * as negotiation from './systems/negotiation';
 export * as staff from './systems/staff';
