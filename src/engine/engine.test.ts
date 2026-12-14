@@ -33,11 +33,12 @@ describe('motor', () => {
     expect(getEventView(after)?.choices.length).toBeGreaterThan(0);
   });
 
-  it('30 gün çökmeden biter', () => {
+  it('30 gün çökmeden oynanır; oyun 30. günde bitmez, yalnızca batınca biter', () => {
     for (const seed of [1, 2, 3, 4, 5]) {
       const s = playGame(seed);
-      expect(s.phase).toBe('over');
-      expect(s.outcome).not.toBeNull();
+      expect(s.day).toBeGreaterThanOrEqual(30);
+      if (s.phase === 'over') expect(s.outcome?.won).toBe(false);
+      else expect(s.phase).toBe('dayEnd');
     }
   });
 });
@@ -83,6 +84,8 @@ describe('işletmeler ve sezon', () => {
   it('kahvehane açılır, saat saat müşteri alır, gün sonunda gider düşer', async () => {
     const { newGame: ng, step: st, biz: B } = await import('./index');
     let s = ng(7);
+    s.endless = false;
+    s.weekly = undefined;
     s.day = 5;
     s.cash = 200000;
     s = st(s, { type: 'BIZ_OPEN', id: 'kahvehane', senet: false });

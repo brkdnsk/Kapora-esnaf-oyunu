@@ -404,8 +404,10 @@ export interface GameState {
     /** Günün üç işi tamamlandığında işaretlenen gün */
     allDay?: number;
   };
-  /** Sonsuz mod: bölüm sonunda oyun bitmez, her hafta 3 hedef */
+  /** Yeni yapı: oyun 30. günde bitmez, yalnızca batınca biter; her hafta 3 hedef (eski kayıtlarda yok) */
   endless?: boolean;
+  /** Şu anki bölüm hedefi (1'den başlar) */
+  chapter?: number;
   weekly?: Weekly;
   /** Açılmayı bekleyen haftalık sandıklar */
   chests?: number;

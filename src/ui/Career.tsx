@@ -12,12 +12,12 @@ export function RankStrip() {
   const setCareer = useGame((x) => x.setCareer);
   const r = career.rankOf(s);
   const p = career.rankProgress(s);
-  const ch = career.chapterOf(finance.season(s));
+  const ch = career.chapterOf(career.chapterNo(s));
   return (
     <button className="rank-strip" onClick={() => setCareer(true)} aria-label="Kariyer">
       <span className="rank-badge"><Ico icon={Award} size={14} /> {r.name}</span>
       <span className="rank-bar"><i style={{ width: `${Math.round(p.pct * 100)}%` }} /></span>
-      <span className="rank-ch">{s.endless ? `Sonsuz mod · ${sonsuz.weekNo(s)}. hafta` : `Bölüm ${ch.n} · ${ch.title}`}</span>
+      <span className="rank-ch">Bölüm {ch.n} · {ch.title}</span>
     </button>
   );
 }
@@ -132,7 +132,7 @@ export function WeeklyCard() {
 
 /** Bölümler: nerede olduğunu ve önde ne olduğunu gösterir */
 export function CareerRoad({ s }: { s: GameState }) {
-  const sn = finance.season(s);
+  const sn = career.chapterNo(s);
   const cleared = s.phase === 'over' && s.outcome?.won ? sn : sn - 1;
   return (
     <ol className="road">
@@ -142,7 +142,7 @@ export function CareerRoad({ s }: { s: GameState }) {
           <li key={c.n} className={st}>
             <span className="road-dot">{st === 'done' ? <Ico icon={Check} size={14} /> : st === 'next' ? <Ico icon={Lock} size={12} /> : c.n}</span>
             <div>
-              <b>{c.n}. {c.title} <em className={`mv mv-${mevsim.ORDER[(c.n - 1) % 4]}`}>· {mevsim.MEVSIM[mevsim.ORDER[(c.n - 1) % 4]].label}</em></b>
+              <b>{c.n}. {c.title}</b>
               <small>{c.goal}</small>
             </div>
           </li>
@@ -151,8 +151,8 @@ export function CareerRoad({ s }: { s: GameState }) {
       <li className={cleared >= career.FINAL_CHAPTER ? 'done' : 'next'}>
         <span className="road-dot"><Ico icon={Flag} size={13} /></span>
         <div>
-          <b>Serbest sezonlar</b>
-          <small>Kariyerin bitince rekor kovala.</small>
+          <b>Rekor</b>
+          <small>Kariyer bitince de oyun sürer: her yeni bölümün hedefi bir öncekinden büyük.</small>
         </div>
       </li>
     </ol>

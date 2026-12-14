@@ -22,8 +22,9 @@ export const hasPerk = (s: GameState, id: string) => !!s.perks?.includes(id);
 /** Oyun sonunda deftere yazılacak puan */
 export function earnedPoints(s: GameState) {
   const xp = s.career?.xp ?? 0;
-  const won = !!s.outcome?.won;
-  return Math.max(1, Math.floor(xp / 40) + Math.floor(s.day / 2) + (won ? 15 : 0));
+  // tamamlanan her bölüm 15 puan (eski kayıtta kazanılmış sezon da sayılır)
+  const chapters = Math.max(0, (s.chapter ?? s.season ?? 1) - 1) + (s.outcome?.won ? 1 : 0);
+  return Math.max(1, Math.floor(xp / 40) + Math.floor(s.day / 2) + 15 * chapters);
 }
 
 /** Yeni oyunun başında kalıcı avantajları uygula */

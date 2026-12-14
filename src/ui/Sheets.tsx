@@ -9,7 +9,7 @@ import { makeShareCard } from './shareCard';
 
 async function share(s: ReturnType<typeof useS>, notify: (t: string, tone?: 'good' | 'warn') => void) {
   const o = s.outcome!;
-  const text = `Esnaf oyununda ${DIFFICULTY[s.difficulty ?? 'normal'].label} zorlukta ${o.won ? `${finance.season(s)}. sezonu kazandım` : `${s.day}. günde battım`}: net durum ${money(o.netWorth)}. Sen kaç gün dayanırsın?`;
+  const text = `Esnaf oyununda ${DIFFICULTY[s.difficulty ?? 'normal'].label} zorlukta ${o.won ? `${finance.season(s)}. sezonu kazandım` : `${s.day}. gün dayandım, ${career.chapterNo(s)}. bölüme kadar geldim`}: net durum ${money(o.netWorth)}. Sen kaç gün dayanırsın?`;
   const url = 'https://brkdnsk.github.io/Kapora-esnaf-oyunu/';
   try {
     // önce görsel kart: destekleyen telefonlarda resim olarak paylaşılır
@@ -227,6 +227,7 @@ export function EndScreen() {
         <p>{o.text}</p>
         <div className="kpis">
           <div><small>Gün</small><b>{s.day}</b></div>
+          <div><small>Bölüm</small><b>{career.chapterNo(s)}</b></div>
           <div><small>Kasa</small><b>{money(s.cash)}</b></div>
           <div><small>Net durum</small><b className={o.netWorth >= 0 ? 'good' : 'bad'}>{money(o.netWorth)}</b></div>
           <div><small>Protesto</small><b>{s.protests}</b></div>
@@ -236,12 +237,12 @@ export function EndScreen() {
         <CareerRoad s={s} />
         {o.won && (
           <>
-            <Btn kind="primary big" onClick={() => dispatch({ type: 'CONTINUE_SEASON' })}>{nextSn <= career.FINAL_CHAPTER ? `${nextSn}. bölüme geç` : 'Sonsuz moda geç'} <Ico icon={ArrowRight} /></Btn>
+            <Btn kind="primary big" onClick={() => dispatch({ type: 'CONTINUE_SEASON' })}>{`${nextSn}. bölüme geç`} <Ico icon={ArrowRight} /></Btn>
             <p className="note center">Dükkânların, paran ve rütben seninle. Yeni senetler gelir, kira zamlanır. Sıradaki bölüm: {career.chapterOf(nextSn).goal}</p>
           </>
         )}
         <Btn kind="ghost" onClick={() => void share(s, notify)}><Ico icon={Share2} size={16} /> Hikâye kartını paylaş</Btn>
-        {!o.won && <p className="note center">Kaybettin ama emeğin boşa gitmedi: ana menüdeki Usta defterinden kalıcı avantaj alabilirsin.</p>}
+        {!o.won && <p className="note center">{s.day} gün ayakta kaldın. Emeğin boşa gitmedi: ana menüdeki Usta defterinden kalıcı avantaj alabilirsin.</p>}
         <Btn kind={o.won ? 'ghost' : 'primary big'} onClick={() => newGame()}>Yeniden başla</Btn>
         <Btn kind="ghost" onClick={() => quit()}>Ana menü</Btn>
       </div>

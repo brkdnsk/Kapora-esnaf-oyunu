@@ -25,7 +25,7 @@ export const EVENT_ICON: Record<string, LucideIcon> = {
   eski_sahip_ceza: Receipt, galerici_ortaklik: Store, banka_kredisi: Landmark, vergi_denetimi: ClipboardList, cay_ocagi: Coffee,
   okey_kavgasi: Gamepad2, veresiye_defteri: BookOpen, cizik_iddiasi: SprayCan, filo_anlasmasi: CarFront, lastik_partisi: CircleDot,
   yeni_lig: Trophy, yeni_mevsim: CloudSun, yeni_kompleks: Building2, yeni_sube: Building2, yeni_kulup: Shield, yeni_sandik: Gift, yeni_sonsuz: Infinity,
-  kar_yagdi: Snowflake, kaptan_araba: Car, mac_sonu_satici: KeyRound, lig_sampiyon: Trophy,
+  kar_yagdi: Snowflake, kaptan_araba: Car, mac_sonu_satici: KeyRound, lig_sampiyon: Trophy, bolum_tamam: Trophy,
   servis_sikayet: Wrench, kapi_musterisi: DoorOpen, eski_musteri_mutlu: Handshake, eski_musteri_sikayet: UserX, risk_ihale: Scale, risk_ortaklik: Handshake, risk_reklam: Newspaper, risk_cay: Coffee, risk_arsa: Landmark,
 };
 export const TAG_ICON: Record<string, LucideIcon> = { saha: Goal, galeri: Car, kasa: Wallet, yan: Sparkles, ekip: HardHat, genel: Newspaper, hayat: Heart };

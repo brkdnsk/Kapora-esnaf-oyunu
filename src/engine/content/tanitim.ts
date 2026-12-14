@@ -7,6 +7,7 @@ import { clubLocked } from '../systems/kulup';
 import { LIG_COST, LIG_MIN_DAY } from '../systems/lig';
 import { MEVSIM, mevsimOf } from '../systems/mevsim';
 import { branchLocked } from '../systems/sube';
+import { chapterOf } from '../systems/career';
 
 /**
  * Yeni özellik tanıtımları: bir özellik ilk açıldığı sabah tek seferlik kısa kart.
@@ -47,10 +48,11 @@ const INTROS: Intro[] = [
     text: () => 'Bu hafta günün işlerini en az 3 gün bitirdin, sandık senin. Sahanın sağ altındaki hediye düğmesinden aç: forma rengi, desen, bayrak, pankart ya da arma çıkar. Süsler bütün oyunlarda kalır.',
   },
   {
-    id: 'yeni_sonsuz', icon: '♾️', title: 'Sonsuz mod',
-    when: (s) => !!s.endless && s.day >= 2,
-    text: () => 'Artık bölüm sonu yok. Her hafta üç hedef çıkar (Saha sekmesinin üstünde); her biri para ve puan verir, üçü birden sandık. Her 30 günde mevsim döner, kira zamlanır ve yeni senetler gelir. Batana kadar ne kadar büyüyebilirsin?',
+    id: 'yeni_sonsuz', icon: '♾️', title: 'Haftanın hedefleri',
+    when: (s) => !!s.endless && s.day >= 3,
+    text: () => 'Her hafta üç hedef çıkar (Saha sekmesinin üstünde); her biri para ve puan verir, üçü birden sandık. Oyun 30. günde bitmez: bölümler hedeftir, her 30 günde mevsim döner, kira zamlanır ve yeni senetler gelir. Batana kadar ne kadar büyüyebilirsin?',
   },
+
 ];
 
 /** Arayüz: "Göster" seçilince açılacak yer */
@@ -64,7 +66,22 @@ export const YENI_GOTO: Record<string, { tab: 'saha'; hub?: 'tesis' | 'lig' | 'k
   yeni_sonsuz: { tab: 'saha' },
 };
 
-export const TANITIM_EVENTS: EventDef[] = INTROS.map((it) => ({
+/** Bölüm hedefi tuttu: kutlama ve sıradaki hedef */
+const BOLUM: EventDef = {
+  id: 'bolum_tamam',
+  tag: 'genel',
+  icon: '🏆',
+  title: (c) => (c.finale ? 'Şehrin efsanesi oldun!' : `${c.n}. bölüm tamam: ${c.title}`),
+  text: (c) => {
+    const next = chapterOf(c.n + 1);
+    return c.finale
+      ? `Dayının borç batağındaki dükkânını çarşının en büyük işine çevirdin. Net durumun ${money(c.nw)}. Kariyer tamam; bundan sonrası rekor: ${next.goal}`
+      : `Dayın sırtını sıvazladı: "Aferin yeğenim." Net durumun ${money(c.nw)}. Hediye ${money(c.bonus)} ve bir sandık. Sıradaki hedef: ${next.title}. ${next.goal}`;
+  },
+  choices: () => [{ label: 'Devam', apply: () => {} }],
+};
+
+export const TANITIM_EVENTS: EventDef[] = [BOLUM, ...INTROS.map((it): EventDef => ({
   id: it.id,
   tag: 'genel',
   icon: it.icon,
@@ -74,7 +91,7 @@ export const TANITIM_EVENTS: EventDef[] = INTROS.map((it) => ({
     { label: 'Göster', hint: 'İlgili ekranı açar', apply: () => {} },
     { label: 'Tamam, sonra bakarım', apply: () => {} },
   ],
-}));
+}))];
 
 /** Sabah: açılmış ama tanıtılmamış ilk özelliğin kartı (günde en çok bir) */
 export function queueIntro(s: GameState) {

@@ -12,7 +12,7 @@ import { portfolioValue } from './market';
 import { MEVSIM, mevsimOf } from './mevsim';
 import { rollSeason } from './sonsuz';
 import { bizValue } from './business';
-import { chapterOf, chapterReqs, FINAL_CHAPTER, gainXp, perkRent } from './career';
+import { chapterDone, chapterNo, chapterOf, chapterReqs, FINAL_CHAPTER, gainXp, perkRent } from './career';
 import { ek } from '../tr';
 
 export function addNote(
@@ -168,8 +168,10 @@ export function checkEnd(s: GameState) {
     s.outcome = { won: false, title: 'Kimse yüzüne bakmıyor', text: 'Esnaf güvenin sıfırlandı. Ne veresiye ne senet; kepenk indi.', netWorth: netWorth(s) };
     return true;
   }
-  if (s.day >= seasonEnd(s) && s.endless) {
-    rollSeason(s);
+  if (s.endless) {
+    const nw = netWorth(s);
+    if (chapterDone(s, nw)) completeChapter(s, nw);
+    if (s.day >= seasonEnd(s)) rollSeason(s);
     return false;
   }
   if (s.day >= seasonEnd(s)) {
@@ -224,11 +226,12 @@ export function continueSeason(s: GameState, debtMul: number) {
   s.seasonEnd = s.day + 30;
   s.seasonTarget = seasonTarget(sn);
   s.outcome = null;
-  if (sn > FINAL_CHAPTER) s.endless = true;
+  s.endless = true;
+  s.chapter = sn;
   addSeasonNotes(s, sn, debtMul);
-  log(s, `${sn}. sezon başladı! Hedef: ${s.seasonEnd}. günde net ${money(s.seasonTarget)}. Kira %${25 * (sn - 1)} zamlandı.`, 'good');
+  log(s, `${sn}. bölüm başladı: ${chapterOf(sn).goal} Kira %${25 * (sn - 1)} zamlandı.`, 'good');
   log(s, MEVSIM[mevsimOf(s)].intro, 'info');
-  if (s.endless) log(s, 'Sonsuz mod: artık bölüm sonu yok. Her hafta üç hedef, her 30 günde yeni senetler. Batana kadar sürer.', 'good');
+  log(s, 'Artık oyun bölüm sonunda bitmiyor: bölümler hedef, her hafta üç hedef, her 30 günde yeni senetler. Batana kadar sürer.', 'good');
 }
 
 /** Yeni sezonun senetleri (sezon arttıkça büyür, sonsuz modda sınırlı) */
@@ -240,6 +243,19 @@ export function addSeasonNotes(s: GameState, sn: number, debtMul: number) {
   addNote(s, { direction: 'borc', amount: 80000 * m, dueDay: d0 + 13, counterparty: 'Esnaf Kooperatifi', reason: 'Yeni dönem kredi taksiti' });
   addNote(s, { direction: 'borc', amount: 80000 * m, dueDay: d0 + 20, counterparty: 'Oto pazarı Cevdet', reason: 'Toplu araç senedi' });
   addNote(s, { direction: 'borc', amount: 50000 * m, dueDay: d0 + 27, counterparty: 'Vergi dairesi', reason: 'Vergi ve SGK yapılandırması' });
+}
+
+/** Bölüm hedefi tuttu: puan, harçlık, kutlama kartı; sıradaki bölüm başlar (oyun sürer) */
+export function completeChapter(s: GameState, nw: number) {
+  const n = chapterNo(s);
+  const ch = chapterOf(n);
+  gainXp(s, 80 + 40 * n);
+  const bonus = 10000 * n;
+  addCash(s, bonus, 'yan_gelir', `${n}. bölüm tamam: dayıdan hediye`);
+  s.chapter = n + 1;
+  s.chests = (s.chests ?? 0) + 1;
+  log(s, `${n}. bölüm tamam: ${ch.title}! Net durumun ${money(nw)}. Dayıdan ${money(bonus)} hediye ve bir sandık.`, 'good');
+  queueEvent(s, 'bolum_tamam', { n, title: ch.title, nw: Math.round(nw), bonus, finale: n === FINAL_CHAPTER });
 }
 
 /** Kasa eksiye düştüyse sabah kredi kartına yazılır */

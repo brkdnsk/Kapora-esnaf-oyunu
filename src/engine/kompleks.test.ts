@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { kompleks, newGame, step } from './index';
+import { quiet } from './testkit';
 
 describe('kompleks', () => {
   it('kilitli başlar; açılınca kurulur, gece ek maç ve gelir yazar', () => {
-    let s = newGame(11, 'normal');
+    let s = quiet(newGame(11, 'normal'));
     expect(kompleks.kompleksLocked(s)).toBeTruthy();
     s = structuredClone(s);
     s.season = 2;

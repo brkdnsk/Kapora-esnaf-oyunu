@@ -178,22 +178,15 @@ function BizExtras({ id }: { id: BizId }) {
 
 function SeasonGoal() {
   const s = useS();
-  const sn = finance.season(s);
+  const n = career.chapterNo(s);
+  const ch = career.chapterOf(n);
   const nw = finance.netWorth(s);
-  const target = s.seasonTarget ?? 0;
+  const target = s.endless ? ch.target : s.seasonTarget ?? 0;
   const left = finance.seasonEnd(s) - s.day;
-  if (s.endless) return (
-    <Card title={<><Ico icon={Target} size={17} /> Sonsuz mod · {sonsuz.weekNo(s)}. hafta</>} right={<small className="muted">yeni mevsime {left} gün</small>}>
-      <p className="note top">Bölüm hedefi yok; batmadan ne kadar büyüyebilirsen. Her 30 günde mevsim döner, kira zamlanır ve yeni senetler gelir.</p>
-      <div className="goal">
-        <div><small>Net durum</small><b className={nw >= 0 ? 'good' : 'bad'}>{money(nw)}</b></div>
-        <div><small>Tamamlanan hafta</small><b>{s.weekly?.done ?? 0}</b></div>
-      </div>
-    </Card>
-  );
+  const pct = target > 0 ? Math.max(0, Math.min(1, nw / target)) : nw >= 0 ? 1 : 0;
   return (
-    <Card title={<><Ico icon={Target} size={17} /> Bölüm {sn}: {career.chapterOf(sn).title}</>} right={<small className="muted">{left} gün kaldı</small>}>
-      <p className="note top">{career.chapterOf(sn).goal}</p>
+    <Card title={<><Ico icon={Target} size={17} /> Bölüm {n}: {ch.title}</>} right={<small className="muted">{s.endless ? `yeni mevsime ${left} gün` : `${left} gün kaldı`}</small>}>
+      <p className="note top">{ch.goal}</p>
       <div className="goal">
         <div>
           <small>Net durum</small>
@@ -201,15 +194,16 @@ function SeasonGoal() {
         </div>
         <div>
           <small>Hedef</small>
-          <b>{target > 0 ? money(target) : 'Batmamak (≥ 0 ₺)'}</b>
+          <b>{target > 0 ? money(target) : n === 1 ? `30. gün ≥ 0 ₺${s.day < 30 ? ` · ${30 - s.day} gün` : ''}` : 'Batmamak (≥ 0 ₺)'}</b>
         </div>
       </div>
-      {career.chapterReqs(s, career.chapterOf(sn)).map((r) => (
+      {target > 0 && <i className="job-bar goal-bar"><b style={{ width: `${pct * 100}%` }} /></i>}
+      {career.chapterReqs(s, ch).map((r) => (
         <p key={r.label} className={`note ${r.ok ? 'good' : 'warn'}`}>
           {r.label}: {r.cur}/{r.need}
         </p>
       ))}
-      <p className="note">Net durum: kasa + araçlar + saha ve dükkânlar + alacaklar − borçlar.</p>
+      <p className="note">{s.endless ? 'Hedef tuttuğu gece bölüm tamamlanır, ödülünü alır ve sıradakine geçersin. Oyun yalnızca batınca biter: iki protesto ya da sıfır güven. Her 30 günde mevsim döner, kira zamlanır, yeni senetler gelir.' : 'Net durum: kasa + araçlar + saha ve dükkânlar + alacaklar − borçlar.'}</p>
     </Card>
   );
 }

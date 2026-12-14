@@ -226,3 +226,12 @@ export function chapterOf(sn: number): Chapter {
 }
 export const FINAL_CHAPTER = CHAPTERS.length;
 export const bizCount = (s: GameState) => Object.keys(s.biz ?? {}).length;
+
+/** Şu anki bölüm: yeni yapıda kendi sayacı, eski kayıtlarda sezon */
+export const chapterNo = (s: GameState) => s.chapter ?? s.season ?? 1;
+/** Bölümün koşulları bu gece tuttu mu (1. bölüm: 30 gün ayakta kal ve net artıda) */
+export function chapterDone(s: GameState, nw: number) {
+  const ch = chapterOf(chapterNo(s));
+  if (ch.n === 1 && s.day < 30) return false;
+  return nw >= ch.target && chapterReqs(s, ch).every((r) => r.ok);
+}

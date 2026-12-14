@@ -16,7 +16,7 @@ import { makeStaff } from './systems/staff';
 export const SCENARIO_INTRO = [
   'Dayından devraldığın tek sahalı halı saha artık senin. Çarşıdaki küçük oto galeriyi de 3. gün sana bırakacak.',
   'Ama mirasın yanında senetleri de geldi: dayın son aldığı aracın senetleri, kooperatif taksiti ve lastikçiye borç. Saha zemini yorgun, sahacı Cemil huysuz; galeride ilanı haftalardır duran bir sedan bekliyor.',
-  'Kasada üç kuruş var. 30 gün boyunca senetleri çevir, protestoya düşme, esnaf içinde adını koru.',
+  'Kasada üç kuruş var. Önce ilk 30 günü atlat: senetleri çevir, protestoya düşme, esnaf içinde adını koru. Sonra büyü: oyun sen batana kadar sürer.',
 ];
 
 function regularTeams(): Team[] {
@@ -32,7 +32,7 @@ function regularTeams(): Team[] {
   ];
 }
 
-export function newGame(seed = Math.floor(Math.random() * 1e9), difficulty: Difficulty = 'normal', partner = 'Elif', perks: string[] = [], endless = false): GameState {
+export function newGame(seed = Math.floor(Math.random() * 1e9), difficulty: Difficulty = 'normal', partner = 'Elif', perks: string[] = [], _endless = true): GameState {
   const D = DIFFICULTY[difficulty];
   const s: GameState = {
     version: 3,
@@ -131,12 +131,11 @@ export function newGame(seed = Math.floor(Math.random() * 1e9), difficulty: Diff
   s.dayStartNet = Math.round(netWorth(s));
   log(s, 'Dükkanın kepengini açtın. Kolay gelsin.', 'info');
   log(s, `İlk senet ${s.ledger.notes[0].dueDay}. gün: Lastikçi Rıza, ${money(s.ledger.notes[0].amount)}.`, 'warn');
-  if (endless) {
-    s.endless = true;
-    s.seasonTarget = 0;
-    rollWeek(s);
-    log(s, 'Sonsuz mod: bölüm hedefi yok. Her hafta üç hedef, her 30 günde yeni mevsim ve yeni senetler. Batana kadar sürer.', 'good');
-  }
+  // Oyun 30. günde bitmez: bölümler hedef, her 30 günde yeni mevsim ve senetler, her hafta üç hedef
+  s.endless = true;
+  s.chapter = 1;
+  s.seasonTarget = 0;
+  rollWeek(s);
   return s;
 }
 
@@ -146,5 +145,10 @@ export function newGame(seed = Math.floor(Math.random() * 1e9), difficulty: Diff
  */
 export function upgradeSave(s: GameState): GameState {
   ensureTeams(s);
+  // eski yapıdaki oyun: devam eden sezon artık bölüm hedefi, 30. günde bitmez
+  if (!s.endless && s.phase !== 'over') {
+    s.endless = true;
+    s.chapter = s.season ?? 1;
+  }
   return s;
 }

@@ -1,5 +1,5 @@
 /**
- * Sonsuz mod (panel kararı C11): 6. bölümden sonra ya da baştan seçilirse oyun bölüm sonunda bitmez.
+ * Sonsuz yapı: oyun 30. günde bitmez, yalnızca batınca biter; bölümler hedeftir (career.chapterDone).
  * Her 30 günde mevsim döner, yeni senetler gelir; her hafta üç hedef çıkar. Batana kadar oynanır.
  */
 import { diff } from '../difficulty';
@@ -17,7 +17,7 @@ export const weekOf = (day: number) => Math.floor((day - 1) / 7);
 export const weekNo = (s: GameState) => weekOf(s.day) + 1;
 export const WEEK_XP = 40;
 export const ALL_WEEK_XP = 60;
-export const weekCash = (s: GameState) => 5000 + 2500 * Math.min(8, season(s));
+export const weekCash = (s: GameState) => 1500 * Math.min(8, season(s));
 
 const tot = (s: GameState) => s.career?.tot ?? { sales: 0, matches: 0 };
 const kantinSince = (s: GameState, day: number) =>

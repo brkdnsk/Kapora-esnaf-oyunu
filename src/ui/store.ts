@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { career, moneyShort, newGame, step, upgradeSave, YENI_GOTO, type Action, type Difficulty, type GameState, type LogEntry, type TxCategory } from '../engine';
 
 import { buzz, sfx } from './sfx';
-import { recordEnd } from './records';
+import { recordDay, recordEnd } from './records';
 import { demoState } from './demo';
 import { awardDefter, loadDefter } from './defterStore';
 
@@ -235,6 +235,9 @@ export const useGame = create<Store>((set, get) => ({
     const coins = get().ff ? get().coins : [...get().coins, ...freshCoins(cur, next)].slice(-6);
     set({ state: next, ff: next.phase === 'playing' && rankUp === null ? get().ff : false, toasts, moment: moment?.icon === 'rank' ? get().moment : moment, rankUp, coins });
     if (next.phase === 'over' && cur.phase !== 'over') set({ newRecord: recordEnd(next), defterGain: awardDefter(next) });
+    if (next.phase === 'dayEnd' && cur.phase !== 'dayEnd') recordDay(next);
+    // bölüm tamamlanınca Usta defterine puan da o gece yazılır
+    if ((next.chapter ?? 0) > (cur.chapter ?? 0) && cur.chapter) awardDefter(next);
     if (a.type === 'MAINTAIN' || a.type === 'SET_PRICE' || a.type === 'UPGRADE') get().markTut('saha');
     if (a.type === 'RESOLVE') get().seeHint(cur.activeEvent?.defId ?? '');
     const go = a.type === 'RESOLVE' && a.choice === 0 ? YENI_GOTO[cur.activeEvent?.defId ?? ''] : undefined;

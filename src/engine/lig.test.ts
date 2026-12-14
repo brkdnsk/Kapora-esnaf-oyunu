@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { getEventView, newGame, step, lig } from './index';
 import type { GameState } from './types';
+import { quiet } from './testkit';
 
 function nextDay(s: GameState) {
   for (let i = 0; i < 400 && s.phase !== 'dayEnd'; i++) {
@@ -13,7 +14,7 @@ function nextDay(s: GameState) {
 
 describe('mahalle ligi', () => {
   it('kurulur, her gün bir maç oynanır, 15 maç sonra şampiyon çıkar', () => {
-    let s = newGame(5);
+    let s = quiet(newGame(5));
     s.day = 2;
     s.cash = 100000;
     expect(lig.canStartLig(s)).toBeNull();

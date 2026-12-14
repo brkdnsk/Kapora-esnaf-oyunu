@@ -3,6 +3,7 @@ import { getEventView, newGame, step, type Action } from '../index';
 import type { GameState } from '../types';
 import { carVisibleValue } from '../systems/gallery';
 import { openNotes, netWorth } from '../systems/finance';
+import { chapterNo } from '../systems/career';
 import { MAINTENANCE } from '../constants';
 import type { Difficulty } from '../difficulty';
 import { BIZ, BIZ_IDS, lockedReason } from '../systems/business';
@@ -134,7 +135,7 @@ export interface Tracker { minCash: number; crisisNights: number; firstSaleDay: 
 export const newTracker = (): Tracker => ({ minCash: Infinity, crisisNights: 0, firstSaleDay: null, seen: new Set(), cats: {} });
 
 export function playGame(seed: number, policy: Policy = 'usta', difficulty: Difficulty = 'normal', track: Tracker = newTracker(), maxSteps = 30000, seasons = 1, endless = false): GameState {
-  return playFrom(newGame(seed, difficulty, 'Elif', [], endless), policy, track, maxSteps * seasons, seasons);
+  return playFrom(newGame(seed, difficulty, 'Elif', [], endless), policy, track, maxSteps * seasons, endless ? 999 : seasons);
 }
 
 /** Var olan bir durumdan (ör. eski kayıt) botla oynamaya devam eder */
@@ -145,6 +146,8 @@ export function playFrom(s: GameState, policy: Policy = 'usta', track: Tracker =
       if (s.outcome?.won && (s.season ?? 1) < seasons) { s = step(s, { type: 'CONTINUE_SEASON' }); continue; }
       break;
     }
+    // yeni yapıda oyun bitmez: ölçüm için 30 × sezon günde dur
+    if (s.phase === 'dayEnd' && s.day >= 30 * seasons) break;
     track.minCash = Math.min(track.minCash, s.cash);
     if (track.cards && s.activeEvent && !track.seen.has(s.activeEvent.uid)) {
       track.seen.add(s.activeEvent.uid);
@@ -195,7 +198,7 @@ export function playFrom(s: GameState, policy: Policy = 'usta', track: Tracker =
 export function statsOf(s: GameState, track: Tracker): GameStats {
   const bought = s.gallery.vehicles.filter((v) => v.status === 'satildi' && v.id !== 'c1');
   return {
-    won: !!s.outcome?.won,
+    won: s.phase !== 'over' && chapterNo(s) > 1,
     netWorth: netWorth(s),
     protests: s.protests,
     tefeci: s.ledger.notes.filter((n) => n.counterparty === 'Tefeci Kâzım').length,
