@@ -1,4 +1,4 @@
-import { START_WEEKDAY } from './constants';
+import { DAY_END, START_WEEKDAY } from './constants';
 import type { GameState, Tone, TxCategory } from './types';
 
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -24,8 +24,18 @@ export function queueEvent(s: GameState, defId: string, ctx: Record<string, any>
   s.eventQueue.push({ uid: uid(s, 'ev'), defId, ctx });
 }
 
-export function pullQueue(s: GameState) {
-  if (!s.activeEvent && !s.negotiation && s.eventQueue.length) s.activeEvent = s.eventQueue.shift()!;
+/** Bekletilmeden açılan kartlar: oyunun gidişini hemen değiştirenler */
+const URGENT = new Set(['senet_odenemedi']);
+/** Bir kart kapandıktan sonra sıradaki için bekleme (oyun dakikası) */
+export const CARD_REST = 30;
+
+/** Sıradaki kartı aç. Kart kapanınca biraz mola verilir ki kartlar üst üste gelmesin;
+ *  acil kartlar, oyuncunun kendi seçiminin doğrudan sonucu (force) ve gün sonu molayı beklemez. */
+export function pullQueue(s: GameState, force = false) {
+  if (s.activeEvent || s.negotiation || !s.eventQueue.length) return;
+  const resting = (s.cardRest ?? 0) > s.day * 1440 + s.minute;
+  if (resting && !force && !s.closing && s.minute < DAY_END - CARD_REST && !URGENT.has(s.eventQueue[0].defId)) return;
+  s.activeEvent = s.eventQueue.shift()!;
 }
 
 export const weekday = (day: number) => (day - 1 + START_WEEKDAY) % 7;

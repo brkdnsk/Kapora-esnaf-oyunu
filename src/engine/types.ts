@@ -382,6 +382,8 @@ export interface GameState {
   log: LogEntry[];
   phase: 'playing' | 'dayEnd' | 'over';
   closing: boolean;
+  /** Bu ana kadar sıradaki kart bekletilir (gün*1440+dakika) */
+  cardRest?: number;
   dayStartCash: Money;
   /** Gün başındaki net durum: raporda asıl başarı ölçüsü */
   dayStartNet?: Money;

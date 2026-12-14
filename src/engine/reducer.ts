@@ -4,7 +4,7 @@ import { canTakeOpp, canTezgah, doTezgah, takeOpp, touch } from './systems/rhyth
 import { advance, maybeFinalize, startNextDay } from './clock';
 import { DAY_END } from './constants';
 import { ensureDefsLoaded, resolveEvent } from './events';
-import { pullQueue } from './helpers';
+import { CARD_REST, pullQueue } from './helpers';
 import type { BizId, Branch, ExtraKey, FacilityKey, GameState, PayMode, SemtId } from './types';
 import * as tesis from './systems/tesis';
 import * as sube from './systems/sube';
@@ -159,7 +159,7 @@ function stepInner(prev: GameState, action: Action): GameState {
       case 'NEG_CLOSE':
         if (!n.result) return prev;
         neg.closeNegotiation(s);
-        pullQueue(s);
+        pullQueue(s, true);
         maybeFinalize(s);
         break;
       default:
@@ -169,8 +169,12 @@ function stepInner(prev: GameState, action: Action): GameState {
   }
 
   if (action.type === 'RESOLVE') {
+    const waiting = new Set(s.eventQueue.map((e) => e.uid));
     const minutes = resolveEvent(s, action.choice);
-    pullQueue(s);
+    // seçimin kendisi yeni kart doğurduysa hemen aç; sırada bekleyenler biraz molayla gelir
+    const chained = !!s.eventQueue[0] && !waiting.has(s.eventQueue[0].uid);
+    s.cardRest = s.day * 1440 + s.minute + CARD_REST;
+    pullQueue(s, chained);
     if (minutes > 0) advance(s, minutes);
     maybeFinalize(s);
     return s;
@@ -189,7 +193,7 @@ function stepInner(prev: GameState, action: Action): GameState {
     case 'OPP_TAKE':
       if (canTakeOpp(s, action.id)) return prev;
       spend = takeOpp(s, action.id);
-      pullQueue(s);
+      pullQueue(s, true);
       break;
     case 'MINI':
       if (!MINI[action.id] || canMini(s, action.id)) return prev;
