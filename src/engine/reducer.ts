@@ -1,4 +1,5 @@
 import { afterStep } from './systems/career';
+import { canMini, MINI, playMini, type MiniId } from './systems/mini';
 import { canTakeOpp, canTezgah, doTezgah, takeOpp, touch } from './systems/rhythm';
 import { advance, maybeFinalize, startNextDay } from './clock';
 import { DAY_END } from './constants';
@@ -26,6 +27,7 @@ export type Action =
   | { type: 'TICK'; minutes: number; ff?: boolean }
   | { type: 'OPP_TAKE'; id: string }
   | { type: 'TEZGAH'; served: number; best: number }
+  | { type: 'MINI'; id: MiniId; score: number }
   | { type: 'END_DAY' }
   | { type: 'RESOLVE'; choice: number }
   | { type: 'START_NEXT_DAY' }
@@ -174,6 +176,11 @@ function stepInner(prev: GameState, action: Action): GameState {
       if (canTakeOpp(s, action.id)) return prev;
       spend = takeOpp(s, action.id);
       pullQueue(s);
+      break;
+    case 'MINI':
+      if (!MINI[action.id] || canMini(s, action.id)) return prev;
+      playMini(s, action.id, action.score);
+      spend = 30;
       break;
     case 'TEZGAH':
       if (canTezgah(s)) return prev;

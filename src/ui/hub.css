@@ -618,3 +618,21 @@ html.lite .sheet, html.lite .card { backdrop-filter: none !important; box-shadow
 .dayi-tip .dayi-say p { font-size: 13.5px; }
 .ff-note { position: absolute; left: 10px; right: 10px; bottom: calc(100% + 6px); margin: 0; padding: 7px 10px; border-radius: 10px; background: #2a2412ee; border: 1px solid #f3c94b55; color: var(--gold); font-size: 12px; font-weight: 600; text-align: center; pointer-events: none; animation: fadein 0.2s; }
 .bottomnav { position: relative; }
+
+/* ─── futbol mini oyunları ─── */
+.mini-wrap { z-index: 30; }
+.sheet.mini { gap: 10px; }
+.sheet.mini h2 { display: flex; align-items: center; gap: 8px; }
+.pen-dots { display: flex; justify-content: center; gap: 8px; }
+.pen-dots i { width: 14px; height: 14px; border-radius: 50%; background: var(--well); border: 2px solid var(--line); }
+.pen-dots i.now { border-color: var(--gold); }
+.pen-dots i.gol { background: var(--good); border-color: var(--good); }
+.pen-dots i.kacti { background: var(--bad); border-color: var(--bad); }
+.pen-night .pen-goal svg { max-height: 190px; }
+.pen-aim circle, .pen-aim line { fill: none; stroke: var(--gold); stroke-width: 3; }
+.pen-msg { margin: 0; min-height: 26px; text-align: center; font: 800 20px var(--head-font); text-transform: uppercase; color: var(--muted); }
+.pen-msg.gol { color: var(--good); }
+.pen-msg.kurtardi, .pen-msg.auta { color: var(--bad); }
+.dock-chip.mini { border-color: var(--gold); }
+.pen-night .ball { transform-box: fill-box; transform-origin: center; }
+.pen-night .keeper { transition-duration: .4s; }

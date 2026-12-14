@@ -24,13 +24,14 @@ import { DefterButton } from './Defter';
 import { LiveMatch, liveOpen } from './Live';
 import { SaveCodeSheet, SoundSheet, WelcomeBack } from './Settings';
 import { DayiTip, DayiTour } from './Rehber';
+import { MiniHost } from './MiniGames';
 
 function useTicker() {
   const st = useGame((x) => x.state);
   const speed = useGame((x) => x.speed);
   const ff = useGame((x) => x.ff);
   const dispatch = useGame((x) => x.dispatch);
-  const paused = useGame((x) => x.menu || x.welcome || !!x.ask || x.careerOpen || x.lifeOpen || x.tezgahOpen || x.rankUp !== null || x.rehber !== null || x.tip !== null);
+  const paused = useGame((x) => x.menu || x.welcome || !!x.ask || x.careerOpen || x.lifeOpen || x.tezgahOpen || !!x.miniOpen || x.rankUp !== null || x.rehber !== null || x.tip !== null);
   const [hidden, setHidden] = useState(document.hidden);
   useEffect(() => {
     const on = () => setHidden(document.hidden);
@@ -425,6 +426,7 @@ function Game() {
       {lifeOpen && <LifeSheet />}
       <RankUpSheet />
       {tezgahOpen && <TezgahGame />}
+      <MiniHost />
       <AskSheet />
       <DayiTip />
       <DayiTour />

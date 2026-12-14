@@ -368,6 +368,8 @@ export interface GameState {
   /** Gün sonu net durum geçmişi (grafik için) */
   netHist?: number[];
   /** Ritim: son hareket zamanı ve fırsat balonları */
+  /** Futbol mini oyunları: son oynanan gün */
+  mini?: { last: Partial<Record<string, number>> };
   rhythm?: {
     last: number;
     day: number;

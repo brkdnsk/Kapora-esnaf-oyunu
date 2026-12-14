@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { career, moneyShort, newGame, step, upgradeSave, YENI_GOTO, type Action, type Difficulty, type GameState, type LogEntry, type TxCategory } from '../engine';
+import type { MiniId } from '../engine/systems/mini';
 
 import { buzz, sfx } from './sfx';
 import { recordDay, recordEnd } from './records';
@@ -148,6 +149,9 @@ interface Store {
   careerOpen: boolean;
   tezgahOpen: boolean;
   setTezgah: (v: boolean) => void;
+  /** Açık futbol mini oyunu */
+  miniOpen: MiniId | null;
+  setMini: (v: MiniId | null) => void;
   setCareer: (v: boolean) => void;
   lifeOpen: boolean;
   setLife: (v: boolean) => void;
@@ -256,6 +260,8 @@ export const useGame = create<Store>((set, get) => ({
   setLife: (lifeOpen) => set({ lifeOpen, ff: lifeOpen ? false : get().ff }),
   tezgahOpen: false,
   setTezgah: (tezgahOpen) => set({ tezgahOpen, ff: tezgahOpen ? false : get().ff }),
+  miniOpen: null,
+  setMini: (miniOpen) => set({ miniOpen, ff: miniOpen ? false : get().ff }),
   setCareer: (careerOpen) => set({ careerOpen, ff: careerOpen ? false : get().ff }),
   newRecord: false,
   defterGain: 0,
@@ -355,7 +361,7 @@ export const useGame = create<Store>((set, get) => ({
   },
   welcome: false,
   closeWelcome: () => set({ welcome: false }),
-  quit: () => set({ state: null, ff: false, menu: false, ask: null, careerOpen: false, lifeOpen: false, tezgahOpen: false, rankUp: null }),
+  quit: () => set({ state: null, ff: false, menu: false, ask: null, careerOpen: false, lifeOpen: false, tezgahOpen: false, miniOpen: null, rankUp: null }),
   setTab: (tab) => {
     set({ tab });
     if (tab === 'kasa' || tab === 'ekip' || tab === 'galeri') get().markTut(tab);

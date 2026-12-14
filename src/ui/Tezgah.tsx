@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Coffee, CupSoda, GlassWater, Megaphone, Recycle, Sandwich, Store, Timer, Truck, Zap } from 'lucide-react';
-import { money, rhythm } from '../engine';
+import { Coffee, CupSoda, GlassWater, Goal, Megaphone, Recycle, Sandwich, Store, Timer, Truck, Zap } from 'lucide-react';
+import { mini, money, rhythm } from '../engine';
 import { Ico } from './icons';
 import { buzz, sfx } from './sfx';
 import { useGame, useS } from './store';
@@ -165,12 +165,18 @@ const OPP_ICON: Record<string, LucideIcon> = { acil_satici: Truck, kola: CupSoda
 /** Alt menünün üstünde: fırsat balonları ve tezgâh düğmesi (her sekmede) */
 export function ActionDock() {
   const s = useS();
-  const { dispatch, confirm, setTab, setTezgah } = useGame();
+  const { dispatch, confirm, setTab, setTezgah, setMini } = useGame();
   const opps = rhythm.liveOpps(s);
   const tz = !rhythm.canTezgah(s);
-  if (!opps.length && !tz) return null;
+  const minis = (Object.keys(mini.MINI) as (keyof typeof mini.MINI)[]).filter((id) => !mini.canMini(s, id));
+  if (!opps.length && !tz && !minis.length) return null;
   return (
     <div className="dock">
+      {minis.map((id) => (
+        <button key={id} className="dock-chip tz mini" onClick={() => setMini(id)}>
+          <Ico icon={Goal} size={16} /> {mini.MINI[id].title}
+        </button>
+      ))}
       {tz && (
         <button className="dock-chip tz" onClick={() => setTezgah(true)}>
           <Ico icon={Store} size={16} /> Tezgâha geç
