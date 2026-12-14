@@ -701,3 +701,15 @@ html.lite .sheet, html.lite .card { backdrop-filter: none !important; box-shadow
 .card.siparis .kt-why { display: block; margin-top: 4px; font-size: 11px; color: var(--bad); }
 .order-deliver { margin: 10px 0; padding: 9px 10px; border-radius: 12px; background: rgba(245, 190, 80, 0.08); border: 1px solid rgba(245, 190, 80, 0.3); }
 .order-deliver p { margin: 0 0 7px; font-size: 12.5px; line-height: 1.4; }
+
+/* ajanda */
+.ajanda { margin: 2px 0; }
+.ajanda .aj-row { display: flex; gap: 6px; overflow-x: auto; }
+.ajanda .aj-chip { display: flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 999px; background: var(--panel-2); border: 1px solid rgba(255,255,255,0.07); color: inherit; font: inherit; font-size: 12px; white-space: nowrap; }
+.ajanda .aj-chip small { opacity: 0.7; font-size: 11px; }
+.ajanda .aj-chip.now { border-color: rgba(245, 190, 80, 0.55); background: rgba(245, 190, 80, 0.1); }
+.ajanda .aj-chip.on { border-color: var(--gold); }
+.ajanda .aj-chip svg { color: var(--gold); }
+.ajanda .aj-detail { margin-top: 6px; padding: 9px 11px; border-radius: 12px; background: var(--panel-2); font-size: 12.5px; line-height: 1.4; }
+.ajanda .aj-detail p { margin: 3px 0 0; }
+.ajanda .aj-detail .tip { opacity: 0.8; font-style: italic; }

@@ -24,6 +24,7 @@ import { carsiWeekly } from './systems/carsi';
 import * as teshis from './systems/teshis';
 import { turnedToday } from './systems/pitch';
 import { kontratMorning, kontratSlots } from './systems/kontrat';
+import * as ajanda from './systems/ajanda';
 
 function onBoundary(s: GameState, ff: boolean) {
   const m = s.minute;
@@ -94,6 +95,17 @@ export function maybeFinalize(s: GameState) {
   else if (s.outcome) s.outcome.text += lifeEpilogue(s);
 }
 
+/** Bugünün özel günü ve yarının duyurusu */
+function ajandaMorning(s: GameState) {
+  const k = ajanda.today(s);
+  if (k) {
+    if (k === 'yagmur') s.pitch.rainTonight = true;
+    log(s, `Bugün ${ajanda.AJANDA[k].title.toLocaleLowerCase('tr')}: ${ajanda.AJANDA[k].effect}`, 'info');
+  }
+  const t = ajanda.kindOn(s, s.day + 1);
+  if (t) log(s, `Yarın ${ajanda.AJANDA[t].title.toLocaleLowerCase('tr')}. ${ajanda.AJANDA[t].tip}`, 'info');
+}
+
 export function startNextDay(s: GameState) {
   s.day += 1;
   s.minute = DAY_START;
@@ -107,6 +119,7 @@ export function startNextDay(s: GameState) {
   generateSlots(s);
   kontratMorning(s);
   kontratSlots(s);
+  ajandaMorning(s);
   closeMarket(s);
   galleryMorning(s);
   staffMorning(s);

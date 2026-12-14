@@ -2,6 +2,7 @@ import { clock, gunduz, hourLabel, kompleks, kulup, lig, money, moneyShort, pitc
 import { useEffect, useRef, useState } from 'react';
 import { Building2, Lock, Settings2, Shield, Trophy, Warehouse, X } from 'lucide-react';
 import { PitchScene } from '../Scene';
+import { AjandaStrip } from '../Ajanda';
 import { isTesis, TesisGrid, TesisSheet } from '../Tesis';
 import { BranchesCard, KompleksCard } from '../Sube';
 import { ClubCard } from '../Kulup';
@@ -226,6 +227,7 @@ export function SahaView() {
       <PitchScene onPick={onPick} />
       <TutorialCard />
       <Ticker />
+      <AjandaStrip />
       <WeeklyCard />
       <JobsCard />
       <Slots />

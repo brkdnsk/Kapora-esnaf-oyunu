@@ -1,3 +1,4 @@
+import * as ajanda from './ajanda';
 import { BAL, DAY_END, HOUR_DEMAND, MAINTENANCE, MATCH_HOURS, UPGRADES, WEEKDAY_DEMAND } from '../constants';
 import { miniDemandMul } from './mini';
 import { miss } from './rhythm';
@@ -54,7 +55,7 @@ export function demand(s: GameState, hour: number, price = s.pitch.basePrice) {
   const priceF = Math.pow(2500 / price, 1.6);
   const qualityF = 0.45 + (quality(s) / 100) * 0.8 + (s.satisfaction - 50) / 200;
   const daytime = hour < 19 && weekday(s.day) >= 5 ? 1.5 : 1; // hafta sonu öğleden sonra da top oynanır
-  return WEEKDAY_DEMAND[weekday(s.day)] * (HOUR_DEMAND[hour] ?? 1) * daytime * priceF * Math.max(0.2, qualityF) * tesis.demandMul(s, hour) * mevsim.demandMul(s, hour) * miniDemandMul(s);
+  return WEEKDAY_DEMAND[weekday(s.day)] * (HOUR_DEMAND[hour] ?? 1) * daytime * priceF * Math.max(0.2, qualityF) * tesis.demandMul(s, hour) * mevsim.demandMul(s, hour) * miniDemandMul(s) * ajanda.demandMul(s, hour);
 }
 
 export function emptySlot(hour: number, price: number): PitchSlot {
@@ -152,7 +153,7 @@ function endMatch(s: GameState, slot: PitchSlot) {
   }
   // kantin
   const k = s.pitch.facilities.kantin;
-  const gross = BAL.kantinPerMatch[Math.min(k.level, 3)] * (0.35 + 0.65 * (k.condition / 100)) * (s.pitch.kantinBoostDays > 0 ? 1.5 : 1) * kantinFactor(s) * kantinBoost(s) * tesis.kantinMul(s) * takim.kantinMul(team) * mevsim.kantinMul(s) * (slot.lig !== undefined ? LIG_KANTIN_MUL : 1) * randRange(s, 0.7, 1.3);
+  const gross = BAL.kantinPerMatch[Math.min(k.level, 3)] * (0.35 + 0.65 * (k.condition / 100)) * (s.pitch.kantinBoostDays > 0 ? 1.5 : 1) * kantinFactor(s) * kantinBoost(s) * tesis.kantinMul(s) * takim.kantinMul(team) * mevsim.kantinMul(s) * ajanda.kantinMul(s) * (slot.lig !== undefined ? LIG_KANTIN_MUL : 1) * randRange(s, 0.7, 1.3);
   addCash(s, gross * (1 - BAL.kantinCostRatio), 'kantin', `Kantin · ${hourLabel(slot.hour)}`);
   const bilet = tesis.tribuneIncome(s);
   if (bilet > 0) addCash(s, bilet, 'saha', `Tribün bileti · ${hourLabel(slot.hour)}`);

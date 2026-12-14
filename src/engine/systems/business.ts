@@ -1,3 +1,4 @@
+import { kahveMacMul } from './ajanda';
 import { WEEKDAY_DEMAND } from '../constants';
 import { money, round } from '../format';
 import { addCash, adjTrust, clamp, log, weekday } from '../helpers';
@@ -226,7 +227,7 @@ function bizMul(s: GameState, id: BizId, H: number) {
   const mode = modeOf(s, id);
   let n = 1, t = 1;
   if (id === 'kahvehane') {
-    if (mode === 'mac' && H >= 19) n *= 1.6 * (hasAddon(s, id, 'ekran') ? 1.4 : 1);
+    if (mode === 'mac' && H >= 19) n *= 1.6 * (hasAddon(s, id, 'ekran') ? 1.4 : 1) * kahveMacMul(s, H);
     if (mode === 'turnuva' && wd >= 5 && H >= 13) { n *= 1.5; t *= 1.3; }
     if (hasAddon(s, id, 'bahce')) n *= 1.25;
     if (hasAddon(s, id, 'tost')) t *= 1.35;

@@ -1,4 +1,4 @@
-import { career, DIFFICULTY, finance, getEventView, life, lig, money, moneyShort, signedMoney, sonsuz, type GameState, type TxCategory } from '../engine';
+import { ajanda, career, DIFFICULTY, finance, getEventView, life, lig, money, moneyShort, signedMoney, sonsuz, type GameState, type TxCategory } from '../engine';
 import { ArrowRight, Building2, CarFront, Gift, Heart, Home, Infinity as InfinityIco, Medal, Shield, Share2, Smile, Sun, TrendingDown, Trophy, Users, type LucideIcon, PhoneMissed, Lightbulb, UserX } from 'lucide-react';
 import { eventIcon, Ico } from './icons';
 import { Btn } from './common';
@@ -6,6 +6,7 @@ import { useGame, useS } from './store';
 import { FirstHint } from './Tutorial';
 import { CareerRoad } from './Career';
 import { makeShareCard } from './shareCard';
+import { AJANDA_ICON } from './Ajanda';
 
 async function share(s: ReturnType<typeof useS>, notify: (t: string, tone?: 'good' | 'warn') => void) {
   const o = s.outcome!;
@@ -199,6 +200,8 @@ function NightSummary({ s, day }: { s: GameState; day: number }) {
       : cheap ? 'Talep fazla: fiyatı biraz artırabilirsin.' : undefined;
     rows.push({ icon: UserX, text: `Dolu diye ~${tn} takım döndü`, val: `≈${moneyShort(tn * s.pitch.basePrice)}`, tone: 'gold', sub });
   }
+  const yk = ajanda.kindOn(s, day + 1);
+  if (yk) rows.push({ icon: AJANDA_ICON[yk], text: `Yarın: ${ajanda.AJANDA[yk].title}`, sub: ajanda.AJANDA[yk].tip, tone: 'gold' });
   if (!rows.length) return null;
   return (
     <div className="night-sum">

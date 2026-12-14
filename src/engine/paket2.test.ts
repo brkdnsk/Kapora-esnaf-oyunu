@@ -95,3 +95,22 @@ describe('kurumsal anlaşmalar', () => {
     expect(s.trust).toBeLessThan(t0);
   });
 });
+
+describe('ajanda', () => {
+  it('özel günler seyrek ve önceden bilinir; derbi akşamı talep düşer, arifede alıcı artar', async () => {
+    const { ajanda, pitch } = await import('./index');
+    const s = quiet(withGallery(10));
+    let n = 0;
+    const kinds = new Set<string>();
+    for (let d = 1; d <= 300; d++) { const k = ajanda.kindOn(s, d); if (k) { n++; kinds.add(k); } }
+    expect(n).toBeGreaterThan(40);
+    expect(n).toBeLessThan(110);
+    expect(kinds.size).toBe(5);
+    const derbi = Array.from({ length: 300 }, (_, i) => i + 4).find((d) => ajanda.kindOn(s, d) === 'derbi')!;
+    const normal = Array.from({ length: 300 }, (_, i) => i + 4).find((d) => !ajanda.kindOn(s, d) && (d - derbi) % 7 === 0)!;
+    s.day = normal; const a = pitch.demand(s, 21);
+    s.day = derbi; const b = pitch.demand(s, 21);
+    expect(b / a).toBeCloseTo(0.65, 2);
+    expect(ajanda.upcoming(s, 1)[0].kind).toBe('derbi');
+  });
+});
