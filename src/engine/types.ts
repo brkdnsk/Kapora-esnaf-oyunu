@@ -98,6 +98,8 @@ export interface Club {
   live?: LiveMatch;
   /** Kiralık oyuncular: id -> dönüş günü */
   loans?: Record<string, number>;
+  /** Tribün lideri: seyirci ve iç saha avantajı getirir, arada taşkınlık çıkarır */
+  lider?: { name: string; heat: number; since: number };
 }
 export interface LiveEvent { min: number; kind: 'gol' | 'kacti' | 'kurtaris' | 'kart' | 'penalti' | 'devre' | 'bitis' | 'kenar'; me: boolean; text: string }
 export interface LiveMatch {

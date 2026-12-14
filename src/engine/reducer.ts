@@ -62,6 +62,7 @@ export type Action =
   | { type: 'SPONSOR_ACCEPT'; id: string }
   | { type: 'SPONSOR_DECLINE'; id: string }
   | { type: 'GEAR_BUY'; id: GearId }
+  | { type: 'LIDER'; op: 'hire' | 'fire' | 'calm' }
   | { type: 'ARSA_SELL' }
   | { type: 'CONTRACT_ACCEPT'; id: string }
   | { type: 'CONTRACT_DECLINE'; id: string }
@@ -233,6 +234,11 @@ function stepInner(prev: GameState, action: Action): GameState {
     case 'SPONSOR_ACCEPT':
       if (sponsor.canAccept(s, action.id)) return prev;
       sponsor.accept(s, action.id);
+      break;
+    case 'LIDER':
+      if (action.op === 'hire') { if (kulup.canHireLider(s)) return prev; kulup.hireLider(s); }
+      else if (action.op === 'fire') kulup.fireLider(s);
+      else { if (!s.club?.lider || s.cash < kulup.CALM_COST) return prev; kulup.calmLider(s); }
       break;
     case 'GEAR_BUY':
       if (malzeme.canBuy(s, action.id)) return prev;

@@ -43,3 +43,21 @@ describe('kulüp ve lig', () => {
     expect(s.ledger.tx.some((t) => t.category === 'kulup')).toBe(true);
   });
 });
+
+import { describe as dL, expect as eL, it as iL } from 'vitest';
+import { kulup as kL, newGame as ngL, step as stL } from './index';
+dL('tribün lideri', () => {
+  iL('tutulur, harçlık alır, sakinleştirilir; risk yenilgide ve sinirde artar', () => {
+    let s = ngL(5);
+    s.day = 12; s.trust = 60; s.cash = 200_000; s.activeEvent = null; s.eventQueue = [];
+    kL.foundClub(s, 'Deneme', '#f3c94b');
+    s = stL(s, { type: 'LIDER', op: 'hire' });
+    eL(s.club!.lider).toBeTruthy();
+    s.club!.lider!.heat = 70;
+    s = stL(s, { type: 'LIDER', op: 'calm' });
+    eL(s.club!.lider!.heat).toBe(40);
+    eL(kL.liderRisk(80, true)).toBeGreaterThan(kL.liderRisk(10, false));
+    s = stL(s, { type: 'LIDER', op: 'fire' });
+    eL(s.club!.lider).toBeUndefined();
+  });
+});

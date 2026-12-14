@@ -840,3 +840,13 @@ html.lite .sheet, html.lite .card { backdrop-filter: none !important; box-shadow
 .gear.low .gear-mid > small:first-of-type { color: var(--warn, #e0a23a); }
 .gear-bar { height: 4px; border-radius: 2px; background: var(--panel-3, #2a332e); overflow: hidden; display: block; }
 .gear-bar b { display: block; height: 100%; background: var(--warn, #e0a23a); }
+
+/* tribün lideri */
+.lider { margin: 12px 0; padding: 10px; border-radius: 12px; background: var(--panel-2, rgba(255,255,255,.03)); border: 1px solid var(--line); }
+.lider.on { border-color: color-mix(in srgb, var(--club, var(--gold)) 50%, transparent); }
+.lider .mini-h { margin-top: 0; }
+.lider-heat { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.lider-heat i { flex: 1; height: 6px; border-radius: 3px; background: var(--panel-3, #2a332e); overflow: hidden; display: block; }
+.lider-heat i b { display: block; height: 100%; background: var(--good); transition: width .4s; }
+.lider-heat i b.warm { background: var(--warn, #e0a23a); }
+.lider-heat i b.hot { background: var(--bad); }

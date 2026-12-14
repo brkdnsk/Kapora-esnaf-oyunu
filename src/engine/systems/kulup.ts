@@ -18,6 +18,43 @@ export const CLUB_EARLY_TRUST = 40;
 export const FOUND_COST_EARLY = 20000;
 export const NO_TRIBUN_FANS = 0.5;
 const hasTribun = (s: GameState) => lv(s, 'tribun') >= 1;
+/** Tribün lideri */
+export const LIDER_HIRE = 5000;
+export const LIDER_WAGE = 350;
+export const LIDER_FANS = 1.3;
+export const LIDER_HOME = 0.12;
+const LIDER_NAMES = ['Kara Murat', 'Davulcu Cemil', 'Megafon Sinan', 'Çılgın Hakan', 'Bayraktar Erdal', 'Sesi Kısık Ufuk'];
+/** Taşkınlık ihtimali: sinir (heat) arttıkça, yenilgide daha çok */
+export const liderRisk = (heat: number, lost: boolean) => Math.min(0.5, 0.06 + heat * 0.004 + (lost ? 0.1 : 0));
+export function canHireLider(s: GameState): string | null {
+  const c = s.club;
+  if (!c) return 'Önce kulüp kur';
+  if (c.lider) return 'Zaten bir tribün lideri var';
+  if (s.cash < LIDER_HIRE) return 'Kasada yeterli para yok';
+  return null;
+}
+export function hireLider(s: GameState) {
+  const c = s.club!;
+  addCash(s, -LIDER_HIRE, 'kulup', 'Tribün lideri: davul, bayrak, megafon');
+  c.lider = { name: LIDER_NAMES[(s.day + c.name.length) % LIDER_NAMES.length], heat: 20, since: s.day };
+  log(s, `${c.lider.name} tribünün başına geçti. "Bu tribün artık susmaz abi!"`, 'good');
+}
+export function fireLider(s: GameState) {
+  const c = s.club;
+  if (!c?.lider) return;
+  log(s, `${c.lider.name} ile yollar ayrıldı. Tribün sessizleşti.`, 'warn');
+  c.lider = undefined;
+}
+/** Sakinleştir: sinir düşer, biraz para */
+export const CALM_COST = 1500;
+export function calmLider(s: GameState) {
+  const c = s.club;
+  if (!c?.lider || s.cash < CALM_COST) return;
+  addCash(s, -CALM_COST, 'kulup', `${c.lider.name} ile çay, tatlı, nasihat`);
+  c.lider.heat = Math.max(0, c.lider.heat - 30);
+  log(s, `${c.lider.name} ile oturup konuştun. "Tamam abi, olay çıkarmayız."`, 'info');
+}
+
 export const foundCost = (s: GameState) => (hasTribun(s) ? FOUND_COST : FOUND_COST_EARLY);
 export const SQUAD_MAX = 18;
 export const SQUAD_MIN = 11;
@@ -207,7 +244,7 @@ const OPP_NAMES = ['onların forveti', 'rakibin 10 numarası', 'rakip kaptan', '
 
 function lambdas(s: GameState, c: Club, home: boolean, opp: LeagueTeam, adj = { att: 0, def: 0, pow: 1 }) {
   const me = teamPower(s, c) * adj.pow;
-  let lf = (home ? 1.35 : 1.15) * Math.pow(me / opp.power, 1.6) + (home ? 0.15 : 0);
+  let lf = (home ? 1.35 : 1.15) * Math.pow(me / opp.power, 1.6) + (home ? 0.15 + (c.lider ? LIDER_HOME : 0) : 0);
   let la = (home ? 1.15 : 1.35) * Math.pow(opp.power / me, 1.6) + (home ? 0 : 0.15);
   const [att, def] = c.tactic === 'hucum' ? [0.35, 0.3] : c.tactic === 'savunma' ? [-0.3, -0.35] : [0, 0];
   lf += att + adj.att; la += def + adj.def;
@@ -331,10 +368,20 @@ function afterMyMatch(s: GameState, c: Club, f: ClubMatch, home: boolean, goalTe
     if (p) { p.injured = Math.max(1, Math.round(randInt(s, 3, 10) * (1 - lv(s, 'fizyo') * 0.22))); log(s, `${p.name} sakatlandı, ${p.injured} gün yok.`, 'warn'); }
   }
   if (home) {
-    const fans = Math.round((60 + c.tier * 70) * (hasTribun(s) ? 1 + lv(s, 'tribun') * 0.5 : NO_TRIBUN_FANS) * (gf >= ga ? 1.1 : 0.9));
+    const fans = Math.round((60 + c.tier * 70) * (hasTribun(s) ? 1 + lv(s, 'tribun') * 0.5 : NO_TRIBUN_FANS) * (gf >= ga ? 1.1 : 0.9) * (c.lider ? LIDER_FANS : 1));
     const ticket = 40 + c.tier * 25;
     addCash(s, fans * ticket, 'kulup', `${c.name} maç bileti (${fans} seyirci)`);
     addCash(s, Math.round(fans * 22), 'kantin', 'Kulüp maçı kantin');
+    if (c.lider) {
+      const L = c.lider;
+      if (rand(s) < liderRisk(L.heat, gf < ga)) {
+        const fine = (1500 + c.tier * 1000) * (L.heat > 60 ? 2 : 1);
+        addCash(s, -fine, 'ceza', `Federasyon cezası: tribün olayları`);
+        adjTrust(s, -2);
+        L.heat = Math.max(0, L.heat - 25);
+        log(s, `Taşkınlık! ${L.name} ve tribün hakemi protesto etti, sahaya meşale atıldı. Ceza ${money(fine)}, mahallede laf oldu.`, 'bad');
+      } else L.heat = Math.min(100, L.heat + (gf < ga ? 12 : gf === ga ? 6 : 2));
+    }
   }
   const res = gf > ga ? 'kazandı' : gf === ga ? 'berabere kaldı' : 'kaybetti';
   log(s, `${c.name} ${gf}-${ga} ${opp} karşısında ${res}.${scorers.length ? ` Goller: ${scorers.join(', ')}.` : ''}`, gf > ga ? 'good' : gf === ga ? 'info' : 'bad');
@@ -365,6 +412,7 @@ export function clubDailyClose(s: GameState) {
   const wages = c.players.reduce((a, p) => a + p.wage, 0);
   addCash(s, -wages, 'kulup', `${c.name} oyuncu maaşları`);
   addCash(s, c.sponsor, 'kulup', `${c.name} forma sponsoru`);
+  if (c.lider) addCash(s, -LIDER_WAGE, 'kulup', `${c.lider.name} harçlığı`);
   for (const p of c.players) {
     if (p.injured > 0) p.injured--;
     p.mood = clamp(p.mood + (p.mood < 60 ? 1 : -0.5), 10, 100);

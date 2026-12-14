@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowUp, Banknote, ChevronRight, HeartCrack, Lock, Shield, Swords, Trophy, Users } from 'lucide-react';
+import { ArrowUp, Banknote, ChevronRight, HeartCrack, Lock, Megaphone, Shield, Swords, Trophy, Users } from 'lucide-react';
 import { kulup, money, tesis, WEEKDAYS, weekday, type Club, type GameState, type Player } from '../engine';
 import { Btn, Overlay } from './common';
 import { Crest } from './Crest';
@@ -199,6 +199,41 @@ function PlayerRow({ p, c, children, xi }: { p: Player; c: Club; children?: Reac
   );
 }
 
+/** Tribün lideri: seyirci ve iç saha avantajı, ama taşkınlık riski */
+function LiderBox({ c }: { c: Club }) {
+  const s = useS();
+  const dispatch = useGame((x) => x.dispatch);
+  const ask = useGame((x) => x.confirm);
+  const L = c.lider;
+  if (!L) {
+    return (
+      <div className="lider">
+        <h4 className="mini-h"><Ico icon={Megaphone} size={13} /> Tribün lideri</h4>
+        <p className="note">Davulu, megafonu, tezahüratıyla tribünü ayağa kaldırır: iç saha maçlarında seyirci +%{Math.round((kulup.LIDER_FANS - 1) * 100)}, takım daha çok gol atar. Ama sinirlenirse taşkınlık çıkar, federasyon ceza keser.</p>
+        <Btn kind="sm primary" disabled={kulup.canHireLider(s)} onClick={() => dispatch({ type: 'LIDER', op: 'hire' })}>
+          <Ico icon={Megaphone} size={13} /> Tut · {money(kulup.LIDER_HIRE)} + {money(kulup.LIDER_WAGE)}/gün
+        </Btn>
+      </div>
+    );
+  }
+  const risk = Math.round(kulup.liderRisk(L.heat, false) * 100);
+  return (
+    <div className="lider on">
+      <h4 className="mini-h"><Ico icon={Megaphone} size={13} /> Tribün lideri · {L.name}</h4>
+      <div className="lider-heat">
+        <small>Sinir</small>
+        <i><b style={{ width: `${L.heat}%` }} className={L.heat > 60 ? 'hot' : L.heat > 35 ? 'warm' : ''} /></i>
+        <small className={risk >= 20 ? 'bad' : 'muted'}>olay riski ~%{risk}</small>
+      </div>
+      <p className="note">Yenilgiler sinirini artırır. Sinir 60'ı geçerse ceza iki katı olur. Arada bir oturup konuş.</p>
+      <div className="kt-a">
+        <Btn kind="sm" disabled={s.cash < kulup.CALM_COST ? 'Kasada yok' : L.heat < 10 ? 'Zaten sakin' : null} onClick={() => dispatch({ type: 'LIDER', op: 'calm' })}>Sakinleştir · {money(kulup.CALM_COST)}</Btn>
+        <Btn kind="sm ghost" onClick={() => ask({ title: `${L.name} gönderilsin mi?`, text: 'Seyirci ve iç saha avantajı gider, taşkınlık riski de.', ok: 'Gönder', danger: true, onOk: () => dispatch({ type: 'LIDER', op: 'fire' }) })}>Gönder</Btn>
+      </div>
+    </div>
+  );
+}
+
 function ClubSheet({ onClose }: { onClose: () => void }) {
   const s = useS();
   const dispatch = useGame((x) => x.dispatch);
@@ -248,6 +283,7 @@ function ClubSheet({ onClose }: { onClose: () => void }) {
           <div className="seg">
             {([['savunma', 'Savunma'], ['dengeli', 'Dengeli'], ['hucum', 'Hücum']] as const).map(([k, l]) => <button key={k} className={c.tactic === k ? 'on' : ''} onClick={() => dispatch({ type: 'CLUB_TACTIC', tactic: k })}>{l}</button>)}
           </div>
+          <LiderBox c={c} />
           {c.lastResult && (
             <div className={`last-match ${c.lastResult.gf > c.lastResult.ga ? 'good' : c.lastResult.gf < c.lastResult.ga ? 'bad' : ''}`}>
               <small>Son maç</small>
