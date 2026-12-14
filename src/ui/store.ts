@@ -88,7 +88,9 @@ function loadTut(): TutSave {
 }
 /** Dayının turu ve ilk günlerdeki lafları: cihazda bir kez */
 const REH_KEY = 'esnaf-rehber-v1';
-interface RehSave { tourDone: boolean; tipsOff: boolean; tipsSeen: string[] }
+/** Tur yenilenince eski oyunculara da bir kez gösterilir */
+const TOUR_V = 2;
+interface RehSave { tourDone: boolean; tourV?: number; tipsOff: boolean; tipsSeen: string[] }
 function loadReh(): RehSave {
   try {
     return { tourDone: false, tipsOff: false, tipsSeen: [], ...JSON.parse(localStorage.getItem(REH_KEY) ?? '{}') };
@@ -224,7 +226,7 @@ export const useGame = create<Store>((set, get) => ({
   },
   rehberSkip: () => {
     set({ rehber: null });
-    saveReh({ ...loadReh(), tourDone: true });
+    saveReh({ ...loadReh(), tourDone: true, tourV: TOUR_V });
   },
   startRehber: () => set({ rehber: 0, menu: false, tab: 'saha' }),
   setTip: (tip) => set({ tip }),
@@ -324,7 +326,7 @@ export const useGame = create<Store>((set, get) => ({
     const s = newGame(undefined, d ?? get().state?.difficulty ?? 'normal', partner?.trim() || 'Elif', loadDefter().owned, !!endless);
     const reh = loadReh();
     // ilk oyunda dayı turu; sonraki oyunlarda ilk günlerin lafları yeniden başlar (kapatılmadıysa)
-    set({ state: s, tab: 'saha', speed: 1, ff: false, toasts: [], tut: [], tutHidden: false, rehber: reh.tourDone ? null : 0, tipsSeen: [], tip: null });
+    set({ state: s, tab: 'saha', speed: 1, ff: false, toasts: [], tut: [], tutHidden: false, rehber: reh.tourDone && reh.tourV === TOUR_V ? null : 0, tipsSeen: [], tip: null });
     saveReh({ ...reh, tipsSeen: [] });
     saveTut({ tut: [], tutHidden: false, seenHints: get().seenHints });
     save(s);

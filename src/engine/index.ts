@@ -36,4 +36,5 @@ export * as ajanda from './systems/ajanda';
 export * as arsa from './systems/arsa';
 export * as koleksiyon from './systems/koleksiyon';
 export * as teshis from './systems/teshis';
+export * as anlik from './systems/anlik';
 export { YENI_GOTO } from './content/tanitim';

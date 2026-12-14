@@ -21,6 +21,8 @@ import * as kompleks from './systems/kompleks';
 import * as sonsuz from './systems/sonsuz';
 import * as kontrat from './systems/kontrat';
 import * as arsa from './systems/arsa';
+import * as anlik from './systems/anlik';
+import type { AnlikId } from './systems/anlik';
 import * as koleksiyon from './systems/koleksiyon';
 import { canMaintain, canUpgrade, doMaintain, doUpgrade, PRICE_MAX, PRICE_MIN } from './systems/pitch';
 import * as kantin from './systems/kantin';
@@ -50,6 +52,7 @@ export type Action =
   | { type: 'BRANCH_MAINT'; id: string }
   | { type: 'BRANCH_DEAL'; id: string; deal: 'maas' | 'yuzde' | 'kira' }
   | { type: 'ARSA_BUY' }
+  | { type: 'ANLIK'; id: AnlikId }
   | { type: 'ARSA_SELL' }
   | { type: 'CONTRACT_ACCEPT'; id: string }
   | { type: 'CONTRACT_DECLINE'; id: string }
@@ -289,6 +292,9 @@ function stepInner(prev: GameState, action: Action): GameState {
       sube.maintainBranch(s, b);
       break;
     }
+    case 'ANLIK':
+      if (anlik.take(s, action.id)) return prev;
+      break;
     case 'ARSA_BUY':
       if (arsa.canBuy(s)) return prev;
       arsa.buy(s);

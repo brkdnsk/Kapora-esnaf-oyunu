@@ -175,6 +175,8 @@ function useOsc(on: boolean, speed: number, offset = 0) {
   return [v, ref] as const;
 }
 
+/** Frikik ayarları: direk dışı, güç aralığı, kalecinin tuttuğu orta bölge */
+const FK_POST = 0.96, FK_LO = 0.4, FK_HI = 0.9, FK_KEEP = 0.22;
 interface Fk { x: number; p: number; res: 'gol' | 'baraj' | 'ust' | 'kaleci' | 'auta' }
 
 /** Frikik videosu: önce yön, sonra güç. Barajın üstünden, kalecinin uzağına */
@@ -184,8 +186,9 @@ export function FrikikGame() {
   const [phase, setPhase] = useState<'ready' | 'aim' | 'power' | 'kick' | 'done'>('ready');
   const [shots, setShots] = useState<Fk[]>([]);
   const [x, setX] = useState(0);
-  const [aim, aimRef] = useOsc(phase === 'aim', 1.1 + shots.length * 0.25, shots.length);
-  const [pow, powRef] = useOsc(phase === 'power', 1.4 + shots.length * 0.3, -Math.PI / 2);
+  // yavaş başlar, her vuruşta biraz hızlanır
+  const [aim, aimRef] = useOsc(phase === 'aim', 0.7 + shots.length * 0.12, shots.length);
+  const [pow, powRef] = useOsc(phase === 'power', 0.85 + shots.length * 0.15, -Math.PI / 2);
   const lockAim = () => {
     setX(aimRef.current * 2 - 1);
     setPhase('power');
@@ -193,10 +196,10 @@ export function FrikikGame() {
   const shoot = () => {
     const p = powRef.current;
     let res: Fk['res'] = 'gol';
-    if (Math.abs(x) > 0.93) res = 'auta';
-    else if (p < 0.5) res = 'baraj';
-    else if (p > 0.84) res = 'ust';
-    else if (Math.abs(x) < 0.3) res = 'kaleci';
+    if (Math.abs(x) > FK_POST) res = 'auta';
+    else if (p < FK_LO) res = 'baraj';
+    else if (p > FK_HI) res = 'ust';
+    else if (Math.abs(x) < FK_KEEP) res = 'kaleci';
     sfx.kick();
     setShots((h) => [...h, { x, p, res }]);
     setPhase('kick');
@@ -215,7 +218,7 @@ export function FrikikGame() {
         {phase === 'ready' ? (
           <>
             <p className="note top">Telefonu kaleye çevirdin: üç frikik, mahalle grubuna video. Gol atarsan üç gün sahaya talep artar; iki gol ve üstü galeriye de alıcı getirir.</p>
-            <p className="note">Önce yönü durdur, sonra gücü. Az vurursan barajda kalır, çok vurursan üstten gider. Kaleci ortayı tutar: köşeye.</p>
+            <p className="note">Önce yönü durdur, sonra gücü. Az vurursan barajda kalır, çok vurursan üstten gider. Kaleci kırmızı bölgeyi tutar: köşeye. Güçte yeşil bölgeye denk getir.</p>
             <button className="btn primary big" onClick={() => setPhase('aim')}>Kayda bas</button>
           </>
         ) : (
@@ -227,6 +230,7 @@ export function FrikikGame() {
               <svg viewBox="0 0 300 150" aria-hidden>
                 <rect x="20" y="10" width="260" height="100" fill="none" stroke="currentColor" strokeWidth="5" />
                 {Array.from({ length: 12 }, (_, i) => <line key={i} x1={40 + i * 20} y1="12" x2={40 + i * 20} y2="108" stroke="currentColor" strokeOpacity=".18" />)}
+                {phase === 'aim' && <rect className="fk-keepzone" x={150 - FK_KEEP * 130} y="12" width={FK_KEEP * 260} height="96" />}
                 <g className="keeper"><circle cx="150" cy="52" r="9" fill="var(--gold)" /><rect x="140" y="62" width="20" height="30" rx="6" fill="var(--gold)" /></g>
                 <g className="fk-wall">
                   {[-36, -12, 12, 36].map((d) => <g key={d}><circle cx={150 + d} cy="100" r="8" /><rect x={142 + d} y="108" width="16" height="22" rx="5" /></g>)}
@@ -237,7 +241,7 @@ export function FrikikGame() {
               </svg>
             </div>
             {phase === 'power' && (
-              <div className="fk-power"><i style={{ width: `${pow * 100}%` }} /><b style={{ left: '50%', width: '34%' }} /></div>
+              <div className="fk-power"><i style={{ width: `${pow * 100}%` }} /><b style={{ left: `${FK_LO * 100}%`, width: `${(FK_HI - FK_LO) * 100}%` }} /></div>
             )}
             <p className={`pen-msg ${showKick && last ? (last.res === 'gol' ? 'gol' : 'auta') : ''}`}>
               {showKick && last ? MSG[last.res] : phase === 'aim' ? 'Yönü seç' : phase === 'power' ? 'Gücü ayarla' : ''}

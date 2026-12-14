@@ -1,3 +1,4 @@
+import { AnlikLayer } from './Anlik';
 import { useEffect, useRef, useState } from 'react';
 import { gunduz, hourLabel, kulup, pitch, weekday, type ExtraKey, type GameState } from '../engine';
 import { useGame, useS } from './store';
@@ -364,6 +365,7 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
         {(s.chests ?? 0) > 0 && <i>{s.chests}</i>}
       </button>
       {dolap && <DolapSheet onClose={() => setDolap(false)} />}
+      <AnlikLayer />
       <div className="scene-cap">
         {live ? <><b>{live.teamName}</b> sahada <span>{hourLabel(live.hour)}</span></> : school ? <>Futbol okulu antrenmanda</> : night ? <>Projektörler yandı, sıradaki maç bekleniyor</> : <>Sahacı zemini hazırlıyor · ilk maç {s.pitch.slots[0] ? hourLabel(s.pitch.slots[0].hour) : '19:00'}</>}
       </div>

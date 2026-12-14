@@ -392,6 +392,8 @@ export interface GameState {
   branches?: Branch[];
   /** Koleksiyon albümü: galeriden geçen nadir modeller */
   koleksiyon?: string[];
+  /** Anlık işler: bugün kaç tanesine dokunuldu */
+  anlik?: { day: number; n: number };
   /** Saha arsası hissesi: 0, 0.5, 1 ve ödenen toplam */
   arsa?: { share: number; paid: Money };
   /** Kurumsal anlaşmalar: teklifler ve süren kontratlar */

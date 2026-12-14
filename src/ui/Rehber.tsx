@@ -22,19 +22,23 @@ export function DayiFace({ size = 46 }: { size?: number }) {
   );
 }
 
-interface Step { sel?: string; text: string }
+/** sel: aydınlatılan yer. tap: oyuncu oraya dokununca geçer (gerçek düğme çalışır). alt: dokunmadan geçme düğmesi */
+interface Step { sel?: string; text: string; tap?: boolean; alt?: string }
 
-/** İlk açılış turu: dayı ekranın parçalarını tek tek gösterir */
+/** İlk açılış: dayı ilk günü oyuncuya elleriyle yaptırır */
 export const TOUR: Step[] = [
-  { text: 'Hoş geldin yeğenim! Ben artık emekliyim; halı sahayı sana bıraktım, üç gün sonra galeriyi de. Ama borçlarım da geldi seninle. Gel, sana dükkânı bir gezdireyim.' },
-  { sel: '.tb-stats .stat.cash', text: 'Bu kasan. Maç parası, kantin, araç satışı buraya girer. Gece 24:00\'te senetler buradan düşer.' },
-  { sel: '.tb-stats .stat:nth-child(2)', text: 'Şu da sıradaki senet. Vadesinde ödeyemezsen protesto olur; iki protesto icra demek, dükkânı kaparız.' },
-  { sel: '.tb-stats > :nth-child(3)', text: 'Güven, çarşının sana bakışı. Sözünü tutarsan artar; sıfırlanırsa kimse seninle iş yapmaz.' },
-  { sel: '.scene', text: 'Akşam maçları buradan. Asıl para 19:00\'dan sonra gelir; zemini bakımlı tutarsan takımlar geri gelir. Kantin ve tesisler de bu sahnede.' },
-  { sel: '.rank-strip', text: 'Bu da hedefin. İlk iş 30. günü net artıda atlatmak. Sonrası büyümek: oyun sen batana kadar sürer, her bölümde daha büyüğünü isterim.' },
-  { sel: '.tb-speed', text: 'Zamanı buradan akıtırsın. Bir karar çıkınca saat kendiliğinden durur, düşünüp seçersin.' },
-  { sel: '.endday', text: 'Akşam işin bitince günü buradan hızlıca akıtırsın. Ama acele etme: hızlı geçerken kapıya gelen müşteri, telefonla arayan takım seni bulamaz. Dükkânın başında duran fırsatı görür.' },
-  { text: 'Hadi bakalım, bismillah. İlk günlerde arada uğrayıp bir iki laf ederim. Sıkılırsan "Geç" de, karışmam.' },
+  { text: 'Hoş geldin yeğenim! Halı sahayı sana bıraktım, üç gün sonra galeriyi de. Borçlarım da seninle geldi. İlk hedefin: 30. günü artıda bitirmek. Gel, ilk günü birlikte yapalım; sen dokun, ben anlatayım.' },
+  { sel: '.tb-stats .stat.cash', text: 'Bu kasan. Maç parası, kantin, araç satışı buraya girer; masraflar buradan çıkar.' },
+  { sel: '.tb-stats .stat:nth-child(2)', text: 'Bu da sıradaki senet. Günü gelince gece kasadan düşer. Ödeyemezsen protesto; ikincisinde icra gelir, dükkânı kaparız.' },
+  { sel: '.card .strip', tap: true, text: 'Bu akşamın maç saatleri. Asıl para 19:00\'dan sonra. Bir saate dokun, bak kim gelecek.' },
+  { sel: '.icon-btn[aria-label="Saha ayarları"]', tap: true, text: 'Kazancı en çok fiyat belirler. Şu çark simgesine dokun.' },
+  { sel: '.overlay .stepper', tap: true, alt: 'Böyle kalsın', text: 'Saat ücretini −100 / +100 ile değiştir. Ucuz koyarsan çok arar ama az kazanırsın; pahalı koyarsan saatler boş kalır.' },
+  { sel: '.overlay .price-est', text: 'Bu çubuk, bu fiyatla bu akşamın ne kadar dolacağını tahmin eder. Ayarı her zaman buradan değiştirebilirsin.' },
+  { sel: '.overlay .sheet > .btn:last-child', tap: true, text: 'Tamam deyip kapat.' },
+  { sel: '.card.jobs', text: 'Günün işleri. Üçünü de bitirirsen dayından harçlık. Her sabah yenilenir.' },
+  { sel: '.scene', text: 'Sahan burası. Tesise dokunursan bakım yaptırırsın. Ara ara sahnede küçük işler belirir: yetişip dokunursan bahşiş, güven, memnuniyet getirir.' },
+  { sel: '.endday', text: 'Akşam işin bitince günü buradan akıtırsın. Ama hızlı geçerken kapıya gelen müşteriyi, telefonla arayan takımı kaçırırsın.' },
+  { sel: '.tb-speed button:nth-child(2)', tap: true, text: 'Hazırsan zamanı başlat: oynat tuşuna bas. Karar kartı çıkınca saat kendiliğinden durur, acele etme. Ben arada uğrarım.' },
 ];
 
 interface Box { x: number; y: number; w: number; h: number }
@@ -50,7 +54,8 @@ function rectOf(sel: string | undefined): Box | null {
   return { x: r.left - p.left, y: r.top - p.top, w: r.width, h: r.height };
 }
 
-/** Turu çalıştıran katman: hedefi aydınlatır, altına ya da üstüne konuşma balonu koyar */
+/** Turu çalıştıran katman: hedefi aydınlatır, altına ya da üstüne konuşma balonu koyar.
+ *  Dokunma adımlarında yalnızca aydınlık yer tıklanır; gerisi kapalıdır. */
 export function DayiTour() {
   const { rehber, rehberNext, rehberSkip, setTab } = useGame();
   const [box, setBox] = useState<Box | null>(null);
@@ -60,15 +65,42 @@ export function DayiTour() {
   }, [rehber === null]); // eslint-disable-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     if (!step) return;
+    setBox(null);
+    const el = step.sel ? document.querySelector(step.sel) : null;
+    // üst bardaki ve alt menüdeki öğeler hariç: kısmen bile görünmüyorsa önce kaydır
+    if (el && el.closest('.stack')) {
+      const r = el.getBoundingClientRect();
+      const top = document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 0;
+      const bot = document.querySelector('.bottomnav')?.getBoundingClientRect().top ?? window.innerHeight;
+      if (r.top < top + 8 || r.bottom > bot - 8) el.scrollIntoView({ block: 'center' });
+    }
     const upd = () => setBox(rectOf(step.sel));
     upd();
-    const t = setTimeout(upd, 120);
+    // açılan pencere kayarak geldiği için birkaç kez ölç
+    const ts = [80, 250, 450, 800].map((ms) => setTimeout(upd, ms));
     window.addEventListener('resize', upd);
+    document.addEventListener('scroll', upd, true);
     return () => {
-      clearTimeout(t);
+      ts.forEach(clearTimeout);
       window.removeEventListener('resize', upd);
+      document.removeEventListener('scroll', upd, true);
     };
   }, [step]);
+  // dokunma adımı: oyuncu hedefe dokununca asıl düğme çalışır, sonra tur ilerler
+  useEffect(() => {
+    if (!step?.tap || !box) return;
+    const el = document.querySelector(step.sel!);
+    if (!el) return;
+    // asıl düğmenin sonucu bir an görünsün
+    // aynı adımda ikinci dokunuş ya da yeniden ölçüm turu iki kez ilerletmesin
+    const at = rehber;
+    const on = () => {
+      el.removeEventListener('click', on);
+      setTimeout(() => { if (useGame.getState().rehber === at) rehberNext(); }, 450);
+    };
+    el.addEventListener('click', on);
+    return () => el.removeEventListener('click', on);
+  }, [step, box, rehber, rehberNext]);
   if (rehber === null || !step) return null;
   const last = rehber === TOUR.length - 1;
   const pr = document.querySelector('.phone')?.getBoundingClientRect();
@@ -76,12 +108,24 @@ export function DayiTour() {
   const pw = pr?.width ?? 400;
   const below = box ? box.y + box.h / 2 < ph * 0.5 : false;
   const pad = 6;
+  // hedef bulunamazsa dokunma adımı da düz anlatıma döner
+  const tapping = !!step.tap && !!box;
+  const hole = box && { l: box.x - pad, t: box.y - pad, r: box.x + box.w + pad, b: box.y + box.h + pad };
   return (
-    <div className="dayi-tour" role="dialog" aria-label="Dayının turu">
+    <div className={`dayi-tour ${tapping ? 'act' : ''}`} role="dialog" aria-label="Dayının turu">
       {box ? (
-        <i className="dayi-spot" style={{ left: box.x - pad, top: box.y - pad, width: box.w + pad * 2, height: box.h + pad * 2 }} />
+        <i className={`dayi-spot ${tapping ? 'tap' : ''}`} style={{ left: box.x - pad, top: box.y - pad, width: box.w + pad * 2, height: box.h + pad * 2 }} />
       ) : (
         <i className="dayi-dim" />
+      )}
+      {tapping && hole && (
+        <>
+          <i className="dayi-block" style={{ left: 0, top: 0, width: pw, height: Math.max(0, hole.t) }} />
+          <i className="dayi-block" style={{ left: 0, top: hole.b, width: pw, height: Math.max(0, ph - hole.b) }} />
+          <i className="dayi-block" style={{ left: 0, top: hole.t, width: Math.max(0, hole.l), height: hole.b - hole.t }} />
+          <i className="dayi-block" style={{ left: hole.r, top: hole.t, width: Math.max(0, pw - hole.r), height: hole.b - hole.t }} />
+          <i className="dayi-finger" style={{ left: box!.x + box!.w / 2, top: box!.y + box!.h / 2 }} />
+        </>
       )}
       <div
         className={`dayi-bubble ${box ? (below ? 'below' : 'above') : 'center'}`}
@@ -93,10 +137,14 @@ export function DayiTour() {
           <b>Dayın <small>{rehber + 1}/{TOUR.length}</small></b>
           <p>{step.text}</p>
           <div className="dayi-act">
-            {!last && <button className="dayi-skip" onClick={rehberSkip}>Geç</button>}
-            <button className="dayi-next" onClick={rehberNext}>
-              {last ? 'Başlayalım' : rehber === 0 ? 'Göster dayı' : 'Anladım'} <Ico icon={ChevronRight} size={15} />
-            </button>
+            {!last && <button className="dayi-skip" onClick={rehberSkip}>Turu geç</button>}
+            {tapping ? (
+              step.alt ? <button className="dayi-next ghost" onClick={rehberNext}>{step.alt} <Ico icon={ChevronRight} size={15} /></button> : <span className="dayi-hint">Parlayan yere dokun</span>
+            ) : (
+              <button className="dayi-next" onClick={rehberNext}>
+                {last ? 'Başlayalım' : rehber === 0 ? 'Hadi dayı' : 'Anladım'} <Ico icon={ChevronRight} size={15} />
+              </button>
+            )}
           </div>
         </div>
       </div>
