@@ -76,7 +76,30 @@ export interface Player { id: string; name: string; pos: 'K' | 'D' | 'O' | 'F'; 
   /** Pazarda kiralık teklif: bedel; kadroda kiralıksa dönüş günü */
   loanFee?: Money; loanUntil?: number;
   /** Transfer listesinde: teklif beklenir */
-  listed?: boolean }
+  listed?: boolean;
+  /** Forma numarası */
+  no?: number }
+export type KitPattern = 'duz' | 'dikey' | 'kusak' | 'yarim' | 'capraz' | 'omuz' | 'damali' | 'yildiz';
+export type CrestShape = 'kalkan' | 'yuvarlak' | 'eski';
+export type CrestSymbol = 'harf' | 'yildiz' | 'simsek' | 'top' | 'tac' | 'dalga' | 'kartal';
+export interface ClubKit { c2: string; pattern: KitPattern; crest: CrestShape; symbol: CrestSymbol }
+export type Formation = '4-4-2' | '4-3-3' | '3-5-2' | '4-5-1' | '5-3-2';
+/** Transfer pazarlık masası */
+export interface TransferNeg {
+  id: string;
+  /** Menajerin şu an istediği */
+  ask: Money;
+  /** Gizli taban: bunun altına inmez */
+  floor: Money;
+  patience: number;
+  maxPatience: number;
+  round: number;
+  promised?: boolean;
+  gifted?: boolean;
+  lines: { me: boolean; text: string; amount?: Money }[];
+  done?: 'imza' | 'kacti';
+  paid?: Money;
+}
 export interface LeagueTeam { name: string; power: number; pts: number; gf: number; ga: number; played: number; me?: boolean }
 export interface ClubMatch { week: number; home: string; away: string; hg?: number; ag?: number }
 export interface Club {
@@ -100,6 +123,13 @@ export interface Club {
   loans?: Record<string, number>;
   /** Tribün lideri: seyirci ve iç saha avantajı getirir, arada taşkınlık çıkarır */
   lider?: { name: string; heat: number; since: number };
+  /** Forma ikinci rengi, deseni, arma şekli ve sembolü */
+  kit?: ClubKit;
+  formation?: Formation;
+  /** Kaptan oyuncunun id'si */
+  captain?: string;
+  /** Süren transfer pazarlığı */
+  neg?: TransferNeg;
 }
 export interface LiveEvent { min: number; kind: 'gol' | 'kacti' | 'kurtaris' | 'kart' | 'penalti' | 'devre' | 'bitis' | 'kenar'; me: boolean; text: string }
 export interface LiveMatch {

@@ -5,7 +5,7 @@ import { Btn, Overlay } from './common';
 import { Crest } from './Crest';
 import { Ico } from './icons';
 import { useGame, useS } from './store';
-import { useStil } from './stil';
+import { ClubHub, ClubLogo } from './KulupHub';
 
 const POS: Record<Player['pos'], string> = { K: 'Kaleci', D: 'Defans', O: 'Orta saha', F: 'Forvet' };
 const TIER_SHORT = ['Mahalle', 'İlçe', 'Amatör Süper', 'Bölgesel', '3. Lig'];
@@ -16,8 +16,7 @@ const surname = (n: string) => n.split(' ').slice(-1)[0];
 
 /** Oyuncunun kulüp arması: editördeki arma şekli ve ikinci renk */
 function ClubCrest({ c, size }: { c: Club; size: number }) {
-  const st = useStil((x) => x.stil);
-  return <Crest name={c.name} color={c.color} size={size} shape={st.crest} accent={st.c2} />;
+  return <ClubLogo c={c} size={size} />;
 }
 
 function matchWhen(day: number) {
@@ -27,7 +26,7 @@ function matchWhen(day: number) {
 }
 
 /** Sıradaki maç: iki arma arasında gün, saat ve saha */
-function VsCard({ s, c }: { s: GameState; c: Club }) {
+export function VsCard({ s, c }: { s: GameState; c: Club }) {
   const m = kulup.nextMatch(c);
   if (!m) return <div className="vs empty">Sezon bitti, yeni fikstür hazırlanıyor</div>;
   const home = m.home === c.name;
@@ -55,7 +54,7 @@ function VsCard({ s, c }: { s: GameState; c: Club }) {
 }
 
 /** Mahalle Ligi'nden 3. Lig'e basamaklar */
-function TierLadder({ tier }: { tier: number }) {
+export function TierLadder({ tier }: { tier: number }) {
   return (
     <ol className="ladder">
       {kulup.TIERS.map((t, i) => (
@@ -128,7 +127,7 @@ export function ClubCard() {
       <Btn kind="primary" onClick={() => setOpen(true)}>
         Kulübe git <Ico icon={ChevronRight} size={16} />
       </Btn>
-      {open && <ClubSheet onClose={() => setOpen(false)} />}
+      {open && <ClubHub onClose={() => setOpen(false)} />}
     </section>
   );
 }
@@ -154,53 +153,10 @@ function FoundSheet({ onClose, disabled }: { onClose: () => void; disabled: stri
   );
 }
 
-/** İlk 11'i 4-4-2 dizilişte sahaya yerleştirir */
-function Formation({ c }: { c: Club }) {
-  const left = [...kulup.lineup(c)];
-  const rows: { pos: Player['pos']; n: number; y: number }[] = [
-    { pos: 'F', n: 2, y: 16 },
-    { pos: 'O', n: 4, y: 41 },
-    { pos: 'D', n: 4, y: 65 },
-    { pos: 'K', n: 1, y: 87 },
-  ];
-  const take = (pos: Player['pos']) => {
-    const i = left.findIndex((p) => p.pos === pos);
-    return i >= 0 ? left.splice(i, 1)[0] : null;
-  };
-  const slots = rows.map((r) => ({ ...r, ps: Array.from({ length: r.n }, () => take(r.pos)) }));
-  // mevkisi eksik kalan yerlere ilk 11'in geri kalanı geçer
-  for (const r of slots) r.ps = r.ps.map((p) => p ?? left.shift() ?? null);
-  return (
-    <div className="formation">
-      <i className="f-box top" /><i className="f-box bot" /><i className="f-mid" /><i className="f-circle" />
-      {slots.flatMap((r) =>
-        r.ps.map((p, i) => (
-          <div key={`${r.pos}${i}`} className={`token ${p ? grade(p, c.tier) : 'none'}`} style={{ left: `${((i + 1) / (r.n + 1)) * 100}%`, top: `${r.y}%` }}>
-            <b>{p ? p.power : '?'}</b>
-            <small>{p ? surname(p.name) : 'Eksik'}</small>
-          </div>
-        )),
-      )}
-    </div>
-  );
-}
 
-function PlayerRow({ p, c, children, xi }: { p: Player; c: Club; children?: ReactNode; xi?: boolean }) {
-  return (
-    <li className={`${xi ? 'xi' : ''} ${p.injured > 0 ? 'inj' : ''}`}>
-      <span className={`pos pos-${p.pos}`}>{p.pos}</span>
-      <div>
-        <b>{p.name}{p.injured > 0 && <Ico icon={HeartCrack} size={12} />}{(p.loanFee || p.loanUntil) && <em className="loan-tag">KİRALIK</em>}{p.listed && <em className="loan-tag list">LİSTEDE</em>}</b>
-        <small>{POS[p.pos]} · {p.age} yaş · {money(p.wage)}/gün{p.injured > 0 ? ` · sakat ${p.injured} gün` : ''}</small>
-      </div>
-      <span className={`pow ${grade(p, c.tier)}`}>{p.power}</span>
-      {children}
-    </li>
-  );
-}
 
 /** Tribün lideri: seyirci ve iç saha avantajı, ama taşkınlık riski */
-function LiderBox({ c }: { c: Club }) {
+export function LiderBox({ c }: { c: Club }) {
   const s = useS();
   const dispatch = useGame((x) => x.dispatch);
   const ask = useGame((x) => x.confirm);
@@ -231,134 +187,5 @@ function LiderBox({ c }: { c: Club }) {
         <Btn kind="sm ghost" onClick={() => ask({ title: `${L.name} gönderilsin mi?`, text: 'Seyirci ve iç saha avantajı gider, taşkınlık riski de.', ok: 'Gönder', danger: true, onOk: () => dispatch({ type: 'LIDER', op: 'fire' }) })}>Gönder</Btn>
       </div>
     </div>
-  );
-}
-
-function ClubSheet({ onClose }: { onClose: () => void }) {
-  const s = useS();
-  const dispatch = useGame((x) => x.dispatch);
-  const ask = useGame((x) => x.confirm);
-  const [seg, setSeg] = useState<'lig' | 'kadro' | 'transfer'>('lig');
-  const c = s.club!;
-  const xi = kulup.lineup(c);
-  const xiIds = new Set(xi.map((p) => p.id));
-  const wages = c.players.reduce((a, p) => a + p.wage, 0);
-  const weakest = (pos: Player['pos']) => Math.min(999, ...xi.filter((p) => p.pos === pos).map((p) => p.power));
-  const sorted = [...c.players].sort((a, b) => 'KDOF'.indexOf(a.pos) - 'KDOF'.indexOf(b.pos) || b.power - a.power);
-  const next = c.tier < kulup.TIERS.length ? kulup.TIERS[c.tier] : null;
-  return (
-    <Overlay onClose={onClose} className="club-sheet">
-      <div className="club-hero" style={{ ['--club' as string]: c.color }}>
-        <ClubCrest c={c} size={58} />
-        <div>
-          <h2>{c.name}</h2>
-          <small>{kulup.TIERS[c.tier - 1]} · {c.players.length} oyuncu</small>
-        </div>
-        <div className="club-pow"><b>{Math.round(kulup.teamPower(s, c))}</b><small>güç</small></div>
-      </div>
-      <div className="seg">
-        {([['lig', 'Lig', Trophy], ['kadro', 'Kadro', Users], ['transfer', 'Transfer', Banknote]] as const).map(([k, l, ic]) => (
-          <button key={k} className={seg === k ? 'on' : ''} onClick={() => setSeg(k)}><Ico icon={ic} size={14} /> {l}</button>
-        ))}
-      </div>
-      {seg === 'lig' && (
-        <>
-          <VsCard s={s} c={c} />
-          <table className="league">
-            <thead><tr><th>#</th><th>Takım</th><th>O</th><th>AV</th><th>P</th></tr></thead>
-            <tbody>
-              {kulup.sortedTable(c).map((t, i) => (
-                <tr key={t.name} className={`${t.me ? 'me' : ''} ${i < 2 ? 'up' : ''} ${i === 1 ? 'cut' : ''}`}>
-                  <td>{i + 1}</td>
-                  <td><span className="tm"><Crest name={t.name} color={t.me ? c.color : undefined} size={16} />{t.name}</span></td>
-                  <td>{t.played}</td>
-                  <td>{t.gf - t.ga > 0 ? '+' : ''}{t.gf - t.ga}</td>
-                  <td><b>{t.pts}</b></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <p className="legend"><i /> {next ? `İlk iki takım bir üst lige çıkar: ${next}` : 'İlk iki takım kupayı kaldırır'}</p>
-          <h4 className="mini-h"><Ico icon={Swords} size={13} /> Taktik</h4>
-          <div className="seg">
-            {([['savunma', 'Savunma'], ['dengeli', 'Dengeli'], ['hucum', 'Hücum']] as const).map(([k, l]) => <button key={k} className={c.tactic === k ? 'on' : ''} onClick={() => dispatch({ type: 'CLUB_TACTIC', tactic: k })}>{l}</button>)}
-          </div>
-          <LiderBox c={c} />
-          {c.lastResult && (
-            <div className={`last-match ${c.lastResult.gf > c.lastResult.ga ? 'good' : c.lastResult.gf < c.lastResult.ga ? 'bad' : ''}`}>
-              <small>Son maç</small>
-              <b>{c.name} {c.lastResult.gf} – {c.lastResult.ga} {c.lastResult.opp}</b>
-              {c.lastResult.goals.length > 0 && <span>Goller: {c.lastResult.goals.join(', ')}</span>}
-            </div>
-          )}
-          {c.history.length > 0 && (
-            <div className="club-hist">
-              {c.history.map((h, i) => <span key={i} className={`chip ${h.pos <= 2 ? 'good' : ''}`}>{h.season}. sezon · {TIER_SHORT[h.tier - 1]} {h.pos}.</span>)}
-            </div>
-          )}
-        </>
-      )}
-      {seg === 'kadro' && (
-        <>
-          <Formation c={c} />
-          <div className="kadro-kpi">
-            <span>Maaş <b>{money(wages)}</b>/gün</span>
-            <span>Sponsor <b className="good">{money(c.sponsor)}</b>/gün</span>
-            <span><b>{c.players.length}</b>/{kulup.SQUAD_MAX} kişi</span>
-          </div>
-          <ul className="squad">
-            {sorted.map((p) => (
-              <PlayerRow key={p.id} p={p} c={c} xi={xiIds.has(p.id)}>
-                {p.loanUntil ? <span className="loan-left">{Math.max(0, p.loanUntil - s.day)} gün</span> : (
-                <div className="pl-acts">
-                <Btn kind="sm ghost" onClick={() => dispatch({ type: 'CLUB_LIST', id: p.id })}>{p.listed ? 'Çek' : 'Listele'}</Btn>
-                <Btn
-                  kind="sm ghost"
-                  onClick={() => ask({ title: `${p.name} satılsın mı?`, text: `${POS[p.pos]}, güç ${p.power}. Bonservis olarak ${money(kulup.sellFee(p))} kasaya girer.`, ok: `Sat · ${money(kulup.sellFee(p))}`, danger: true, onOk: () => dispatch({ type: 'CLUB_SELL', id: p.id }) })}
-                  disabled={kulup.canSell(s, p.id)}
-                >
-                  Sat
-                </Btn>
-                </div>
-                )}
-              </PlayerRow>
-            ))}
-          </ul>
-        </>
-      )}
-      {seg === 'transfer' && (
-        <>
-          <p className="note">Serbest oyuncular 3 günde bir yenilenir. Pazarlıkta %50 şansla %20 indirim alırsın; olmazsa oyuncu başka kulübe gider. Kiralıklar üst ligden gelir, {kulup.LOAN_DAYS} gün sonra döner. Kadrodan "Listele" dediğin oyuncuya birkaç gün içinde teklif gelir.</p>
-          <ul className="squad market">
-            {c.market.map((p) => {
-              const better = p.power - weakest(p.pos);
-              return (
-                <PlayerRow key={p.id} p={p} c={c}>
-                  {p.loanFee ? (
-                    <div className="buy2">
-                      <em className="fee">{money(p.loanFee)}<small> / {kulup.LOAN_DAYS} gün</small></em>
-                      <div>
-                        <Btn kind="sm primary" onClick={() => dispatch({ type: 'CLUB_BUY', id: p.id, haggle: false })} disabled={kulup.canBuy(s, p.id)}>Kirala</Btn>
-                      </div>
-                    </div>
-                  ) : (
-                  <div className="buy2">
-                    <em className="fee">{money(kulup.transferFee(p))}</em>
-                    <div>
-                      <Btn kind="sm primary" onClick={() => dispatch({ type: 'CLUB_BUY', id: p.id, haggle: false })} disabled={kulup.canBuy(s, p.id)}>Al</Btn>
-                      <Btn kind="sm ghost" onClick={() => dispatch({ type: 'CLUB_BUY', id: p.id, haggle: true })} disabled={kulup.canBuy(s, p.id)}>Pazarlık</Btn>
-                    </div>
-                  </div>
-                  )}
-                  {better > 0 && <span className="upg"><Ico icon={ArrowUp} size={11} /> İlk 11'e girer · +{better} güç</span>}
-                </PlayerRow>
-              );
-            })}
-            {!c.market.length && <li className="muted">Bu hafta serbest oyuncu kalmadı.</li>}
-          </ul>
-        </>
-      )}
-      <Btn kind="ghost" onClick={onClose}>Kapat</Btn>
-    </Overlay>
   );
 }

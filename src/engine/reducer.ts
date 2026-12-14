@@ -4,11 +4,13 @@ import { canTakeOpp, canTezgah, doTezgah, takeOpp, touch } from './systems/rhyth
 import { advance, maybeFinalize, startNextDay } from './clock';
 import { DAY_END } from './constants';
 import { ensureDefsLoaded, resolveEvent } from './events';
-import { CARD_REST, cleanName, log, pullQueue } from './helpers';
+import { addCash, CARD_REST, cleanName, log, pullQueue } from './helpers';
 import type { BizId, Branch, ExtraKey, FacilityKey, GameState, PayMode, SemtId } from './types';
 import * as tesis from './systems/tesis';
 import * as sube from './systems/sube';
 import * as kulup from './systems/kulup';
+import * as transfer from './systems/transfer';
+import type { ClubKit, Formation } from './types';
 import * as biz from './systems/business';
 import * as neg from './systems/negotiation';
 import * as staff from './systems/staff';
@@ -84,6 +86,18 @@ export type Action =
   | { type: 'MENU_STOCK'; item: MenuKey }
   | { type: 'MENU_PRICE'; item: MenuKey; price: number }
   | { type: 'CLUB_LIST'; id: string }
+  | { type: 'CLUB_RENAME'; name: string }
+  | { type: 'CLUB_KIT'; kit: Partial<ClubKit> }
+  | { type: 'CLUB_FORMATION'; formation: Formation }
+  | { type: 'CLUB_CAPTAIN'; id: string }
+  | { type: 'PLAYER_EDIT'; id: string; name?: string; no?: number }
+  | { type: 'TRF_SCOUT' }
+  | { type: 'TRF_NEG_START'; id: string }
+  | { type: 'TRF_NEG_OFFER'; amount: number }
+  | { type: 'TRF_NEG_ACCEPT' }
+  | { type: 'TRF_NEG_PROMISE' }
+  | { type: 'TRF_NEG_GIFT' }
+  | { type: 'TRF_NEG_LEAVE' }
   | { type: 'CAR_EXPERTISE'; id: string }
   | { type: 'CAR_REPAIR'; id: string; defectId: string }
   | { type: 'CAR_LIST'; id: string; price: number }
@@ -284,12 +298,61 @@ function stepInner(prev: GameState, action: Action): GameState {
       s.club.color = action.color;
       break;
     case 'CLUB_BUY':
+      if (action.haggle) { if (transfer.canStart(s, action.id)) return prev; transfer.start(s, action.id); break; }
       if (kulup.canBuy(s, action.id)) return prev;
-      kulup.buyPlayer(s, action.id, action.haggle);
+      kulup.buyPlayer(s, action.id, false);
       break;
     case 'CLUB_SELL':
       if (kulup.canSell(s, action.id)) return prev;
       kulup.sellPlayer(s, action.id);
+      break;
+    case 'CLUB_RENAME':
+      if (!s.club) return prev;
+      kulup.renameClub(s, action.name);
+      break;
+    case 'CLUB_KIT':
+      if (!s.club) return prev;
+      kulup.setKit(s, action.kit);
+      break;
+    case 'CLUB_FORMATION':
+      if (!s.club || !kulup.FORMATIONS[action.formation]) return prev;
+      s.club.formation = action.formation;
+      break;
+    case 'CLUB_CAPTAIN':
+      if (!s.club) return prev;
+      kulup.setCaptain(s, action.id);
+      break;
+    case 'PLAYER_EDIT':
+      if (!s.club) return prev;
+      kulup.editPlayer(s, action.id, action.name, action.no);
+      break;
+    case 'TRF_SCOUT':
+      if (!s.club || s.cash < kulup.scoutCost(s.club)) return prev;
+      addCash(s, -kulup.scoutCost(s.club), 'kulup', 'Gözlemci: yeni oyuncu listesi');
+      kulup.refreshMarket(s);
+      break;
+    case 'TRF_NEG_START':
+      if (transfer.canStart(s, action.id)) return prev;
+      transfer.start(s, action.id);
+      break;
+    case 'TRF_NEG_OFFER':
+      if (transfer.canOffer(s, action.amount)) return prev;
+      transfer.offer(s, action.amount);
+      break;
+    case 'TRF_NEG_ACCEPT':
+      if (!s.club?.neg || s.club.neg.done || s.cash < s.club.neg.ask) return prev;
+      transfer.acceptAsk(s);
+      break;
+    case 'TRF_NEG_PROMISE':
+      if (transfer.canPromise(s)) return prev;
+      transfer.promise(s);
+      break;
+    case 'TRF_NEG_GIFT':
+      if (transfer.canGift(s)) return prev;
+      transfer.gift(s);
+      break;
+    case 'TRF_NEG_LEAVE':
+      transfer.leave(s);
       break;
     case 'CLUB_LIST':
       if (!s.club) return prev;

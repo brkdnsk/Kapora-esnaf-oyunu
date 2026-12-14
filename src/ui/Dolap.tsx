@@ -13,7 +13,7 @@ import { ALL_ITEMS, BANNERS, COLORS, CRESTS, FLAGS, KIND_LABEL, LOCKED_ITEMS, PA
 export const bannerText = (st: Stil, name?: string, club?: string) => (name?.trim() || st.text.trim() || club || 'MAHALLENİN SAHASI').toLocaleUpperCase('tr-TR').slice(0, 22);
 
 /** Forma: gövde + kollar, desen kumaşa kırpılır */
-export function Kit({ st, size = 70, id = 'kit' }: { st: Stil; size?: number; id?: string }) {
+export function Kit({ st, size = 70, id = 'kit', no }: { st: Pick<Stil, 'c1' | 'c2' | 'pattern'>; size?: number; id?: string; no?: number }) {
   const body = 'M14 6 L22 3 Q30 9 38 3 L46 6 L58 16 L51 27 L45 23 L45 56 L15 56 L15 23 L9 27 L2 16 Z';
   const { c1, c2, pattern: p } = st;
   return (
@@ -31,6 +31,9 @@ export function Kit({ st, size = 70, id = 'kit' }: { st: Stil; size?: number; id
         <path d="M22 3 Q30 11 38 3" fill="none" stroke={c2} strokeWidth="2.4" />
       </g>
       <path d={body} fill="none" stroke="#0007" strokeWidth="1.2" />
+      {no !== undefined && (
+        <text x="30" y="44" textAnchor="middle" fontFamily="Barlow Condensed, sans-serif" fontWeight="800" fontSize="21" fill={inkFor(c1)} stroke={c2} strokeWidth="0.9" paintOrder="stroke">{no}</text>
+      )}
     </svg>
   );
 }
