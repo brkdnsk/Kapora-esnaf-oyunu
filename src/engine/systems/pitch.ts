@@ -37,7 +37,7 @@ export function slotAt(s: GameState, hour: number): PitchSlot | undefined {
 
 export function facilityScore(s: GameState, key: FacilityKey) {
   const f = s.pitch.facilities[key];
-  return clamp(f.condition + (f.level - 1) * 15, 0, 110);
+  return clamp(f.condition + (f.level - 1) * 15 + (f.step ?? 0) * 1.5, 0, 110);
 }
 
 /** 0..100 saha kalitesi */
@@ -126,7 +126,7 @@ export function generateSlots(s: GameState) {
 
 export function lightCost(s: GameState) {
   const l = s.pitch.facilities.isik.level;
-  return BAL.lightCostPerMatch * (l >= 3 ? 0.45 : l >= 2 ? 0.6 : 1) * (s.pitch.led && l < 3 ? 0.75 : 1);
+  return BAL.lightCostPerMatch * (l >= 3 ? 0.45 : l >= 2 ? 0.6 : 1) * (s.pitch.led && l < 3 ? 0.75 : 1) * (1 - (s.pitch.facilities.isik.step ?? 0) * 0.02);
 }
 
 function startMatch(s: GameState, slot: PitchSlot) {
@@ -155,7 +155,7 @@ function endMatch(s: GameState, slot: PitchSlot) {
   }
   // kantin
   const k = s.pitch.facilities.kantin;
-  const gross = BAL.kantinPerMatch[Math.min(k.level, 3)] * (0.35 + 0.65 * (k.condition / 100)) * (s.pitch.kantinBoostDays > 0 ? 1.5 : 1) * kantinFactor(s) * kantinBoost(s) * tesis.kantinMul(s) * takim.kantinMul(team) * mevsim.kantinMul(s) * ajanda.kantinMul(s) * (slot.lig !== undefined ? LIG_KANTIN_MUL : 1) * randRange(s, 0.7, 1.3);
+  const gross = BAL.kantinPerMatch[Math.min(k.level, 3)] * (0.35 + 0.65 * (k.condition / 100)) * (s.pitch.kantinBoostDays > 0 ? 1.5 : 1) * kantinFactor(s) * kantinBoost(s) * tesis.kantinMul(s) * takim.kantinMul(team) * mevsim.kantinMul(s) * ajanda.kantinMul(s) * (slot.lig !== undefined ? LIG_KANTIN_MUL : 1) * (1 + (k.step ?? 0) * 0.02) * randRange(s, 0.7, 1.3);
   const kantinNet = gross * (1 - BAL.kantinCostRatio);
   addCash(s, kantinNet, 'kantin', `Kantin · ${hourLabel(slot.hour)}`);
   const bilet = tesis.tribuneIncome(s);

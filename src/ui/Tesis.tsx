@@ -1,9 +1,11 @@
-import { Armchair, Cctv, Coffee, Fence, GraduationCap, Heater, HeartPulse, Lightbulb, Lock, Shirt, ShowerHead, Speaker, Sprout, SquareParking, Star, Warehouse, Wrench, type LucideIcon } from 'lucide-react';
-import { career, FACILITY_LABEL, hourLabel, kantin, MAINTENANCE, money, pitch, staff, tesis, UPGRADES, type ExtraKey, type FacilityKey, type GameState } from '../engine';
+import { Armchair, Cctv, Coffee, Fence, GraduationCap, Hammer, Heater, HeartPulse, Lightbulb, Lock, Shirt, ShowerHead, Speaker, Sprout, SquareParking, Star, Warehouse, Wrench, type LucideIcon } from 'lucide-react';
+import { career, FACILITY_LABEL, gelistir, hourLabel, kantin, MAINTENANCE, money, pitch, staff, tesis, UPGRADES, type ExtraKey, type FacilityKey, type GameState } from '../engine';
 import { Btn, Overlay } from './common';
 import { Ico } from './icons';
 import { useGame, useS } from './store';
 import { ek } from '../engine';
+import { useState } from 'react';
+import { sfx } from './sfx';
 
 const CORE: FacilityKey[] = ['zemin', 'isik', 'soyunma', 'kantin'];
 export const TESIS_ICON: Record<FacilityKey | ExtraKey, LucideIcon> = {
@@ -68,6 +70,7 @@ function Tile({ s, k, onOpen, hideLock }: { s: GameState; k: FacilityKey | Extra
         <small className="price">{money(tesis.nextCost(s, k as ExtraKey)).replace(' ₺', '')}</small>
       )}
       {st.level > 0 && <i className="t-bar"><b style={{ width: `${st.cond}%` }} className={st.cond < 40 ? 'bad' : st.cond < 65 ? 'warn' : ''} /></i>}
+      {isCore(k) && <em className={`t-step ${!gelistir.canStep(s, k) ? 'can' : ''}`}>+{gelistir.stepOf(s, k)}</em>}
     </button>
   );
 }
@@ -157,6 +160,7 @@ export function TesisSheet({ k, onClose }: { k: FacilityKey | ExtraKey; onClose:
       </div>
       <p className="ts-eff">{isCore(k) ? CORE_EFFECT[k] : tesis.EXTRAS[k].effect}</p>
       <LevelSteps k={k} level={st.level} />
+      {isCore(k) && <GelistirBox k={k} />}
       {k === 'kantin' && <KantinMenu />}
       {!isCore(k) && (
         <div className="ts-gain">
@@ -244,6 +248,40 @@ function KantinMenu() {
         );
       })}
       <p className="note">Her gece stokun %{Math.round(kantin.SPOIL * 100)}'i bozulur; az ve sık al. Pahalı fiyat satışı hızla düşürür.</p>
+    </div>
+  );
+}
+
+const STEP_EXTRA: Partial<Record<FacilityKey, string>> = { isik: ', elektrik −%2', kantin: ', kantin cirosu +%2' };
+
+/** Küçük geliştirmeler: 10 adım, her biri ucuz ve kalıcı */
+function GelistirBox({ k }: { k: FacilityKey }) {
+  const s = useS();
+  const dispatch = useGame((x) => x.dispatch);
+  const n = gelistir.stepOf(s, k);
+  const done = n >= gelistir.STEP_MAX;
+  const [pop, setPop] = useState(0);
+  return (
+    <div className="gel-box">
+      <div className="gel-h">
+        <b>Küçük geliştirmeler</b>
+        <small>{n}/{gelistir.STEP_MAX}{n >= 5 ? ' · yarı yol ödülü alındı' : ' · 5. ve 10. adımda ödül'}</small>
+      </div>
+      <ol className="gel-pips">
+        {gelistir.STEP_NAMES[k].map((nm, i) => (
+          <li key={i} className={`${i < n ? 'on' : i === n ? 'next' : ''} ${i === 4 || i === 9 ? 'mile' : ''} ${i === n - 1 && pop ? 'pop' : ''}`} title={nm} />
+        ))}
+      </ol>
+      {done ? (
+        <p className="gel-done">Hepsi tamam: tesis eksiksiz.</p>
+      ) : (
+        <>
+          <p className="gel-next">Sıradaki: <b>{gelistir.STEP_NAMES[k][n]}</b> <small>kalite +{String(gelistir.STEP_SCORE).replace('.', ',')}{STEP_EXTRA[k] ?? ''}</small></p>
+          <Btn kind="primary" disabled={gelistir.canStep(s, k)} onClick={() => { dispatch({ type: 'FAC_STEP', key: k }); setPop((x) => x + 1); sfx.coin(); }}>
+            <Ico icon={Hammer} size={14} /> Geliştir · {money(gelistir.stepCost(s, k))}
+          </Btn>
+        </>
+      )}
     </div>
   );
 }

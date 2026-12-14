@@ -804,3 +804,23 @@ html.lite .sheet, html.lite .card { backdrop-filter: none !important; box-shadow
 .gs-cap { position: absolute; left: 8px; top: 8px; right: 8px; font-size: 11.5px; color: #fff; background: rgba(8, 12, 10, .62); border-radius: 8px; padding: 4px 8px; width: fit-content; max-width: calc(100% - 16px); backdrop-filter: blur(2px); }
 .gs-cap b { color: var(--gold); }
 @media (prefers-reduced-motion: reduce) { .gs-shine, .gs-leave, .gs-buyer, .gs-buyer .leg { animation: none; } .gs-buyer { transform: translateX(var(--tx)); } }
+
+/* küçük geliştirmeler */
+.gel-box { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; margin: 8px 0; background: color-mix(in srgb, var(--gold) 5%, transparent); }
+.gel-h { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.gel-h small { color: var(--muted); font-size: 11.5px; }
+.gel-pips { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+.gel-pips li { height: 10px; border-radius: 3px; background: var(--panel-3, #2a332e); }
+.gel-pips li.mile { height: 14px; margin-top: -2px; border: 1px solid color-mix(in srgb, var(--gold) 60%, transparent); }
+.gel-pips li.on { background: var(--gold); }
+.gel-pips li.next { background: color-mix(in srgb, var(--gold) 30%, transparent); animation: pip-pulse 1.4s ease-in-out infinite; }
+.gel-pips li.pop { animation: pip-pop .5s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes pip-pulse { 50% { opacity: .5; } }
+@keyframes pip-pop { 0% { transform: scale(.4); } 100% { transform: scale(1); } }
+.gel-next { margin: 0; font-size: 13px; }
+.gel-next small { color: var(--good); margin-left: 4px; }
+.gel-done { margin: 0; color: var(--good); font-weight: 700; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .gel-pips li { animation: none !important; } }
+.tesis { position: relative; }
+.t-step { position: absolute; top: 6px; right: 6px; font-style: normal; font-size: 10.5px; font-weight: 800; color: var(--muted); background: var(--panel-3, #2a332e); border-radius: 6px; padding: 1px 5px; }
+.t-step.can { color: #1a1405; background: var(--gold); }

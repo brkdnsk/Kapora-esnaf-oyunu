@@ -37,4 +37,5 @@ export * as arsa from './systems/arsa';
 export * as koleksiyon from './systems/koleksiyon';
 export * as teshis from './systems/teshis';
 export * as anlik from './systems/anlik';
+export * as gelistir from './systems/gelistir';
 export { YENI_GOTO } from './content/tanitim';

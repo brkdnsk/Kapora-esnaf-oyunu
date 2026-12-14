@@ -26,7 +26,7 @@ export interface BizState {
   stock?: number;
 }
 
-export interface Facility { level: number; condition: number }
+export interface Facility { level: number; condition: number; /** küçük geliştirme adımı 0..10 */ step?: number }
 
 export type SemtId = 'merkez' | 'sanayi' | 'sahil';
 /** Kurumsal anlaşma: akşam saati kontratı (saha) ya da filo siparişi (galeri) */
