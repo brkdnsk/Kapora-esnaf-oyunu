@@ -783,3 +783,24 @@ html.lite .sheet, html.lite .card { backdrop-filter: none !important; box-shadow
 .lig-cups .cups { display: flex; gap: 2px; color: var(--gold); }
 .lig-cups small { color: var(--muted); font-size: 12px; }
 .lig-cups small.good { color: var(--good); }
+
+/* galeri vitrin sahnesi */
+.gs { position: relative; border-radius: 16px; overflow: hidden; border: 1px solid var(--card-line, var(--line)); background: #0d1a12; }
+.gs svg { display: block; width: 100%; height: auto; aspect-ratio: 360 / 200; }
+.gs-car { cursor: pointer; }
+.gs-car.stokta .wheel { transition: none; }
+.gs-car:hover { filter: brightness(1.12); }
+.gs-car.tamirde { opacity: .55; }
+.gs-shine { transform-box: fill-box; transform-origin: center; animation: gs-twinkle 1.6s ease-in-out infinite; }
+@keyframes gs-twinkle { 0%, 100% { opacity: 0; transform: scale(.4); } 50% { opacity: .95; transform: scale(1); } }
+.gs-leave { animation: gs-drive 2.4s cubic-bezier(.5, 0, .9, .4) forwards; }
+@keyframes gs-drive { 0%, 18% { transform: translateX(0); } 100% { transform: translateX(var(--dx)); } }
+.gs-buyer { transform: translateX(-20px); animation: gs-walk 3.2s ease-out forwards; }
+@keyframes gs-walk { to { transform: translateX(var(--tx)); } }
+.gs-buyer .leg { transform-box: fill-box; transform-origin: top center; animation: gs-step .35s ease-in-out 9 alternate; }
+.gs-buyer .leg.r { animation-delay: .175s; }
+@keyframes gs-step { from { transform: rotate(-18deg); } to { transform: rotate(18deg); } }
+.gs-lamp { filter: drop-shadow(0 0 6px #ffe39a); }
+.gs-cap { position: absolute; left: 8px; top: 8px; right: 8px; font-size: 11.5px; color: #fff; background: rgba(8, 12, 10, .62); border-radius: 8px; padding: 4px 8px; width: fit-content; max-width: calc(100% - 16px); backdrop-filter: blur(2px); }
+.gs-cap b { color: var(--gold); }
+@media (prefers-reduced-motion: reduce) { .gs-shine, .gs-leave, .gs-buyer, .gs-buyer .leg { animation: none; } .gs-buyer { transform: translateX(var(--tx)); } }

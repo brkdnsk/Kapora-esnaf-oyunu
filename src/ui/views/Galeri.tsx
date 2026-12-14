@@ -1,3 +1,4 @@
+import { GaleriScene } from '../GaleriScene';
 import { useState } from 'react';
 import { BriefcaseBusiness, CarFront, CircleCheck, Handshake, KeyRound, Search, Wrench } from 'lucide-react';
 import { Ico } from '../icons';
@@ -289,7 +290,7 @@ function GaleriMain() {
 
       {sub === 'stok' && (
         <>
-          <CarLot vehicles={inStock} capacity={g.capacity} />
+          <GaleriScene vehicles={inStock} capacity={g.capacity} />
           {inStock.length === 0 && (
             <Card>
               <p className="note">Galeri boş. Oto pazarından araç bul; acil satılıklar ucuzdur ama ekspertizsiz alma.</p>
