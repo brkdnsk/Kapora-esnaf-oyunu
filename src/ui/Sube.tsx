@@ -116,6 +116,42 @@ export function BranchesCard() {
   );
 }
 
+/** Şube sözleşmesi: maaşlı, yüzdelik ya da kiraya ver. Haftada bir değişir. */
+function DealPicker({ b }: { b: Branch }) {
+  const s = useS();
+  const dispatch = useGame((x) => x.dispatch);
+  const ask = useGame((x) => x.confirm);
+  const cur = sube.dealOf(b);
+  const [show, setShow] = useState(false);
+  const pick = (d: sube.BranchDeal) => {
+    ask({ title: `${short(b.semt)}: ${sube.DEALS[d].label}`, text: `${sube.DEALS[d].desc} Sözleşme ${sube.DEAL_GAP} gün değişmez.`, ok: 'Anlaş', onOk: () => { dispatch({ type: 'BRANCH_DEAL', id: b.id, deal: d }); setShow(false); } });
+  };
+  return (
+    <div className="deal">
+      <button className="deal-h" onClick={() => setShow(!show)}>
+        <span>Sözleşme: <b>{sube.DEALS[cur].short}</b></span>
+        <small>Tahmini günlük {signedMoney(sube.expectedNet(b.semt, b.manager, b.level, cur))} · {show ? 'kapat' : 'değiştir'}</small>
+      </button>
+      {show && (
+        <div className="deal-opts">
+          {sube.DEAL_IDS.map((d) => {
+            const why = sube.canSetDeal(s, b, d);
+            const net = sube.expectedNet(b.semt, b.manager, b.level, d);
+            return (
+              <button key={d} className={`deal-o ${cur === d ? 'on' : ''}`} disabled={!!why} onClick={() => pick(d)}>
+                <b>{sube.DEALS[d].label}</b>
+                <small>{sube.DEALS[d].desc}</small>
+                <em className={net >= 0 ? 'good' : 'bad'}>Günde ≈ {signedMoney(net)}{d === 'kira' ? ' sabit' : ''}</em>
+                {why && cur !== d && <i>{why}</i>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function BranchRow({ b }: { b: Branch }) {
   const s = useS();
   const dispatch = useGame((x) => x.dispatch);
@@ -127,7 +163,7 @@ function BranchRow({ b }: { b: Branch }) {
         <span className="sp-ico"><Ico icon={look.icon} size={19} /></span>
         <div>
           <b>{short(b.semt)}</b>
-          <small><Ico icon={UserRound} size={11} /> {sube.MANAGER[b.manager].label}{(b.promoDays ?? 0) > 0 ? ` · kampanya ${b.promoDays} gün` : ''}</small>
+          <small><Ico icon={UserRound} size={11} /> {sube.dealOf(b) === 'kira' ? 'Kiracı işletiyor' : `${sube.MANAGER[b.manager].label} · ${sube.DEALS[sube.dealOf(b)].short}`}{(b.promoDays ?? 0) > 0 ? ` · kampanya ${b.promoDays} gün` : ''}</small>
         </div>
         <Pitches level={b.level} />
       </div>
@@ -136,6 +172,7 @@ function BranchRow({ b }: { b: Branch }) {
         <div><small>Dün net</small><b className={b.lastNet >= 0 ? 'good' : 'bad'}>{b.lastNet >= 0 ? '+' : ''}{money(b.lastNet).replace(' ₺', '')}</b></div>
         <div><small>Durum</small><b className={cond < 40 ? 'bad' : cond < 65 ? 'warn' : ''}>%{cond}</b><i className="t-bar static"><b style={{ width: `${cond}%` }} className={cond < 40 ? 'bad' : cond < 65 ? 'warn' : ''} /></i></div>
       </div>
+      <DealPicker b={b} />
       <div className="br-a">
         <Btn kind="sm" onClick={() => dispatch({ type: 'BRANCH_MAINT', id: b.id })} disabled={sube.canMaintainBranch(s, b)}><Ico icon={Wrench} size={13} /> Bakım · {money(sube.BRANCH_MAINT)}</Btn>
         {b.level < sube.BRANCH_MAX_LEVEL && (

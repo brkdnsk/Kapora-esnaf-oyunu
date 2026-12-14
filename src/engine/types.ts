@@ -43,6 +43,12 @@ export interface Branch {
   invested: Money;
   /** İndirim kampanyası: kalan gün (fiyat %10 düşük, talep artar) */
   promoDays?: number;
+  /** Sözleşme: maaşlı müdür (varsayılan), yüzdelik müdür ya da kiraya verilmiş */
+  deal?: 'maas' | 'yuzde' | 'kira';
+  /** Sözleşmenin en son değiştiği gün (haftada bir değişir) */
+  dealDay?: number;
+  /** Kiracının geciktirdiği kira */
+  leaseOwed?: Money;
 }
 
 export interface Player { id: string; name: string; pos: 'K' | 'D' | 'O' | 'F'; age: number; power: number; wage: Money; mood: number; injured: number;

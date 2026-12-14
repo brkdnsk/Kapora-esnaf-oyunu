@@ -45,6 +45,7 @@ export type Action =
   | { type: 'BRANCH_OPEN'; semt: SemtId; manager: Branch['manager'] }
   | { type: 'BRANCH_UPGRADE'; id: string }
   | { type: 'BRANCH_MAINT'; id: string }
+  | { type: 'BRANCH_DEAL'; id: string; deal: 'maas' | 'yuzde' | 'kira' }
   | { type: 'KOMPLEKS_BUILD' }
   | { type: 'CHEST_OPEN' }
   | { type: 'KOMPLEKS_MAINT' }
@@ -276,6 +277,12 @@ function stepInner(prev: GameState, action: Action): GameState {
       const b = sube.branchById(s, action.id);
       if (!b || sube.canMaintainBranch(s, b)) return prev;
       sube.maintainBranch(s, b);
+      break;
+    }
+    case 'BRANCH_DEAL': {
+      const b = sube.branchById(s, action.id);
+      if (!b || sube.canSetDeal(s, b, action.deal)) return prev;
+      sube.setDeal(s, b, action.deal);
       break;
     }
     case 'CHEST_OPEN':
