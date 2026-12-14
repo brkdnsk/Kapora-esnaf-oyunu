@@ -5,6 +5,7 @@ import { sonsuz, biz, carsi, career, dayi, finance, money, moneyShort, type BizI
 import { Btn, Card } from '../common';
 import { useGame, useS } from '../store';
 import { SiparisCard } from '../Siparis';
+import { isOpen } from '../unlocks';
 
 /** Çarşı dükkânları: üç dükkân tek kartta. Satıra dokununca ayrıntı açılır. */
 function DukkanCard() {
@@ -229,12 +230,13 @@ export function CarsiCard() {
 }
 
 export function IslerView() {
+  const s = useS();
   return (
     <div className="stack">
       <SeasonGoal />
       <SiparisCard />
-      <CarsiCard />
-      <DukkanCard />
+      {isOpen(s, 'carsi') && <CarsiCard />}
+      {isOpen(s, 'dukkan') && <DukkanCard />}
       <DayiCard />
     </div>
   );

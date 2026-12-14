@@ -1,3 +1,4 @@
+import { isOpen } from '../unlocks';
 import { money, staff as st, type Staff } from '../../engine';
 import { Ico, ROLE_ICO } from '../icons';
 import { Bar, Btn, Card } from '../common';
@@ -86,11 +87,11 @@ export function EkipView() {
         {missing.includes('usta') && <p className="note">Usta yok: tamirler sanayiye gider (tam fiyat, ertesi gün).</p>}
       </Card>
       {s.staff.map((x) => <StaffCard key={x.id} x={x} />)}
-      <Card title="İş arayanlar" right={<small className="muted">{nextRefresh > 0 ? `${nextRefresh} gün sonra yenilenir` : 'Yarın yenilenir'}</small>}>
+      {isOpen(s, 'adaylar') && <Card title="İş arayanlar" right={<small className="muted">{nextRefresh > 0 ? `${nextRefresh} gün sonra yenilenir` : 'Yarın yenilenir'}</small>}>
         {s.candidates.length === 0 && <p className="note">Şu an kapıya iş soran gelmedi.</p>}
         <ul className="cands">{s.candidates.map((x) => <Candidate key={x.id} x={x} />)}</ul>
         <p className="note">Her rolde bir kişi çalışabilir. Yenisini almak için önce eskisini çıkar.</p>
-      </Card>
+      </Card>}
     </div>
   );
 }

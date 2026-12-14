@@ -1,6 +1,7 @@
 import { arsa, clock, finance, money, moneyShort, signedMoney } from '../../engine';
 import { Btn, Card, NetChart } from '../common';
 import { useGame, useS } from '../store';
+import { isOpen } from '../unlocks';
 
 export function KasaView() {
   const s = useS();
@@ -24,14 +25,14 @@ export function KasaView() {
         </p>
       </Card>
 
-      <Card title="Gidişat" right={<small className="muted">gün sonu net durum</small>}>
+      {isOpen(s, 'gidisat') && <Card title="Gidişat" right={<small className="muted">gün sonu net durum</small>}>
         <NetChart data={[...(s.netHist ?? []), Math.round(nw)]} />
         <div className="chart-foot">
           <small>{s.netHist?.length ? `1. gün: ${money(s.netHist[0])}` : 'Bugün'}</small>
           <small className="goal-line">hedef: 0 üstü</small>
           <small>Şu an: <b className={nw >= 0 ? 'good' : 'bad'}>{money(nw)}</b></small>
         </div>
-      </Card>
+      </Card>}
 
       <ArsaCard />
 
@@ -57,7 +58,7 @@ export function KasaView() {
         </ul>
       </Card>
 
-      <Card title="Alacaklar">
+      {isOpen(s, 'alacak') && <Card title="Alacaklar">
         {alacak.length === 0 && <p className="note">Kimseden alacağın yok. Senetle araç satınca burada görünür; nakit sıkışınca sarrafa kırdırabilirsin.</p>}
         <ul className="notes">
           {alacak.map((n) => (
@@ -87,7 +88,7 @@ export function KasaView() {
             </li>
           ))}
         </ul>
-      </Card>
+      </Card>}
 
       <Card title="Bugünün kasa hareketleri">
         {today.length === 0 && <p className="note">Henüz hareket yok.</p>}

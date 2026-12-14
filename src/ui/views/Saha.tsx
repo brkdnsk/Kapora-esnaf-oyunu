@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Building2, Lock, Settings2, Shield, Trophy, Warehouse, X } from 'lucide-react';
 import { PitchScene } from '../Scene';
 import { AjandaStrip } from '../Ajanda';
+import { isOpen } from '../unlocks';
 import { isTesis, TesisGrid, TesisSheet } from '../Tesis';
 import { BranchesCard, KompleksCard } from '../Sube';
 import { ClubCard } from '../Kulup';
@@ -188,15 +189,18 @@ function Hub({ onOpen }: { onOpen: (k: string) => void }) {
     || tesis.EXTRA_KEYS.some((k) => (tesis.extraOf(s, k)?.condition ?? 100) < 40);
   const matchToday = kulup.isMatchDay(s);
   const brBad = sube.branches(s).some((b) => b.condition < 40);
-  const tabs: { k: HubTab; label: string; icon: typeof Shield; locked: boolean; dot?: 'bad' | 'gold' }[] = [
+  const all: { k: HubTab; label: string; icon: typeof Shield; locked: boolean; dot?: 'bad' | 'gold' }[] = [
     { k: 'tesis', label: 'Tesisler', icon: Warehouse, locked: false, dot: worn ? 'bad' : undefined },
     { k: 'lig', label: 'Lig', icon: Trophy, locked: false, dot: lig.todayFix(s)?.today ? 'gold' : undefined },
     { k: 'kulup', label: s.club ? s.club.name : 'Kulüp', icon: Shield, locked: !s.club && !!kulup.clubLocked(s), dot: matchToday ? 'gold' : undefined },
     { k: 'sube', label: 'Kompleks', icon: Building2, locked: !sube.branches(s).length && !!sube.branchLocked(s) && !!kompleks.kompleksLocked(s), dot: brBad || (s.pitch.kompleks?.level && s.pitch.kompleks.condition < 40) ? 'bad' : undefined },
   ];
+  // kademeli açılış: henüz zamanı gelmemiş sekmeler görünmez
+  const tabs = all.filter((t) => t.k === 'tesis' || isOpen(s, t.k === 'sube' ? 'kompleks' : t.k));
+  if (!tabs.some((t) => t.k === tab) && tab !== 'tesis') setTimeout(() => pick('tesis'), 0);
   return (
     <>
-      <div className="hub-tabs" role="tablist" ref={ref}>
+      <div className={`hub-tabs ${tabs.length < 2 ? 'solo' : ''}`} role="tablist" ref={ref}>
         {tabs.map((t) => (
           <button key={t.k} role="tab" aria-selected={tab === t.k} className={`${tab === t.k ? 'on' : ''} ${t.locked ? 'locked' : ''}`} onClick={() => pick(t.k)}>
             <Ico icon={t.locked ? Lock : t.icon} size={15} />

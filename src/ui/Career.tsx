@@ -1,3 +1,4 @@
+import { isOpen } from './unlocks';
 import { Award, Building2, Check, CircleCheck, Circle, ClipboardList, Flag, Gift, Infinity, Lock, Shield, Store, Trophy, X, type LucideIcon } from 'lucide-react';
 import { biz, career, finance, kulup, mevsim, money, moneyShort, sonsuz, sube, tesis, type GameState } from '../engine';
 import { useEffect, useRef, useState } from 'react';
@@ -101,7 +102,7 @@ function WeekChest() {
 export function WeeklyCard() {
   const s = useS();
   const W = s.weekly;
-  if (!s.endless || !W) return null;
+  if (!s.endless || !W || !isOpen(s, 'haftalik')) return null;
   const left = 7 - ((s.day - 1) % 7) - 1;
   return (
     <section className="card jobs weekly">

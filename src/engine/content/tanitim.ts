@@ -19,7 +19,7 @@ interface Intro { id: string; when: (s: GameState) => boolean; used?: (s: GameSt
 const INTROS: Intro[] = [
   {
     id: 'yeni_lig', icon: '🏆', title: 'Yeni: Mahalle takımları ve lig',
-    when: (s) => s.day >= LIG_MIN_DAY, used: (s) => !!s.lig,
+    when: (s) => s.day >= Math.max(LIG_MIN_DAY, 4), used: (s) => !!s.lig,
     text: () => `Sahana gelen takımların çoğu artık tanıdık: her birinin kaptanı, huyu ve sadakati var. Saha sekmesindeki Lig bölümünden onları görebilir, ${money(LIG_COST)} ile Mahalle Ligi kurabilirsin: 6 takım 15 akşam boyunca senin sahanda oynar.`,
   },
   {

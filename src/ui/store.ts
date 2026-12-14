@@ -1,3 +1,4 @@
+import { newlyOpened } from './unlocks';
 import { create } from 'zustand';
 import { career, moneyShort, newGame, step, upgradeSave, YENI_GOTO, type Action, type Difficulty, type GameState, type LogEntry, type TxCategory } from '../engine';
 import type { MiniId } from '../engine/systems/mini';
@@ -110,6 +111,8 @@ function saveTut(t: TutSave) {
 interface Store {
   state: GameState | null;
   tab: Tab;
+  /** Yeni bölüm açılan, henüz bakılmamış sekmeler */
+  newTabs: Tab[];
   speed: 0 | 1 | 2;
   ff: boolean; // günü hızlı bitir
   toasts: Toast[];
@@ -195,6 +198,7 @@ function save(s: GameState | null) {
 export const useGame = create<Store>((set, get) => ({
   state: null,
   tab: 'saha',
+  newTabs: [],
   speed: 1,
   ff: false,
   toasts: [],
@@ -286,6 +290,10 @@ export const useGame = create<Store>((set, get) => ({
       if (ds) parts.push(`Memnuniyet ${ds > 0 ? '+' : ''}${ds}`);
       if (parts.length) fresh.push({ day: next.day, minute: next.minute, text: parts.join(' · '), tone: dc < 0 || dt < 0 || ds < 0 ? 'warn' : 'good' });
     }
+    // kademeli açılış: yeni bölüm açıldıysa duyur, sekmeye rozet koy
+    const opened = newlyOpened(cur, next);
+    for (const u of opened) fresh.push({ day: next.day, minute: next.minute, text: `Yeni açıldı: ${u.label}. ${u.text}`, tone: 'good' });
+    if (opened.length) set({ newTabs: [...new Set([...get().newTabs, ...opened.map((u) => u.tab).filter((t) => t !== get().tab)])] });
     const toasts = fresh.length && next.phase === 'playing'
       ? [...get().toasts, ...fresh.map((e) => ({ id: ++toastSeq, text: e.text, tone: e.tone }))].slice(-5)
       : get().toasts;
@@ -363,7 +371,7 @@ export const useGame = create<Store>((set, get) => ({
   closeWelcome: () => set({ welcome: false }),
   quit: () => set({ state: null, ff: false, menu: false, ask: null, careerOpen: false, lifeOpen: false, tezgahOpen: false, miniOpen: null, rankUp: null }),
   setTab: (tab) => {
-    set({ tab });
+    set({ tab, newTabs: get().newTabs.filter((t) => t !== tab) });
     if (tab === 'kasa' || tab === 'ekip' || tab === 'galeri') get().markTut(tab);
   },
   setSpeed: (speed) => set({ speed }),

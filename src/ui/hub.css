@@ -720,3 +720,4 @@ html.lite .sheet, html.lite .card { backdrop-filter: none !important; box-shadow
 .album .al-slot { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px; border-radius: 10px; background: var(--panel-2); border: 1px dashed rgba(255,255,255,0.1); color: var(--muted); text-align: center; }
 .album .al-slot small { font-size: 10px; line-height: 1.2; }
 .album .al-slot.has { border-style: solid; border-color: rgba(245, 190, 80, 0.5); color: var(--gold); background: rgba(245, 190, 80, 0.08); }
+.hub-tabs.solo { display: none; }

@@ -351,22 +351,22 @@ function badgeSigs(s: GameState): Partial<Record<Tab, string>> {
     yatirim: biz.BIZ_IDS.filter((id) => !biz.owns(s, id) && !biz.canOpen(s, id, true)).join(','),
   };
 }
-function badges(s: GameState, seen: Partial<Record<Tab, string>>): Record<Tab, Badge> {
+function badges(s: GameState, seen: Partial<Record<Tab, string>>, newTabs: Tab[] = []): Record<Tab, Badge> {
   const due = finance.openNotes(s, 'borc').filter((n) => n.dueDay - s.day <= 1);
   const dueSum = due.reduce((a, n) => a + n.amount, 0);
   const sig = badgeSigs(s);
   const fresh = (t: Tab, n: number): Badge => (sig[t] && sig[t] !== seen[t] ? { kind: 'new', n } : null);
   return {
-    saha: Object.values(s.pitch.facilities).some((f) => f.condition < 35) ? { kind: 'alert' } : null,
+    saha: Object.values(s.pitch.facilities).some((f) => f.condition < 35) ? { kind: 'alert' } : newTabs.includes('saha') ? { kind: 'new' } : null,
     galeri: !gallery.galleryOpen(s) ? null : s.gallery.vehicles.some((v) => v.status === 'stokta' && !v.listPrice) ? { kind: 'alert' } : fresh('galeri', s.gallery.offers.length),
-    kasa: due.length && s.cash < dueSum ? { kind: 'alert' } : null,
-    yatirim: fresh('yatirim', 0),
-    ekip: fresh('ekip', 0),
+    kasa: due.length && s.cash < dueSum ? { kind: 'alert' } : newTabs.includes('kasa') ? { kind: 'new' } : null,
+    yatirim: fresh('yatirim', 0) ?? (newTabs.includes('yatirim') ? { kind: 'new' } : null),
+    ekip: fresh('ekip', 0) ?? (newTabs.includes('ekip') ? { kind: 'new' } : null),
   };
 }
 
 function BottomNav() {
-  const { tab, setTab, ff, setFF } = useGame();
+  const { tab, setTab, ff, setFF, newTabs } = useGame();
   const s = useS();
   const evening = s.minute >= 18 * 60;
   const [seen, setSeen] = useState<Partial<Record<Tab, string>>>({});
@@ -374,7 +374,7 @@ function BottomNav() {
   useEffect(() => {
     if (cur !== undefined && seen[tab] !== cur) setSeen((x) => ({ ...x, [tab]: cur }));
   }, [tab, cur, seen]);
-  const b = badges(s, seen);
+  const b = badges(s, seen, newTabs);
   return (
     <nav className="bottomnav">
       {TABS.map((t) => (
