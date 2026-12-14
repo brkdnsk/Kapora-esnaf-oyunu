@@ -121,8 +121,8 @@ export const TIPS: Tip[] = [
   { id: 'sabah', when: (s) => s.day === 1 && s.minute >= 9 * 60, text: 'Sabahları saha boş olur, asıl kalabalık akşam. Boş vakitte sahaya bir bakım yaptır, Cemil\'le de bir tanış.' },
   { id: 'aksam', when: (s) => s.day === 1 && s.minute >= 19 * 60, text: 'İşte maç saati! Takımlar geldi, kantin de işler. Gözün sahada olsun; maç arası kavga da çıkar, bahşiş de.' },
   { id: 'gece', when: (s) => s.day === 1 && s.minute >= 22 * 60 + 30, text: 'Gün bitiyor. Gece senetler düşer, sonra rapor gelir: nereden kazandın, nereye gitti, hepsi orada.' },
-  { id: 'hafta', when: (s) => s.day === 2 && !!s.weekly, text: 'Saha sekmesinin üstünde bu haftanın üç hedefi var. Üçünü birden bitirirsen sandık açarsın; içinden forma, bayrak çıkar.' },
-  { id: 'isler', when: (s) => s.day >= 2 && s.minute >= 12 * 60, text: 'İşler sekmesine bir bak: dükkân açar, tesis kurarsın. Ama önce senetleri düşün; borçla büyüyen batar.' },
+  { id: 'hafta', when: (s) => s.day === 3 && !!s.weekly, text: 'Saha sekmesinin üstünde bu haftanın üç hedefi var. Üçünü birden bitirirsen sandık açarsın; içinden forma, bayrak çıkar.' },
+  { id: 'isler', when: (s) => s.day >= 2 && s.minute >= 12 * 60, text: 'İşler sekmesine bir bak: bölüm hedefin orada, Dayı\'nın kasası da. Dükkânlar birkaç gün sonra açılır; ama önce senetleri düşün, borçla büyüyen batar.' },
 ];
 
 export function DayiTip() {
