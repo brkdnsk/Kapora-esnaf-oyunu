@@ -3,6 +3,7 @@ import { career, moneyShort, newGame, step, upgradeSave, YENI_GOTO, type Action,
 
 import { buzz, sfx } from './sfx';
 import { recordDay, recordEnd } from './records';
+import { TOUR } from './Rehber';
 import { demoState } from './demo';
 import { awardDefter, loadDefter } from './defterStore';
 
@@ -80,6 +81,23 @@ function loadTut(): TutSave {
     return { tut: [], tutHidden: false, seenHints: [] };
   }
 }
+/** Dayının turu ve ilk günlerdeki lafları: cihazda bir kez */
+const REH_KEY = 'esnaf-rehber-v1';
+interface RehSave { tourDone: boolean; tipsOff: boolean; tipsSeen: string[] }
+function loadReh(): RehSave {
+  try {
+    return { tourDone: false, tipsOff: false, tipsSeen: [], ...JSON.parse(localStorage.getItem(REH_KEY) ?? '{}') };
+  } catch {
+    return { tourDone: false, tipsOff: false, tipsSeen: [] };
+  }
+}
+function saveReh(r: RehSave) {
+  try {
+    localStorage.setItem(REH_KEY, JSON.stringify(r));
+  } catch {
+    /* önemsiz */
+  }
+}
 function saveTut(t: TutSave) {
   try {
     localStorage.setItem(TUT_KEY, JSON.stringify(t));
@@ -102,6 +120,17 @@ interface Store {
   rankUp: number | null;
   closeRankUp: () => void;
   dropMoment: () => void;
+  /** Dayının turu: kaçıncı adımda (null = kapalı) */
+  rehber: number | null;
+  rehberNext: () => void;
+  rehberSkip: () => void;
+  startRehber: () => void;
+  tipsOff: boolean;
+  tipsSeen: string[];
+  tip: string | null;
+  setTip: (id: string | null) => void;
+  seeTip: (id: string) => void;
+  tipsSkip: () => void;
   tut: string[];
   tutHidden: boolean;
   seenHints: string[];
@@ -172,6 +201,31 @@ export const useGame = create<Store>((set, get) => ({
   closeRankUp: () => set({ rankUp: null }),
   dropMoment: () => set({ moment: null }),
   ...loadTut(),
+  rehber: null,
+  tipsOff: loadReh().tipsOff,
+  tipsSeen: loadReh().tipsSeen,
+  tip: null,
+  rehberNext: () => {
+    const r = get().rehber;
+    if (r === null) return;
+    if (r + 1 >= TOUR.length) get().rehberSkip();
+    else set({ rehber: r + 1 });
+  },
+  rehberSkip: () => {
+    set({ rehber: null });
+    saveReh({ ...loadReh(), tourDone: true });
+  },
+  startRehber: () => set({ rehber: 0, menu: false, tab: 'saha' }),
+  setTip: (tip) => set({ tip }),
+  seeTip: (id) => {
+    const tipsSeen = [...get().tipsSeen, id];
+    set({ tipsSeen, tip: null });
+    saveReh({ ...loadReh(), tipsSeen });
+  },
+  tipsSkip: () => {
+    set({ tipsOff: true, tip: null });
+    saveReh({ ...loadReh(), tipsOff: true });
+  },
   markTut: (id) => {
     if (get().tut.includes(id)) return;
     const tut = [...get().tut, id];
@@ -251,7 +305,10 @@ export const useGame = create<Store>((set, get) => ({
   },
   newGame: (d, partner, endless) => {
     const s = newGame(undefined, d ?? get().state?.difficulty ?? 'normal', partner?.trim() || 'Elif', loadDefter().owned, !!endless);
-    set({ state: s, tab: 'saha', speed: 1, ff: false, toasts: [], tut: [], tutHidden: false });
+    const reh = loadReh();
+    // ilk oyunda dayı turu; sonraki oyunlarda ilk günlerin lafları yeniden başlar (kapatılmadıysa)
+    set({ state: s, tab: 'saha', speed: 1, ff: false, toasts: [], tut: [], tutHidden: false, rehber: reh.tourDone ? null : 0, tipsSeen: [], tip: null });
+    saveReh({ ...reh, tipsSeen: [] });
     saveTut({ tut: [], tutHidden: false, seenHints: get().seenHints });
     save(s);
   },

@@ -23,13 +23,14 @@ import { getTheme, setTheme } from './theme';
 import { DefterButton } from './Defter';
 import { LiveMatch, liveOpen } from './Live';
 import { SaveCodeSheet, SoundSheet, WelcomeBack } from './Settings';
+import { DayiTip, DayiTour } from './Rehber';
 
 function useTicker() {
   const st = useGame((x) => x.state);
   const speed = useGame((x) => x.speed);
   const ff = useGame((x) => x.ff);
   const dispatch = useGame((x) => x.dispatch);
-  const paused = useGame((x) => x.menu || x.welcome || !!x.ask || x.careerOpen || x.lifeOpen || x.tezgahOpen || x.rankUp !== null);
+  const paused = useGame((x) => x.menu || x.welcome || !!x.ask || x.careerOpen || x.lifeOpen || x.tezgahOpen || x.rankUp !== null || x.rehber !== null || x.tip !== null);
   const [hidden, setHidden] = useState(document.hidden);
   useEffect(() => {
     const on = () => setHidden(document.hidden);
@@ -181,6 +182,7 @@ function MenuSheet() {
         <div className="menu-grid">
           <button className="menu-item" onClick={() => { setMenu(false); setCareer(true); }}><Ico icon={Award} size={20} /><span>Kariyer ve rütbe</span></button>
           <button className="menu-item" onClick={() => setHelp('nasil')}><Ico icon={BookOpen} size={20} /><span>Nasıl oynanır</span></button>
+          <button className="menu-item" onClick={() => useGame.getState().startRehber()}><Ico icon={MessageSquare} size={20} /><span>Dayının turu</span></button>
           <button className="menu-item" onClick={() => setHelp('sozluk')}><Ico icon={Scale} size={20} /><span>Esnaf sözlüğü</span></button>
           <button className="menu-item" onClick={() => setSub('ses')}><Ico icon={m ? VolumeX : Volume2} size={20} /><span>Ses, müzik, hafif mod</span></button>
           <button className="menu-item" onClick={() => setSub('kod')}><Ico icon={Save} size={20} /><span>Kayıt kodu (yedek)</span></button>
@@ -422,6 +424,8 @@ function Game() {
       <RankUpSheet />
       {tezgahOpen && <TezgahGame />}
       <AskSheet />
+      <DayiTip />
+      <DayiTour />
     </>
   );
 }
