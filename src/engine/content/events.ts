@@ -426,7 +426,7 @@ export const EVENT_DEFS: EventDef[] = [
     text: (c, s) => {
       const x = staffById(s, c.id)!;
       return x.mood < 25
-        ? `${x.name} telefonu açmıyor. Son günlerde keyfi yoktu, belli ki küstü. ${x.role === 'sahaci' ? 'Akşam saha ve kantin ona emanet.' : 'Atölye bugün kapalı.'}`
+        ? `${x.name} telefonu açmıyor. Son günlerde keyfi yoktu, belli ki küstü. ${x.role === 'sahaci' ? 'Akşam saha ve kantin ona emanet.' : x.role === 'usta' ? 'Atölye bugün kapalı.' : x.role === 'bekci' ? 'Bu gece saha bekçisiz.' : 'Bugün paylaşım yok.'}`
         : `${x.name} mesaj attı: "Abi kusura bakma, çocuk hastalandı, bugün gelemiyorum."`;
     },
     choices: (c, s) => {
@@ -478,7 +478,7 @@ export const EVENT_DEFS: EventDef[] = [
       can: (s) => s.staff.some((x) => x.skill >= 75 && !x.absentToday),
       prepare: (s) => {
         const x = s.staff.find((x) => x.skill >= 75 && !x.absentToday);
-        return x ? { id: x.id, rival: x.role === 'usta' ? 'Karşıdaki Ozan Oto' : 'Yeni açılan Arena Halı Saha' } : null;
+        return x ? { id: x.id, rival: x.role === 'usta' ? 'Karşıdaki Ozan Oto' : x.role === 'sosyal' ? 'Şehirdeki reklam ajansı' : x.role === 'bekci' ? 'Sanayi sitesinin güvenliği' : 'Yeni açılan Arena Halı Saha' } : null;
       },
     },
     title: (c, s) => `${ek(staffById(s, c.id)?.name ?? 'Eleman', 'e')} transfer teklifi`,

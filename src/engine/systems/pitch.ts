@@ -4,7 +4,7 @@ import { miniDemandMul } from './mini';
 import { miss } from './rhythm';
 import { hourLabel, money, round } from '../format';
 import { addCash, adjSat, clamp, log, queueEvent, weekday } from '../helpers';
-import { kantinFactor, wearFactor } from './staff';
+import { bekciWear, kantinFactor, sosyalMul, wearFactor } from './staff';
 import { kantinBoost } from './business';
 import { diff } from '../difficulty';
 import { chance, pick, rand, randRange } from '../rng';
@@ -55,7 +55,7 @@ export function demand(s: GameState, hour: number, price = s.pitch.basePrice) {
   const priceF = Math.pow(2500 / price, 1.6);
   const qualityF = 0.45 + (quality(s) / 100) * 0.8 + (s.satisfaction - 50) / 200;
   const daytime = hour < 19 && weekday(s.day) >= 5 ? 1.5 : 1; // hafta sonu öğleden sonra da top oynanır
-  return WEEKDAY_DEMAND[weekday(s.day)] * (HOUR_DEMAND[hour] ?? 1) * daytime * priceF * Math.max(0.2, qualityF) * tesis.demandMul(s, hour) * mevsim.demandMul(s, hour) * miniDemandMul(s) * ajanda.demandMul(s, hour) * ligDemandMul(s);
+  return WEEKDAY_DEMAND[weekday(s.day)] * (HOUR_DEMAND[hour] ?? 1) * daytime * priceF * Math.max(0.2, qualityF) * tesis.demandMul(s, hour) * mevsim.demandMul(s, hour) * miniDemandMul(s) * ajanda.demandMul(s, hour) * ligDemandMul(s) * sosyalMul(s);
 }
 
 export function emptySlot(hour: number, price: number): PitchSlot {
@@ -167,7 +167,7 @@ function endMatch(s: GameState, slot: PitchSlot) {
   if (slot.lig !== undefined) ligPlayed(s, slot.lig, Math.round(paid + kantinNet));
   // yıpranma
   const f = s.pitch.facilities;
-  const w = wearFactor(s) * takim.wearMul(team) * mevsim.wearMul(s);
+  const w = wearFactor(s) * takim.wearMul(team) * mevsim.wearMul(s) * bekciWear(s);
   f.zemin.condition = clamp(f.zemin.condition - 1.3 * w, 0, 100);
   f.soyunma.condition = clamp(f.soyunma.condition - 1.1 * w, 0, 100);
   f.isik.condition = clamp(f.isik.condition - 0.5 * w, 0, 100);

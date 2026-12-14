@@ -67,3 +67,20 @@ describe('ekip', () => {
     expect(st.canPeek(s, s.gallery.vehicles[0])).not.toBeNull();
   });
 });
+
+import { describe as d2, expect as e2, it as i2 } from 'vitest';
+import { newGame as ng2, staff as st2, pitch as pt2 } from './index';
+d2('bekçi ve sosyal medya uzmanı', () => {
+  i2('5. günden sonra adaylarda çıkar; tutulunca etkisi görünür', () => {
+    const s = ng2(21);
+    s.day = st2.NEW_ROLE_DAY;
+    st2.refreshCandidates(s);
+    const c = s.candidates.find((x) => x.role === 'bekci' || x.role === 'sosyal');
+    e2(c).toBeTruthy();
+    const d0 = pt2.demand(s, 20);
+    s.staff.push(st2.makeStaff(s, 'sosyal', 'hi'));
+    e2(pt2.demand(s, 20)).toBeGreaterThan(d0);
+    s.staff.push(st2.makeStaff(s, 'bekci', 'mid'));
+    e2(st2.bekciWear(s)).toBeLessThan(1);
+  });
+});

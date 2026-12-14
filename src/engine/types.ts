@@ -266,7 +266,7 @@ export interface Negotiation {
   dealPrice: Money | null;
 }
 
-export type StaffRole = 'sahaci' | 'usta';
+export type StaffRole = 'sahaci' | 'usta' | 'bekci' | 'sosyal';
 
 export interface Staff {
   id: string;

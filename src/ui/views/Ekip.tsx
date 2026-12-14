@@ -21,6 +21,8 @@ function effectLine(x: Staff) {
     const kantin = Math.round((0.75 + x.skill * 0.005) * 100);
     return `Saha yıpranması %${wear} · kantin cirosu %${kantin}`;
   }
+  if (x.role === 'bekci') return `Gece hırsızlık ve kayıp eşya yok · tesis yıpranması %${Math.round((0.94 - x.skill * 0.0006) * 100)} · galeri alıcısı +%4`;
+  if (x.role === 'sosyal') return `Saha talebi ve galeri alıcısı +%${Math.round((0.02 + x.skill * 0.0009) * 100)} (moral düşükse yarısı)`;
   const fail = Math.round((1 - x.skill / 100) * 50);
   return `Atölye tamiri yarı fiyat · işçilik hatası ~%${fail} · göz atınca kusur yakalama ~%${Math.round(x.skill * 0.85)}`;
 }
@@ -68,6 +70,7 @@ function Candidate({ x }: { x: Staff }) {
       </div>
       <Traits x={x} />
       <p className="blurb">{x.bio}</p>
+      <p className="cand-eff">{st.ROLE_HINT[x.role]} <small>{effectLine(x)}</small></p>
       <Btn kind="sm primary" onClick={() => dispatch({ type: 'HIRE', id: x.id })} disabled={st.canHire(s, x.id)}>İşe al</Btn>
     </li>
   );
@@ -90,7 +93,7 @@ export function EkipView() {
       {isOpen(s, 'adaylar') && <Card title="İş arayanlar" right={<small className="muted">{nextRefresh > 0 ? `${nextRefresh} gün sonra yenilenir` : 'Yarın yenilenir'}</small>}>
         {s.candidates.length === 0 && <p className="note">Şu an kapıya iş soran gelmedi.</p>}
         <ul className="cands">{s.candidates.map((x) => <Candidate key={x.id} x={x} />)}</ul>
-        <p className="note">Her rolde bir kişi çalışabilir. Yenisini almak için önce eskisini çıkar.</p>
+        <p className="note">Her rolde bir kişi çalışabilir. Yenisini almak için önce eskisini çıkar. 5. günden sonra gece bekçisi ve sosyal medya uzmanı da iş arar.</p>
       </Card>}
     </div>
   );

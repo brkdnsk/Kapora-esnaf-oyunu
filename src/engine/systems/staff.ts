@@ -4,8 +4,18 @@ import { chance, gauss, pick, randInt, randRange } from '../rng';
 import type { CarOffer, Defect, GameState, Staff, StaffRole, Vehicle } from '../types';
 import { ek } from '../tr';
 
-export const ROLE_LABEL: Record<StaffRole, string> = { sahaci: 'Sahacı', usta: 'Galeri ustası' };
-export const ROLE_ICON: Record<StaffRole, string> = { sahaci: '🧹', usta: '🔧' };
+export const ROLE_LABEL: Record<StaffRole, string> = { sahaci: 'Sahacı', usta: 'Galeri ustası', bekci: 'Gece bekçisi', sosyal: 'Sosyal medya uzmanı' };
+export const ROLE_ICON: Record<StaffRole, string> = { sahaci: '🧹', usta: '🔧', bekci: '🔦', sosyal: '📱' };
+/** Ne işe yarar: aday kartında ve personel kartında */
+export const ROLE_HINT: Record<StaffRole, string> = {
+  sahaci: 'Sahayı ve kantini çevirir; yoksa tesisler hızlı yıpranır.',
+  usta: 'Galerideki araçları atölyede ucuza tamir eder, kusurları önceden görür.',
+  bekci: 'Gece hırsızlık ve kayıp eşya derdini bitirir, tesisler daha az yıpranır, galeri önü güvenli olur.',
+  sosyal: 'Sahayı ve galeriyi paylaşır: saha talebi ve galeriye gelen alıcı artar, frikik videosu daha çok yayılır.',
+};
+/** Yeni roller 5. günden itibaren iş arar */
+export const NEW_ROLE_DAY = 5;
+const NEW_ROLES: StaffRole[] = ['bekci', 'sosyal'];
 export const TIP_COST = 500;
 export const RAISE_STEP = 150;
 export const PEEK_MINUTES = 60;
@@ -29,6 +39,19 @@ export function wearFactor(s: GameState) {
   if (!x) return 1.7;
   return 1.3 - x.skill * 0.006 + (x.mood < 30 ? 0.15 : 0);
 }
+/** Bekçi: gece yıpranmayı azaltır */
+export function bekciWear(s: GameState) {
+  const x = onDuty(s, 'bekci');
+  return x ? 0.94 - x.skill * 0.0006 : 1;
+}
+/** Sosyal medya uzmanı: saha talebi ve galeri alıcısı çarpanı (~%4-%10) */
+export function sosyalMul(s: GameState) {
+  const x = onDuty(s, 'sosyal');
+  return x ? 1 + 0.02 + x.skill * 0.0009 * (x.mood < 30 ? 0.5 : 1) : 1;
+}
+/** Bekçi galeri önünü güvenli tutar: alıcı biraz artar */
+export const bekciBuyer = (s: GameState) => (onDuty(s, 'bekci') ? 1.04 : 1);
+
 /** Kantin cirosu çarpanı */
 export function kantinFactor(s: GameState) {
   const x = onDuty(s, 'sahaci');
@@ -49,6 +72,16 @@ const BIO: Record<StaffRole, { hi: string[]; mid: string[]; lo: string[] }> = {
     mid: ['Çalışkan, ama rezervasyon defterini karıştırabiliyor.', 'Güler yüzlü, kantini iyi çevirir.'],
     lo: ['Ek iş arıyor, deneyimi yok ama ucuz.', 'Üniversite öğrencisi, akşamları çalışabilir.'],
   },
+  bekci: {
+    hi: ['Emekli polis. Mahallede her yüzü tanır, uykusu hafif.', 'Yirmi yıl fabrika bekçiliği yapmış; düdüğü hâlâ cebinde.'],
+    mid: ['Gece vardiyasına alışık, köpeğiyle tur atar.', 'Sessiz sakin, ama arada termosla uyuklar.'],
+    lo: ['Gece iş arayan genç; cesur ama tecrübesiz.', 'Askerden yeni dönmüş, ilk işi.'],
+  },
+  sosyal: {
+    hi: ['Mahallenin en çok takip edilen hesabı onda. Biraz kaprisli.', 'Ajansta çalışmış; her videosu tutar ama pahalıya.'],
+    mid: ['Telefonu elinden düşmez, maç özetlerini güzel keser.', 'Fotoğrafı iyi, yazıları biraz uzun.'],
+    lo: ['Lise son sınıf, takipçisi az ama hevesli.', 'Kuzeninin kuaförünün hesabını yönetmiş.'],
+  },
 };
 
 export function makeStaff(
@@ -59,8 +92,8 @@ export function makeStaff(
 ): Staff {
   const skill = { hi: randInt(s, 82, 95), mid: randInt(s, 55, 72), lo: randInt(s, 30, 48) }[tier];
   const temper = { hi: randRange(s, 0.55, 0.9), mid: randRange(s, 0.2, 0.55), lo: randRange(s, 0.05, 0.3) }[tier];
-  const base = role === 'usta' ? 1300 : 800;
-  const wage = round(base + skill * (role === 'usta' ? 11 : 6), 50);
+  const base = { usta: 1300, sahaci: 800, bekci: 650, sosyal: 900 }[role];
+  const wage = round(base + skill * { usta: 11, sahaci: 6, bekci: 4, sosyal: 8 }[role], 50);
   return {
     id: uid(s, 'p'),
     name: pick(s, NAMES),
@@ -84,6 +117,11 @@ export function refreshCandidates(s: GameState) {
   if (chance(s, 0.5)) roles.push(chance(s, 0.5) ? 'sahaci' : 'usta');
   const tiers = ['hi', 'mid', 'lo'] as const;
   for (const r of roles) list.push(makeStaff(s, r, pick(s, tiers)));
+  // bekçi ve sosyal medya uzmanı: henüz tutulmamışsa biri iş arar (hangisi olduğu güne göre değişir)
+  if (s.day >= NEW_ROLE_DAY) {
+    const open = NEW_ROLES.filter((r) => !staffOf(s, r));
+    if (open.length) list.push(makeStaff(s, open[s.day % open.length], pick(s, tiers)));
+  }
   // aynı isim olmasın
   const used = new Set(s.staff.map((x) => x.name));
   for (const c of list) {

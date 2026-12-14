@@ -7,6 +7,7 @@ import { money } from '../format';
 import { addCash, adjSat, clamp, log } from '../helpers';
 import type { ExtraKey, Facility, GameState } from '../types';
 import { rankIndex, RANKS } from './career';
+import { onDuty } from './staff';
 
 export interface ExtraDef {
   key: ExtraKey;
@@ -124,7 +125,9 @@ const BLOCKS: Record<string, (s: GameState) => boolean> = {
   komsu_sikayet: (s) => lv(s, 'cit') >= 3,
   file_yirtildi: (s) => lv(s, 'cit') >= 2,
   yagmur: (s) => lv(s, 'cati') >= 1,
-  kayip_esya: (s) => lv(s, 'kamera') >= 1,
+  kayip_esya: (s) => lv(s, 'kamera') >= 1 || !!onDuty(s, 'bekci'),
+  kayip_cuzdan: (s) => !!onDuty(s, 'bekci'),
+  gece_bekci: (s) => !!onDuty(s, 'bekci'),
   sahada_kavga: (s) => lv(s, 'kamera') >= 2,
   zemin_sikayeti: (s) => lv(s, 'dus') >= 2 && s.pitch.facilities.zemin.condition > 60,
 };

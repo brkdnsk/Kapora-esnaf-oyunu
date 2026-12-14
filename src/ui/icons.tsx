@@ -4,6 +4,7 @@ import {
   Coffee, CupSoda, DoorOpen, FileWarning, Flag, Footprints, Gamepad2, Goal, HandCoins, Handshake, HardHat, Home, Landmark, Lightbulb,
   Medal, Newspaper, Phone, PhoneOff, Receipt, RotateCcw, Scale, ShowerHead, Smartphone, SprayCan, Store, Swords, Trophy, UserMinus,
   UserX, Users, Wallet, Watch, Wrench, Zap, CloudRain, Brush, Sparkles, Fuel, Search, Heart, CloudSun, Shield, Gift, Infinity, Snowflake, KeyRound,
+  Flashlight,
 } from 'lucide-react';
 import type { BizId, StaffRole } from '../engine';
 
@@ -31,7 +32,7 @@ export const EVENT_ICON: Record<string, LucideIcon> = {
 export const TAG_ICON: Record<string, LucideIcon> = { saha: Goal, galeri: Car, kasa: Wallet, yan: Sparkles, ekip: HardHat, genel: Newspaper, hayat: Heart };
 export const eventIcon = (defId: string, tag: string) => EVENT_ICON[defId] ?? TAG_ICON[tag] ?? Newspaper;
 
-export const ROLE_ICO: Record<StaffRole, LucideIcon> = { sahaci: Brush, usta: Wrench };
+export const ROLE_ICO: Record<StaffRole, LucideIcon> = { sahaci: Brush, usta: Wrench, bekci: Flashlight, sosyal: Smartphone };
 export const BIZ_ICO: Record<BizId, LucideIcon> = { kahvehane: Coffee, yikama: SprayCan, lastikci: CircleDot };
 export { Building2, Fuel, Scale };
 

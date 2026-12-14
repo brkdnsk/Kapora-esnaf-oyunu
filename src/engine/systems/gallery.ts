@@ -13,6 +13,7 @@ import { buyerMul as ajandaBuyer } from './ajanda';
 import { buyerMul as koleksiyonBuyer, maybeNadir } from './koleksiyon';
 import type { Defect } from '../types';
 import { ek } from '../tr';
+import { bekciBuyer, sosyalMul } from './staff';
 
 /** Lastikçi varsa sanayi ve ekspertiz ucuzlar */
 export const expertisePrice = (s: GameState) => round(BAL.expertiseCost * expertiseDiscount(s) * perkExpertise(s), 50);
@@ -39,7 +40,7 @@ export const stockCount = (s: GameState) => s.gallery.vehicles.filter((v) => v.s
 /** Alıcı 11:00, 14:00, 17:00'de uğrar: her kontrolde gelme ihtimali */
 export function buyerCheckChance(s: GameState, v: Vehicle, price: number) {
   const ratio = price / carVisibleValue(v);
-  return 0.26 * diff(s).buyerMul * buyerBoost(s) * perkBuyers(s) * buyerBoostToday(s) * ajandaBuyer(s) * koleksiyonBuyer(s) * Math.max(0.05, Math.min(1.4, (1.12 - ratio) * 5));
+  return 0.26 * diff(s).buyerMul * buyerBoost(s) * perkBuyers(s) * buyerBoostToday(s) * ajandaBuyer(s) * koleksiyonBuyer(s) * sosyalMul(s) * bekciBuyer(s) * Math.max(0.05, Math.min(1.4, (1.12 - ratio) * 5));
 }
 /** Bir günde (3 kontrol) en az bir alıcı gelme ihtimali: arayüzde dürüst etiket */
 export const buyerDayChance = (s: GameState, v: Vehicle, price: number) => 1 - (1 - Math.min(1, buyerCheckChance(s, v, price))) ** 3;
