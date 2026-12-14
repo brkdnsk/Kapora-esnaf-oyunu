@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { career, moneyShort, newGame, step, upgradeSave, type Action, type Difficulty, type GameState, type LogEntry, type TxCategory } from '../engine';
+import { career, moneyShort, newGame, step, upgradeSave, YENI_GOTO, type Action, type Difficulty, type GameState, type LogEntry, type TxCategory } from '../engine';
 
 import { buzz, sfx } from './sfx';
 import { recordEnd } from './records';
@@ -125,6 +125,11 @@ interface Store {
   /** Biten oyun yeni rekor mu */
   newRecord: boolean;
   setMenu: (v: boolean) => void;
+  /** Tanıtım kartından gelen istek: Saha'da hangi bölüm açılsın, editör açılsın mı */
+  hubReq: { t: 'tesis' | 'lig' | 'kulup' | 'sube'; n: number } | null;
+  openHub: (t: 'tesis' | 'lig' | 'kulup' | 'sube') => void;
+  dolapReq: number;
+  openDolap: () => void;
   dispatch: (a: Action) => void;
   newGame: (d?: Difficulty, partner?: string, endless?: boolean) => void;
   loadSave: () => boolean;
@@ -201,6 +206,10 @@ export const useGame = create<Store>((set, get) => ({
   newRecord: false,
   defterGain: 0,
   setMenu: (menu) => set({ menu, ff: menu ? false : get().ff }),
+  hubReq: null,
+  openHub: (t) => set({ hubReq: { t, n: (get().hubReq?.n ?? 0) + 1 } }),
+  dolapReq: 0,
+  openDolap: () => set({ dolapReq: get().dolapReq + 1 }),
   dispatch: (a) => {
     const cur = get().state;
     if (!cur) return;
@@ -228,6 +237,12 @@ export const useGame = create<Store>((set, get) => ({
     if (next.phase === 'over' && cur.phase !== 'over') set({ newRecord: recordEnd(next), defterGain: awardDefter(next) });
     if (a.type === 'MAINTAIN' || a.type === 'SET_PRICE' || a.type === 'UPGRADE') get().markTut('saha');
     if (a.type === 'RESOLVE') get().seeHint(cur.activeEvent?.defId ?? '');
+    const go = a.type === 'RESOLVE' && a.choice === 0 ? YENI_GOTO[cur.activeEvent?.defId ?? ''] : undefined;
+    if (go) {
+      get().setTab(go.tab);
+      if (go.hub) get().openHub(go.hub);
+      if (go.dolap) get().openDolap();
+    }
     if (a.type === 'NEG_CLOSE' || a.type === 'NEG_LEAVE') get().seeHint('arac_alicisi');
     save(next);
   },

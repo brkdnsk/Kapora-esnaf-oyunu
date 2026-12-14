@@ -1,0 +1,91 @@
+import type { EventDef } from '../events';
+import { money } from '../format';
+import { queueEvent } from '../helpers';
+import type { GameState } from '../types';
+import { kompleksLocked, LEVELS } from '../systems/kompleks';
+import { clubLocked } from '../systems/kulup';
+import { LIG_COST, LIG_MIN_DAY } from '../systems/lig';
+import { MEVSIM, mevsimOf } from '../systems/mevsim';
+import { branchLocked } from '../systems/sube';
+
+/**
+ * Yeni özellik tanıtımları: bir özellik ilk açıldığı sabah tek seferlik kısa kart.
+ * Günde en çok bir kart; zaten kullanılan özellik için kart çıkmaz.
+ * "Göster" seçeneği arayüzde ilgili sekmeyi açar (YENI_GOTO).
+ */
+interface Intro { id: string; when: (s: GameState) => boolean; used?: (s: GameState) => boolean; title: string; text: (s: GameState) => string; icon: string }
+
+const INTROS: Intro[] = [
+  {
+    id: 'yeni_lig', icon: '🏆', title: 'Yeni: Mahalle takımları ve lig',
+    when: (s) => s.day >= LIG_MIN_DAY, used: (s) => !!s.lig,
+    text: () => `Sahana gelen takımların çoğu artık tanıdık: her birinin kaptanı, huyu ve sadakati var. Saha sekmesindeki Lig bölümünden onları görebilir, ${money(LIG_COST)} ile Mahalle Ligi kurabilirsin: 6 takım 15 akşam boyunca senin sahanda oynar.`,
+  },
+  {
+    id: 'yeni_mevsim', icon: '☀️', title: 'Mevsim değişti',
+    when: (s) => mevsimOf(s) !== 'ilkbahar',
+    text: (s) => `${MEVSIM[mevsimOf(s)].intro} Her bölüm bir mevsim; talep, kantin ve zemin buna göre değişir. Hangi mevsimde olduğun üst barda yazar.`,
+  },
+  {
+    id: 'yeni_kompleks', icon: '🏟️', title: 'Yeni: İkinci saha kurabilirsin',
+    when: (s) => !kompleksLocked(s), used: (s) => (s.pitch.kompleks?.level ?? 0) > 0,
+    text: () => `Akşamları ana saha dolunca takımlar geri dönüyor. Saha sekmesindeki Kompleks bölümünden ${money(LEVELS[0].cost)} ile ikinci saha, sonra kapalı saha kurabilirsin. Ek sahalar taşan takımlarla dolar, gece kasana yazılır.`,
+  },
+  {
+    id: 'yeni_sube', icon: '🏙️', title: 'Yeni: Şube açabilirsin',
+    when: (s) => !branchLocked(s), used: (s) => (s.branches?.length ?? 0) > 0,
+    text: () => 'Artık başka semtlerde şube açabilirsin. Şubeyi bir müdür işletir, gece cirosu kasana gelir; sen yalnızca büyük kararları verirsin. Saha sekmesinde, Kompleks bölümünde.',
+  },
+  {
+    id: 'yeni_kulup', icon: '🛡️', title: 'Yeni: Kendi takımını kur',
+    when: (s) => !clubLocked(s), used: (s) => !!s.club,
+    text: () => 'Tribün kuruldu; artık kendi amatör kulübünü kurabilirsin. Kadroyu sen seçersin, çarşamba ve pazar 15:00\'te maça çıkarsın. Saha sekmesindeki Kulüp bölümünde.',
+  },
+  {
+    id: 'yeni_sandik', icon: '🎁', title: 'Haftalık sandık kazandın',
+    when: (s) => (s.chests ?? 0) > 0,
+    text: () => 'Bu hafta günün işlerini en az 3 gün bitirdin, sandık senin. Sahanın sağ altındaki hediye düğmesinden aç: forma rengi, desen, bayrak, pankart ya da arma çıkar. Süsler bütün oyunlarda kalır.',
+  },
+  {
+    id: 'yeni_sonsuz', icon: '♾️', title: 'Sonsuz mod',
+    when: (s) => !!s.endless && s.day >= 2,
+    text: () => 'Artık bölüm sonu yok. Her hafta üç hedef çıkar (Saha sekmesinin üstünde); her biri para ve puan verir, üçü birden sandık. Her 30 günde mevsim döner, kira zamlanır ve yeni senetler gelir. Batana kadar ne kadar büyüyebilirsin?',
+  },
+];
+
+/** Arayüz: "Göster" seçilince açılacak yer */
+export const YENI_GOTO: Record<string, { tab: 'saha'; hub?: 'tesis' | 'lig' | 'kulup' | 'sube'; dolap?: boolean }> = {
+  yeni_lig: { tab: 'saha', hub: 'lig' },
+  yeni_mevsim: { tab: 'saha' },
+  yeni_kompleks: { tab: 'saha', hub: 'sube' },
+  yeni_sube: { tab: 'saha', hub: 'sube' },
+  yeni_kulup: { tab: 'saha', hub: 'kulup' },
+  yeni_sandik: { tab: 'saha', dolap: true },
+  yeni_sonsuz: { tab: 'saha' },
+};
+
+export const TANITIM_EVENTS: EventDef[] = INTROS.map((it) => ({
+  id: it.id,
+  tag: 'genel',
+  icon: it.icon,
+  title: () => it.title,
+  text: (_c, s) => it.text(s),
+  choices: () => [
+    { label: 'Göster', hint: 'İlgili ekranı açar', apply: () => {} },
+    { label: 'Tamam, sonra bakarım', apply: () => {} },
+  ],
+}));
+
+/** Sabah: açılmış ama tanıtılmamış ilk özelliğin kartı (günde en çok bir) */
+export function queueIntro(s: GameState) {
+  if (s.phase !== 'playing') return;
+  s.intros ??= [];
+  for (const it of INTROS) {
+    if (s.intros.includes(it.id)) continue;
+    if (it.used?.(s)) { s.intros.push(it.id); continue; }
+    if (!it.when(s)) continue;
+    s.intros.push(it.id);
+    queueEvent(s, it.id);
+    return;
+  }
+}

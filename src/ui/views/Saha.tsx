@@ -1,5 +1,5 @@
 import { clock, gunduz, hourLabel, kompleks, kulup, lig, money, pitch, sube, tesis, weekday } from '../../engine';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Building2, Lock, Settings2, Shield, Trophy, Warehouse, X } from 'lucide-react';
 import { PitchScene } from '../Scene';
 import { isTesis, TesisGrid, TesisSheet } from '../Tesis';
@@ -151,6 +151,13 @@ function Hub({ onOpen }: { onOpen: (k: string) => void }) {
   const s = useS();
   const [tab, setTab] = useState<HubTab>(lastHub);
   const pick = (t: HubTab) => { lastHub = t; setTab(t); };
+  const req = useGame((x) => x.hubReq);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!req) return;
+    pick(req.t);
+    setTimeout(() => ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  }, [req?.n]);
   const worn = (['zemin', 'isik', 'soyunma', 'kantin'] as const).some((k) => s.pitch.facilities[k].condition < 40)
     || tesis.EXTRA_KEYS.some((k) => (tesis.extraOf(s, k)?.condition ?? 100) < 40);
   const matchToday = kulup.isMatchDay(s);
@@ -163,7 +170,7 @@ function Hub({ onOpen }: { onOpen: (k: string) => void }) {
   ];
   return (
     <>
-      <div className="hub-tabs" role="tablist">
+      <div className="hub-tabs" role="tablist" ref={ref}>
         {tabs.map((t) => (
           <button key={t.k} role="tab" aria-selected={tab === t.k} className={`${tab === t.k ? 'on' : ''} ${t.locked ? 'locked' : ''}`} onClick={() => pick(t.k)}>
             <Ico icon={t.locked ? Lock : t.icon} size={15} />
@@ -182,11 +189,11 @@ function Hub({ onOpen }: { onOpen: (k: string) => void }) {
 
 export function SahaView() {
   const [open, setOpen] = useState<string | null>(null);
-  const [hubKey, setHubKey] = useState(0);
   const setTab = useGame((x) => x.setTab);
+  const openHub = useGame((x) => x.openHub);
   const onPick = (w: string) => {
     if (isTesis(w)) setOpen(w);
-    else if (w === 'kompleks') { lastHub = 'sube'; document.querySelector('.hub-tabs')?.scrollIntoView({ behavior: 'smooth' }); setHubKey((n) => n + 1); }
+    else if (w === 'kompleks') openHub('sube');
     else if (w === 'kahvehane' || w === 'yikama' || w === 'lastikci') setTab('yatirim');
   };
   return (
@@ -197,7 +204,7 @@ export function SahaView() {
       <WeeklyCard />
       <JobsCard />
       <Slots />
-      <Hub key={hubKey} onOpen={setOpen} />
+      <Hub onOpen={setOpen} />
       {open && <TesisSheet k={open as never} onClose={() => setOpen(null)} />}
     </div>
   );

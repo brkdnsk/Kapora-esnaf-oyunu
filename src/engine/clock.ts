@@ -17,6 +17,7 @@ import { lifeDailyClose, lifeEpilogue, lifeHourly } from './systems/life';
 import { gunduzHourly } from './systems/gunduz';
 import { branchesDailyClose } from './systems/sube';
 import { kompleksDailyClose } from './systems/kompleks';
+import { queueIntro } from './content/tanitim';
 import { chestWeekClose, weekClose } from './systems/sonsuz';
 import { clubDailyClose, clubHourly } from './systems/kulup';
 import { carsiWeekly } from './systems/carsi';
@@ -95,6 +96,7 @@ export function startNextDay(s: GameState) {
   galleryMorning(s);
   staffMorning(s);
   rollJobs(s);
+  queueIntro(s);
   const due = openNotes(s, 'borc').filter((n) => n.dueDay === s.day);
   for (const n of due) log(s, `Bugün senet var: ${n.counterparty} ${money(n.amount)}. Gece 24:00'te ödenir.`, 'warn');
   const tomorrow = openNotes(s, 'borc').filter((n) => n.dueDay === s.day + 1);

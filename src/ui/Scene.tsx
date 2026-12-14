@@ -37,6 +37,8 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
   const s = useS();
   const st = useStil((x) => x.stil);
   const [dolap, setDolap] = useState(false);
+  const dolapReq = useGame((x) => x.dolapReq);
+  useEffect(() => { if (dolapReq) setDolap(true); }, [dolapReq]);
   const cup = gunduz.tournamentToday(s) && s.minute >= 13 * 60 && s.minute < 18 * 60;
   const nm = s.club && kulup.isMatchDay(s) ? kulup.nextMatch(s.club) : undefined;
   const clubHome = !!nm && nm.home === s.club!.name && s.minute >= kulup.MATCH_HOUR * 60 && s.minute < (kulup.MATCH_HOUR + 2) * 60;

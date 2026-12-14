@@ -3,7 +3,7 @@ import {
   Ambulance, ArrowRightLeft, BadgeAlert, Banknote, BookOpen, Building2, Cake, CalendarX2, Car, CarFront, CircleDot, ClipboardList,
   Coffee, CupSoda, DoorOpen, FileWarning, Flag, Footprints, Gamepad2, Goal, HandCoins, Handshake, HardHat, Home, Landmark, Lightbulb,
   Medal, Newspaper, Phone, PhoneOff, Receipt, RotateCcw, Scale, ShowerHead, Smartphone, SprayCan, Store, Swords, Trophy, UserMinus,
-  UserX, Users, Wallet, Watch, Wrench, Zap, CloudRain, Brush, Sparkles, Fuel, Search, Heart,
+  UserX, Users, Wallet, Watch, Wrench, Zap, CloudRain, Brush, Sparkles, Fuel, Search, Heart, CloudSun, Shield, Gift, Infinity, Snowflake, KeyRound,
 } from 'lucide-react';
 import type { BizId, StaffRole } from '../engine';
 
@@ -24,6 +24,8 @@ export const EVENT_ICON: Record<string, LucideIcon> = {
   hakem_istegi: Flag, zemin_sikayeti: Footprints, sosyal_medya: Smartphone, kayip_esya: Watch, yerel_lig: Medal,
   eski_sahip_ceza: Receipt, galerici_ortaklik: Store, banka_kredisi: Landmark, vergi_denetimi: ClipboardList, cay_ocagi: Coffee,
   okey_kavgasi: Gamepad2, veresiye_defteri: BookOpen, cizik_iddiasi: SprayCan, filo_anlasmasi: CarFront, lastik_partisi: CircleDot,
+  yeni_lig: Trophy, yeni_mevsim: CloudSun, yeni_kompleks: Building2, yeni_sube: Building2, yeni_kulup: Shield, yeni_sandik: Gift, yeni_sonsuz: Infinity,
+  kar_yagdi: Snowflake, kaptan_araba: Car, mac_sonu_satici: KeyRound, lig_sampiyon: Trophy,
   servis_sikayet: Wrench, kapi_musterisi: DoorOpen, eski_musteri_mutlu: Handshake, eski_musteri_sikayet: UserX, risk_ihale: Scale, risk_ortaklik: Handshake, risk_reklam: Newspaper, risk_cay: Coffee, risk_arsa: Landmark,
 };
 export const TAG_ICON: Record<string, LucideIcon> = { saha: Goal, galeri: Car, kasa: Wallet, yan: Sparkles, ekip: HardHat, genel: Newspaper, hayat: Heart };

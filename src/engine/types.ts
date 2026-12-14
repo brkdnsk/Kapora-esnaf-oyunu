@@ -409,6 +409,8 @@ export interface GameState {
   weekly?: Weekly;
   /** Açılmayı bekleyen haftalık sandıklar */
   chests?: number;
+  /** Gösterilmiş yeni özellik tanıtımları */
+  intros?: string[];
 }
 
 export type WeekGoalKind = 'net' | 'matches' | 'sales' | 'kantin' | 'trust';

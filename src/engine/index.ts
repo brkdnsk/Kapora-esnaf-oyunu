@@ -30,3 +30,4 @@ export * as takim from './systems/takim';
 export * as mevsim from './systems/mevsim';
 export * as kompleks from './systems/kompleks';
 export * as sonsuz from './systems/sonsuz';
+export { YENI_GOTO } from './content/tanitim';
