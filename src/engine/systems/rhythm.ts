@@ -6,7 +6,7 @@
 import { money, round } from '../format';
 import { addCash, adjSat, adjTrust, log, queueEvent, uid } from '../helpers';
 import { pick, rand, randInt, randRange } from '../rng';
-import type { GameState } from '../types';
+import type { GameState, Missed } from '../types';
 import { generateOffer } from '../content/cars';
 import { carVisibleValue, galleryOpen } from './gallery';
 import { rollRandomEvents } from '../events';
@@ -29,7 +29,7 @@ export const OPP_INFO: Record<OppKind, { title: string; text: (o: Opp) => string
 const IDLE_LIMIT = 60; // oyun dakikası
 const MAX_OPPS = 2;
 
-function ensure(s: GameState) {
+export function ensure(s: GameState) {
   s.rhythm ??= { last: s.minute, day: s.day, opps: [], buyerDay: 0 };
   if (s.rhythm.day !== s.day) {
     s.rhythm.day = s.day;
@@ -38,9 +38,19 @@ function ensure(s: GameState) {
     s.rhythm.door = 0;
     s.rhythm.forced = 0;
     s.rhythm.kinds = [];
+    s.rhythm.missed = undefined;
   }
   return s.rhythm;
 }
+
+/** Hızlı geçerken kaçan fırsatı say ve deftere yaz */
+export function miss(s: GameState, k: keyof Missed, text: string) {
+  const r = ensure(s);
+  r.missed ??= {};
+  r.missed[k] = (r.missed[k] ?? 0) + 1;
+  log(s, `Sen yokken: ${text}`, 'warn');
+}
+export const missedToday = (s: GameState): Missed | undefined => (s.rhythm?.day === s.day ? s.rhythm.missed : undefined);
 
 /** Oyuncu bir şey yaptı: boşta sayılmaz */
 export function touch(s: GameState) {
@@ -89,13 +99,24 @@ export function rhythmTick(s: GameState, fastForward: boolean) {
   }
   if (s.minute - r.last < IDLE_LIMIT || s.minute < 9 * 60 || s.minute > 23 * 60) return;
   r.last = s.minute;
-  // hızlı geçerken oyunu durdurmayan şeyler
-  if (fastForward) {
-    if (r.opps.length < MAX_OPPS) spawnOpp(s);
-    return;
-  }
   const v = s.minute >= 10 * 60 && s.minute <= 19 * 60 + 30 ? listedCar(s) : null;
   const x = rand(s);
+  // hızlı geçerken: kapıya gelen müşteri ve balon fırsatları kaçar, günün kartı yine çıkar
+  if (fastForward) {
+    if (v && s.day >= 2 && x < 0.55 && (r.door ?? 0) < 1) {
+      r.door = (r.door ?? 0) + 1;
+      miss(s, 'kapi', `${v.title} için kapıya müşteri geldi, kimseyi bulamayınca gitti.`);
+    } else if (x < 0.8) {
+      if (r.opps.length < MAX_OPPS && spawnOpp(s)) {
+        const o = r.opps.pop()!;
+        miss(s, 'firsat', `"${OPP_INFO[o.kind].title}" fırsatı vardı, kaçtı.`);
+      }
+    } else if ((r.forced ?? 0) < 1) {
+      r.forced = (r.forced ?? 0) + 1;
+      rollRandomEvents(s, true);
+    }
+    return;
+  }
   if (v && s.day >= 2 && x < 0.55 && (r.door ?? 0) < 1) {
     r.door = (r.door ?? 0) + 1;
     const visible = carVisibleValue(v);

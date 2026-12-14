@@ -1,5 +1,5 @@
 import { career, DIFFICULTY, finance, getEventView, life, lig, money, moneyShort, signedMoney, sonsuz, type GameState, type TxCategory } from '../engine';
-import { ArrowRight, Building2, CarFront, Gift, Heart, Home, Infinity as InfinityIco, Medal, Shield, Share2, Smile, Sun, TrendingDown, Trophy, Users, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Building2, CarFront, Gift, Heart, Home, Infinity as InfinityIco, Medal, Shield, Share2, Smile, Sun, TrendingDown, Trophy, Users, type LucideIcon , PhoneMissed } from 'lucide-react';
 import { eventIcon, Ico } from './icons';
 import { Btn } from './common';
 import { useGame, useS } from './store';
@@ -180,6 +180,11 @@ function NightSummary({ s, day }: { s: GameState; day: number }) {
   const stars = sonsuz.weekStars(s);
   if (day % 7 === 0) rows.push({ icon: Gift, text: stars >= sonsuz.CHEST_STARS ? 'Haftalık sandık kazandın' : 'Hafta bitti, sandık çıkmadı', val: `${stars}/${sonsuz.CHEST_STARS} tam gün`, tone: stars >= sonsuz.CHEST_STARS ? 'gold' : undefined });
   else if (stars > 0) rows.push({ icon: Gift, text: 'Haftalık sandık', val: `${stars}/${sonsuz.CHEST_STARS} tam gün · ${7 - (day % 7)} gün kaldı` });
+  const m = s.report?.day === day ? s.report.missed : undefined;
+  if (m) {
+    const parts = [m.kapi && `${m.kapi} kapı müşterisi`, m.telefon && `${m.telefon} telefon`, m.teklif && `${m.teklif} maç sonu teklifi`, m.firsat && `${m.firsat} fırsat`].filter(Boolean);
+    if (parts.length) rows.push({ icon: PhoneMissed, text: 'Hızlı geçerken kaçanlar', val: parts.join(', '), tone: 'bad' });
+  }
   if (!rows.length) return null;
   return (
     <div className="night-sum">

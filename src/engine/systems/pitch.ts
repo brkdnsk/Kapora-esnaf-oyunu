@@ -1,4 +1,5 @@
 import { BAL, DAY_END, HOUR_DEMAND, MAINTENANCE, MATCH_HOURS, UPGRADES, WEEKDAY_DEMAND } from '../constants';
+import { miss } from './rhythm';
 import { hourLabel, money, round } from '../format';
 import { addCash, adjSat, clamp, log, queueEvent, weekday } from '../helpers';
 import { kantinFactor, wearFactor } from './staff';
@@ -239,6 +240,9 @@ export function pitchHalfHourly(s: GameState) {
         bookSlot(s, slot.hour, { ...t, price: s.pitch.basePrice, deposit: BAL.depositAmount, reliability: Math.min(0.97, t.reliability + 0.08) });
         log(s, `${t.name} kaporayı attı, ${hourLabel(slot.hour)} kesin.`, 'good');
       } else log(s, `${t.name} kapora deyince vazgeçti.`, 'warn');
+    } else if (s.rhythm?.ff) {
+      // "sor" dedin ama telefonun başında kimse yok
+      miss(s, 'telefon', `${t.name} ${hourLabel(slot.hour)} için aradı, telefon açılmadı.`);
     } else {
       slot.callPending = true;
       queueEvent(s, 'rezervasyon_talebi', { hour: slot.hour, team: t.name, captain: t.captain, rel: t.reliability, price: s.pitch.basePrice, teamId: t.team?.id });

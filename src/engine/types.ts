@@ -296,6 +296,9 @@ export interface EventInstance { uid: string; defId: string; ctx: Record<string,
 
 export interface LogEntry { day: number; minute: number; text: string; tone: Tone }
 
+/** Dükkânın başında olmayınca kaçan fırsatlar */
+export interface Missed { kapi?: number; telefon?: number; teklif?: number; firsat?: number }
+
 export interface DayReport {
   day: number;
   income: Partial<Record<TxCategory, Money>>;
@@ -307,6 +310,8 @@ export interface DayReport {
   endNet?: Money;
   matchesPlayed: number;
   highlights: string[];
+  /** Günü bitir ile hızlı geçerken kaçanlar */
+  missed?: Missed;
 }
 
 export interface Outcome { won: boolean; title: string; text: string; netWorth: Money }
@@ -372,6 +377,10 @@ export interface GameState {
     door?: number;
     forced?: number;
     kinds?: string[];
+    /** Şu an "Günü bitir" ile hızlı mı geçiliyor (yalnız advance içinde anlamlı) */
+    ff?: boolean;
+    /** Bugün hızlı geçerken kaçanlar */
+    missed?: Missed;
   };
   /** Hayat: huzur, sevgili, aile/arkadaş hikâyeleri */
   life?: {

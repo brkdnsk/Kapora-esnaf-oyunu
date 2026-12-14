@@ -9,7 +9,7 @@ export const TUT_STEPS: { id: string; title: string; tip: string; tab?: string }
   { id: 'saha', title: 'Sahaya bir bakım yap ya da fiyatı ayarla', tip: 'Zemin kötüleşince sakatlık riski ve şikâyet artar. Ucuz fiyat çok arar ama az kazandırır.', tab: 'saha' },
   { id: 'kasa', title: 'Senet takvimine göz at', tip: 'Vadesi gelen senet gece 24:00\'te kasadan düşer. Para yetmezse kriz: erteleme, dayın ya da tefeci. İki protesto = icra.', tab: 'kasa' },
   { id: 'ekip', title: 'Cemil\'le tanış', tip: 'Morali düşen personel işi aksatır, hatta bırakıp gider. Bahşiş ve zam morali toparlar.', tab: 'ekip' },
-  { id: 'gun', title: 'İlk günü kapat', tip: '"Günü bitir" zamanı hızlandırır; kararlarda yine durur. Gün sonu raporunda nereden kazandığını görürsün.' },
+  { id: 'gun', title: 'İlk günü kapat', tip: '"Günü bitir" zamanı hızlandırır; kararlarda yine durur. Ama hızlı geçerken kapıya gelen müşteri, telefonla arayan takım ve maç sonu teklifleri kaçar. Gün sonu raporunda nereden kazandığını görürsün.' },
   { id: 'galeri', title: 'Galerideki sedana bak', tip: 'Fiyatın altında günlük alıcı ihtimali yazar. Ucuz koyan hızlı satar, pahalı koyan bekler. Alıcılar 11:00, 14:00, 17:00 civarı uğrar.', tab: 'galeri' },
   { id: 'pazar', title: 'Oto pazarındaki ilanları incele', tip: 'Acil satılık ve ucuz emektarlar kâr kapısı. Önce ekspertiz (kusur çıkarsa fiyat düşer), sonra pazarlık.', tab: 'galeri' },
 ];

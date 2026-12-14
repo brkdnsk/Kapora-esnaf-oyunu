@@ -11,6 +11,7 @@ import { carVisibleValue } from './gallery';
 import { portfolioValue } from './market';
 import { MEVSIM, mevsimOf } from './mevsim';
 import { rollSeason } from './sonsuz';
+import { missedToday } from './rhythm';
 import { bizValue } from './business';
 import { chapterDone, chapterNo, chapterOf, chapterReqs, FINAL_CHAPTER, gainXp, perkRent } from './career';
 import { ek } from '../tr';
@@ -147,6 +148,8 @@ export function financeDailyClose(s: GameState): string[] {
 
 export function finishReport(s: GameState, hl: string[]) {
   s.report = buildReport(s, hl);
+  const m = missedToday(s);
+  if (m) s.report.missed = { ...m };
   s.netHist = [...(s.netHist ?? []), Math.round(netWorth(s))].slice(-120);
   // eski hareketleri buda
   s.ledger.tx = s.ledger.tx.filter((t) => t.day > s.day - 7);

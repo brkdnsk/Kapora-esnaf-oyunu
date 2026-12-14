@@ -1,4 +1,5 @@
 import { diff } from './difficulty';
+import { miss } from './systems/rhythm';
 import { log, pullQueue } from './helpers';
 import { chance, weightedPick } from './rng';
 import type { GameState } from './types';
@@ -40,6 +41,8 @@ export interface EventDef {
     minDay?: number;
     can?: (s: GameState) => boolean;
     prepare?: (s: GameState) => Record<string, any> | null;
+    /** Yalnız dükkânın başındayken gelir; Günü bitir ile geçerken kaçar */
+    watch?: string;
   };
   title: (ctx: any, s: GameState) => string;
   text: (ctx: any, s: GameState) => string;
@@ -109,6 +112,11 @@ export function rollRandomEvents(s: GameState, force = false) {
   });
   const def = weightedPick(s, candidates, (d) => d.random!.weight);
   if (!def) return;
+  if (def.random!.watch && s.rhythm?.ff) {
+    s.cooldowns[def.id] = s.day + Math.max(3, def.random!.cooldown);
+    miss(s, 'teklif', def.random!.watch);
+    return;
+  }
   const ctx = def.random!.prepare ? def.random!.prepare(s) : {};
   if (ctx === null) return;
   // aynı kart en az 3 gün tekrar etmesin

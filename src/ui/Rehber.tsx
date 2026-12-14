@@ -33,7 +33,7 @@ export const TOUR: Step[] = [
   { sel: '.scene', text: 'Akşam maçları buradan. Asıl para 19:00\'dan sonra gelir; zemini bakımlı tutarsan takımlar geri gelir. Kantin ve tesisler de bu sahnede.' },
   { sel: '.rank-strip', text: 'Bu da hedefin. İlk iş 30. günü net artıda atlatmak. Sonrası büyümek: oyun sen batana kadar sürer, her bölümde daha büyüğünü isterim.' },
   { sel: '.tb-speed', text: 'Zamanı buradan akıtırsın. Bir karar çıkınca saat kendiliğinden durur, düşünüp seçersin.' },
-  { sel: '.endday', text: 'Akşam işin bitince günü buradan kapatırsın. Ama acele etme; dükkânın başında duran fırsatı görür.' },
+  { sel: '.endday', text: 'Akşam işin bitince günü buradan hızlıca akıtırsın. Ama acele etme: hızlı geçerken kapıya gelen müşteri, telefonla arayan takım seni bulamaz. Dükkânın başında duran fırsatı görür.' },
   { text: 'Hadi bakalım, bismillah. İlk günlerde arada uğrayıp bir iki laf ederim. Sıkılırsan "Geç" de, karışmam.' },
 ];
 

@@ -40,7 +40,8 @@ function useTicker() {
   const running = !!st && st.phase === 'playing' && !st.activeEvent && !st.negotiation && !liveOpen(st) && !hidden && !paused && (ff || speed > 0);
   useEffect(() => {
     if (!running) return;
-    const id = setInterval(() => dispatch({ type: 'TICK', minutes: ff ? 15 : 5 * speed, ff }), ff ? 45 : 1000);
+    // Günü bitir: anında atlamaz, normalin 20 katı hızla akar; kararlarda yine durur
+    const id = setInterval(() => dispatch({ type: 'TICK', minutes: ff ? 10 : 5 * speed, ff }), ff ? 100 : 1000);
     return () => clearInterval(id);
   }, [running, ff, speed, dispatch]);
 }
@@ -381,6 +382,7 @@ function BottomNav() {
           <small>{t.label}</small>
         </button>
       ))}
+      {ff && <p className="ff-note">Hızlı geçiyorsun: kapıya gelen müşteri, telefon ve maç sonu teklifleri seni bulamaz.</p>}
       <button className={`endday ${ff ? 'on' : ''} ${evening ? 'pulse' : ''}`} onClick={() => setFF(!ff)} aria-label={ff ? 'Durdur' : 'Günü bitir'}>
         <span><Ico icon={ff ? Pause : Moon} size={20} /></span>
         <small>{ff ? 'Durdur' : 'Günü bitir'}</small>

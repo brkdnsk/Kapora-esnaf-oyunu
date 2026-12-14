@@ -93,6 +93,7 @@ export const BAG_EVENTS: EventDef[] = [
     icon: '🔑',
     random: {
       weight: 2.5, from: H(20), to: H(23), cooldown: 5, minDay: 4,
+      watch: 'maçtan çıkan bir oyuncu araba satacaktı, seni bulamadı.',
       can: (s) => s.pitch.slots.some((x) => x.status === 'oynandi' && x.teamId) && s.gallery.offers.length < 6,
       prepare: (s) => {
         const slot = pick(s, s.pitch.slots.filter((x) => x.status === 'oynandi' && x.teamId));

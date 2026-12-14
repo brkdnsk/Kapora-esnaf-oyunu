@@ -11,7 +11,7 @@ import { money } from './format';
 import { staffDailyClose, staffMorning } from './systems/staff';
 import { bizDailyClose, bizHourly } from './systems/business';
 import { careerDayClose, rollJobs } from './systems/career';
-import { rhythmTick } from './systems/rhythm';
+import { ensure as ensureRhythm, rhythmTick } from './systems/rhythm';
 import { runFollowups } from './content/events7';
 import { lifeDailyClose, lifeEpilogue, lifeHourly } from './systems/life';
 import { gunduzHourly } from './systems/gunduz';
@@ -45,6 +45,7 @@ function onBoundary(s: GameState, ff: boolean) {
 
 /** Saati ilerletir; karar bekleyen bir olay çıkarsa durur. */
 export function advance(s: GameState, minutes: number, ff = false) {
+  if (ff || s.rhythm) ensureRhythm(s).ff = ff;
   pullQueue(s);
   const target = Math.min(DAY_END, s.minute + minutes);
   while (s.minute < target && !s.activeEvent && !s.negotiation && s.phase === 'playing') {
@@ -54,9 +55,11 @@ export function advance(s: GameState, minutes: number, ff = false) {
       break;
     }
     s.minute = next;
+    if (ff) ensureRhythm(s).ff = true;
     onBoundary(s, ff);
     pullQueue(s);
   }
+  if (s.rhythm) s.rhythm.ff = undefined;
 }
 
 /** Gün kapanışı: tüm kararlar verildiyse raporu üret. */
