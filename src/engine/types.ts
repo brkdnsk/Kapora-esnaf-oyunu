@@ -388,6 +388,8 @@ export interface GameState {
   sahaAdi?: string;
   /** Pankart ve forma sponsorları */
   sponsor?: import('./systems/sponsor').SponsorState;
+  /** Krampon/eldiven kiralama dolabı */
+  malzeme?: Partial<Record<import('./systems/malzeme').GearId, import('./systems/malzeme').GearStock>>;
   dayStartCash: Money;
   /** Gün başındaki net durum: raporda asıl başarı ölçüsü */
   dayStartNet?: Money;

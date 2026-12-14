@@ -5,6 +5,7 @@ import { miss } from './rhythm';
 import { hourLabel, money, round } from '../format';
 import { addCash, adjSat, clamp, log, queueEvent, weekday } from '../helpers';
 import { bekciWear, kantinFactor, sosyalMul, wearFactor } from './staff';
+import { gearAfterMatch } from './malzeme';
 import { kantinBoost } from './business';
 import { diff } from '../difficulty';
 import { chance, pick, rand, randRange } from '../rng';
@@ -163,6 +164,7 @@ function endMatch(s: GameState, slot: PitchSlot) {
   const hizmet = Math.round(tesis.serviceIncome(s));
   if (hizmet > 0) addCash(s, hizmet, 'saha', `Tesis hizmetleri (havlu, park, video) · ${hourLabel(slot.hour)}`);
   menuMatchSales(s);
+  gearAfterMatch(s, slot.hour);
   tesis.extrasMatchWear(s);
   if (slot.lig !== undefined) ligPlayed(s, slot.lig, Math.round(paid + kantinNet));
   // yıpranma

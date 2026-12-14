@@ -830,3 +830,13 @@ html.lite .sheet, html.lite .card { backdrop-filter: none !important; box-shadow
 .sponsor .kt small.warn { color: var(--warn, #e0a23a); }
 .scene-sponsor { position: absolute; right: 8px; top: 34px; z-index: 2; font-size: 10px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #1a1405; background: #f4f1ea; border: 2px solid var(--gold); border-radius: 4px; padding: 2px 6px; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
 .cand-eff { margin: 4px 0 8px; font-size: 12.5px; color: var(--text); } .cand-eff small { display: block; color: var(--good); margin-top: 2px; }
+
+/* malzeme dolabı */
+.gear { display: flex; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.gear-ico { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: color-mix(in srgb, var(--gold) 14%, transparent); color: var(--gold); flex: none; }
+.gear-mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.gear-mid small { font-size: 11.5px; }
+.gear.empty .gear-ico { color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.gear.low .gear-mid > small:first-of-type { color: var(--warn, #e0a23a); }
+.gear-bar { height: 4px; border-radius: 2px; background: var(--panel-3, #2a332e); overflow: hidden; display: block; }
+.gear-bar b { display: block; height: 100%; background: var(--warn, #e0a23a); }
