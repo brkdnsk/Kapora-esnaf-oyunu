@@ -80,20 +80,22 @@ export function ClubCard() {
       <section className="card club-promo">
         <div className="promo-crest"><Crest name="Esnafspor" color="#f3c94b" size={64} /></div>
         <h3>Kendi takımını kur</h3>
-        <p>Formanı seç, 14 kişilik kadroyla Mahalle Ligi'ne başla. Her sezon ilk iki takım bir üst lige çıkar.</p>
+        <p>Formanı seç, Mahalle Ligi'ne başla. Her sezon ilk iki takım bir üst lige çıkar; 3. Lig'e varmak sezonlar sürer.</p>
         <TierLadder tier={0} />
         <ol className="steps">
           <li className={hasTribun ? 'done' : 'now'}>
-            <span>{hasTribun ? '✓' : '1'}</span>
-            <div><b>Tribün kur</b><small>{hasTribun ? 'Tamam' : tesis.lockedReason(s, 'tribun') ?? `Tesisler sekmesinden · ${money(tesis.EXTRAS.tribun.costs[0])}`}</small></div>
+            <span>{hasTribun ? '✓' : 'A'}</span>
+            <div><b>{hasTribun ? 'Tribünün var: tam kadro' : 'Şimdi kur: mahalle takımı'}</b><small>{hasTribun ? `${money(kulup.FOUND_COST)} · 14 kişilik kadro, tribün dolu` : `${money(kulup.FOUND_COST_EARLY)} · 12 kişilik zayıf kadro, seyirci yarı yarıya. Zor başlarsın, transferle güçlenirsin.`}</small></div>
           </li>
-          <li className={hasTribun ? 'now' : ''}>
-            <span>2</span>
-            <div><b>Kulübü tescil et</b><small>{money(kulup.FOUND_COST)} · forma ve kadro dahil</small></div>
-          </li>
+          {!hasTribun && (
+            <li>
+              <span>B</span>
+              <div><b>Ya da önce tribün kur</b><small>{tesis.lockedReason(s, 'tribun') ?? `Tesisler sekmesinden · ${money(tesis.EXTRAS.tribun.costs[0])}`}; kulüp ${money(kulup.FOUND_COST)}, kadro güçlü</small></div>
+            </li>
+          )}
         </ol>
         <Btn kind={locked ? 'ghost' : 'primary big'} onClick={() => setFound(true)} disabled={locked}>
-          <Ico icon={locked ? Lock : Shield} size={15} /> Kulüp kur · {money(kulup.FOUND_COST)}
+          <Ico icon={locked ? Lock : Shield} size={15} /> {locked ?? `Kulüp kur · ${money(kulup.foundCost(s))}`}
         </Btn>
         {found && <FoundSheet onClose={() => setFound(false)} disabled={kulup.canFound(s)} />}
       </section>
@@ -133,7 +135,8 @@ export function ClubCard() {
 
 function FoundSheet({ onClose, disabled }: { onClose: () => void; disabled: string | null }) {
   const dispatch = useGame((x) => x.dispatch);
-  const [name, setName] = useState('Esnafspor');
+  const s = useS();
+  const [name, setName] = useState(s.sahaAdi ? `${s.sahaAdi.split(' ')[0]}spor` : 'Esnafspor');
   const [color, setColor] = useState(kulup.COLORS[0]);
   return (
     <Overlay onClose={onClose} className="found-sheet">
@@ -145,7 +148,7 @@ function FoundSheet({ onClose, disabled }: { onClose: () => void; disabled: stri
       <label className="field"><span>Kulüp adı</span><input value={name} maxLength={24} onChange={(e) => setName(e.target.value)} /></label>
       <div className="colors">{kulup.COLORS.map((c) => <button key={c} aria-label={c} className={c === color ? 'on' : ''} style={{ background: c }} onClick={() => setColor(c)} />)}</div>
       <p className="note">Federasyon tescili, forma ve 14 kişilik kadro. Lig maçları çarşamba ve pazar 15:00'te; ilk iki takım üst lige çıkar.</p>
-      <Btn kind="primary big" onClick={() => { dispatch({ type: 'CLUB_FOUND', name, color }); onClose(); }} disabled={disabled}>Kur · {money(kulup.FOUND_COST)}</Btn>
+      <Btn kind="primary big" onClick={() => { dispatch({ type: 'CLUB_FOUND', name, color }); onClose(); }} disabled={disabled}>Kur · {money(kulup.foundCost(s))}</Btn>
       <Btn kind="ghost" onClick={onClose}>Vazgeç</Btn>
     </Overlay>
   );

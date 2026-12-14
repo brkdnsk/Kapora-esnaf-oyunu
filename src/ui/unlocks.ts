@@ -16,7 +16,7 @@ export const UNLOCKS: UnlockDef[] = [
   { id: 'dukkan', tab: 'yatirim', label: 'Çarşı dükkânları', text: 'İşler sekmesinde kahvehane, oto yıkama ve lastikçi açabilirsin.', open: (s) => s.day >= 4 },
   { id: 'alacak', tab: 'kasa', label: 'Alacaklar', text: 'Senetle sattığın araçların alacakları Hesap sekmesinde.', open: (s) => s.day >= 5 || finance.openNotes(s, 'alacak').length > 0 },
   { id: 'carsi', tab: 'yatirim', label: 'Çarşı sıralaması', text: 'Mahallenin esnafı arasında kaçıncısın? Her pazar gecesi açıklanır.', open: (s) => s.day >= 6 },
-  { id: 'kulup', tab: 'saha', label: 'Kulüp', text: 'Tribünün var: Saha sekmesinden kendi amatör kulübünü kurabilirsin.', open: (s) => !!s.club || !kulup.clubLocked(s) },
+  { id: 'kulup', tab: 'saha', label: 'Kulüp', text: 'Saha sekmesinde Kulüp: mahalle çocuklarıyla kendi takımını kur, lig lig yüksel.', open: (s) => !!s.club || !kulup.clubLocked(s) },
   { id: 'kompleks', tab: 'saha', label: 'Kompleks ve şubeler', text: 'Saha sekmesinde Kompleks: ikinci saha ve başka semtlerde şube.', open: (s) => !!s.pitch.kompleks?.level || sube.branches(s).length > 0 || !kompleks.kompleksLocked(s) || !sube.branchLocked(s) },
 ];
 

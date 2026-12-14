@@ -40,7 +40,7 @@ const INTROS: Intro[] = [
   {
     id: 'yeni_kulup', icon: '🛡️', title: 'Yeni: Kendi takımını kur',
     when: (s) => !clubLocked(s), used: (s) => !!s.club,
-    text: () => 'Tribün kuruldu; artık kendi amatör kulübünü kurabilirsin. Kadroyu sen seçersin, çarşamba ve pazar 15:00\'te maça çıkarsın. Saha sekmesindeki Kulüp bölümünde.',
+    text: () => 'Artık kendi amatör kulübünü kurabilirsin. Mahalle çocuklarıyla zayıf başlarsın; transferle güçlenip lig lig yükselirsin. Çarşamba ve pazar 15:00\'te maça çıkarsın. Saha sekmesindeki Kulüp bölümünde.',
   },
   {
     id: 'yeni_sandik', icon: '🎁', title: 'Haftalık sandık kazandın',

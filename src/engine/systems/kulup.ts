@@ -12,6 +12,13 @@ import { ek } from '../tr';
 
 export const TIERS = ['Mahalle Ligi', 'İlçe Ligi', 'Amatör Süper Lig', 'Bölgesel Amatör Lig', '3. Lig'];
 export const FOUND_COST = 60000;
+/** Tribünsüz erken kuruluş: amatör tescil ucuz, ama kadro zayıf ve seyirci az */
+export const CLUB_EARLY_DAY = 8;
+export const CLUB_EARLY_TRUST = 40;
+export const FOUND_COST_EARLY = 20000;
+export const NO_TRIBUN_FANS = 0.5;
+const hasTribun = (s: GameState) => lv(s, 'tribun') >= 1;
+export const foundCost = (s: GameState) => (hasTribun(s) ? FOUND_COST : FOUND_COST_EARLY);
 export const SQUAD_MAX = 18;
 export const SQUAD_MIN = 11;
 export const MATCH_DAYS = [2, 6]; // çarşamba, pazar
@@ -77,26 +84,32 @@ function newLeague(s: GameState, c: Club) {
 }
 
 export function clubLocked(s: GameState): string | null {
-  if (lv(s, 'tribun') < 1) return 'Önce tribün kur';
+  if (hasTribun(s)) return null;
+  if (s.day < CLUB_EARLY_DAY) return `${CLUB_EARLY_DAY}. günden itibaren (ya da tribün kur)`;
+  if (s.trust < CLUB_EARLY_TRUST) return `Esnaf güveni ${CLUB_EARLY_TRUST} olmalı`;
   return null;
 }
 export function canFound(s: GameState): string | null {
   if (s.club) return 'Kulübün var';
   const l = clubLocked(s);
   if (l) return l;
-  if (s.cash < FOUND_COST) return 'Kasada yeterli para yok';
+  if (s.cash < foundCost(s)) return 'Kasada yeterli para yok';
   return null;
 }
 export function foundClub(s: GameState, name: string, color: string) {
-  addCash(s, -FOUND_COST, 'kulup', 'Kulüp kuruluşu, federasyon tescili');
-  const posPlan: Player['pos'][] = ['K', 'K', 'D', 'D', 'D', 'D', 'D', 'O', 'O', 'O', 'O', 'F', 'F', 'F'];
+  const early = !hasTribun(s);
+  addCash(s, -foundCost(s), 'kulup', early ? 'Kulüp kuruluşu: amatör tescil' : 'Kulüp kuruluşu, federasyon tescili');
+  // erken kurulan kulüp mahalle çocuklarıyla başlar: az ve zayıf oyuncu
+  const posPlan: Player['pos'][] = early
+    ? ['K', 'D', 'D', 'D', 'D', 'O', 'O', 'O', 'O', 'F', 'F', 'F']
+    : ['K', 'K', 'D', 'D', 'D', 'D', 'D', 'O', 'O', 'O', 'O', 'F', 'F', 'F'];
   const c: Club = {
     name: name.trim().slice(0, 24) || 'Esnafspor',
     color,
     founded: s.day,
     tier: 1,
     week: 1,
-    players: posPlan.map((p) => mkPlayer(s, 1, p, -3)),
+    players: posPlan.map((p) => mkPlayer(s, 1, p, early ? -8 : -3)),
     market: [],
     marketDay: 0,
     table: [],
@@ -318,7 +331,7 @@ function afterMyMatch(s: GameState, c: Club, f: ClubMatch, home: boolean, goalTe
     if (p) { p.injured = Math.max(1, Math.round(randInt(s, 3, 10) * (1 - lv(s, 'fizyo') * 0.22))); log(s, `${p.name} sakatlandı, ${p.injured} gün yok.`, 'warn'); }
   }
   if (home) {
-    const fans = Math.round((60 + c.tier * 70) * (1 + lv(s, 'tribun') * 0.5) * (gf >= ga ? 1.1 : 0.9));
+    const fans = Math.round((60 + c.tier * 70) * (hasTribun(s) ? 1 + lv(s, 'tribun') * 0.5 : NO_TRIBUN_FANS) * (gf >= ga ? 1.1 : 0.9));
     const ticket = 40 + c.tier * 25;
     addCash(s, fans * ticket, 'kulup', `${c.name} maç bileti (${fans} seyirci)`);
     addCash(s, Math.round(fans * 22), 'kantin', 'Kulüp maçı kantin');

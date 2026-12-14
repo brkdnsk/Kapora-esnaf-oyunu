@@ -183,7 +183,7 @@ export function unlocksOf(s: GameState): Unlock[] {
     });
   });
   const tribun = tesis.lv(s, 'tribun') > 0;
-  out.push({ key: 'kulup', icon: Shield, title: 'Kendi kulübün', text: `Tribün kurulunca ${money(kulup.FOUND_COST)} ile tescil; Mahalle Ligi'nden 3. Lig'e.`, open: tribun, when: tribun ? (s.club ? 'Kuruldu' : 'Açık') : 'Tribün gerekir' });
+  out.push({ key: 'kulup', icon: Shield, title: 'Kendi kulübün', text: `${kulup.CLUB_EARLY_DAY}. günden ${money(kulup.FOUND_COST_EARLY)} ile mahalle takımı, ya da tribünle ${money(kulup.FOUND_COST)} ile tam kadro; Mahalle Ligi'nden 3. Lig'e.`, open: !kulup.clubLocked(s), when: s.club ? 'Kuruldu' : kulup.clubLocked(s) ?? 'Açık' });
   out.push({ key: 'cup', icon: Trophy, title: 'Cuma turnuvaları', text: 'Tribün ve Sv.2 aydınlatmayla her cuma turnuva teklifi gelir.', open: tribun && s.pitch.facilities.isik.level >= 2, when: tribun && s.pitch.facilities.isik.level >= 2 ? 'Açık' : 'Tribün + Sv.2 ışık' });
   const brOpen = !sube.branchLocked(s);
   out.push({ key: 'sube', icon: Building2, title: 'Şubeler', text: 'Sanayi, sahil ve merkezde ikinci saha; müdür işletir.', open: brOpen, when: brOpen ? 'Açık' : '2. sezon ya da Esnaf' });

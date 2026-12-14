@@ -15,6 +15,14 @@ describe('kulüp ve lig', () => {
     let s = newGame(11);
     s.cash = 3_000_000;
     expect(kulup.canFound(s)).toMatch(/tribün/);
+    // tribünsüz erken kuruluş: 8. gün, ucuz, zayıf ve az kadro
+    const e = structuredClone(s);
+    e.day = kulup.CLUB_EARLY_DAY; e.trust = 50; e.activeEvent = null; e.eventQueue = [];
+    expect(kulup.canFound(e)).toBeNull();
+    const c0 = e.cash;
+    const ef = step(e, { type: 'CLUB_FOUND', name: 'Mahallespor', color: '#f3c94b' });
+    expect(c0 - ef.cash).toBe(kulup.FOUND_COST_EARLY);
+    expect(ef.club!.players.length).toBe(12);
     s.pitch.extras = { tribun: { level: 1, condition: 100 } };
     s = step(s, { type: 'CLUB_FOUND', name: 'Dayıspor', color: '#f3c94b' });
     expect(s.club!.players.length).toBe(14);
