@@ -1,4 +1,5 @@
 import type { EventDef } from '../events';
+import { callReferee } from '../systems/mini';
 import { hourLabel, money, round } from '../format';
 import { addCash, adjSat, adjTrust, clamp, log, uid, weekday } from '../helpers';
 import { adjMood, onDuty } from '../systems/staff';
@@ -88,6 +89,11 @@ export const MORE_EVENTS: EventDef[] = [
       {
         label: 'Polisi ara',
         apply: (s) => { adjSat(s, -2); adjTrust(s, 1); log(s, 'Ekip geldi, tutanak tutuldu. Takımlar "şikâyetçi sahaya gitmeyiz" diye homurdandı.', 'warn'); },
+      },
+      {
+        label: 'Düdüğü al, maçı sen yönet',
+        hint: 'Mini oyun: altı pozisyon, hızlı karar. Doğru kararlar memnuniyet ve güven getirir.',
+        apply: (s) => { callReferee(s); log(s, 'Düdüğü aldın, iki takımı orta sahada topladın: "Bundan sonrası benden sorulur!"', 'info'); },
       },
     ],
   },

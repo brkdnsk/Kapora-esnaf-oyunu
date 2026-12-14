@@ -1,4 +1,5 @@
 import { BAL, DAY_END, HOUR_DEMAND, MAINTENANCE, MATCH_HOURS, UPGRADES, WEEKDAY_DEMAND } from '../constants';
+import { miniDemandMul } from './mini';
 import { miss } from './rhythm';
 import { hourLabel, money, round } from '../format';
 import { addCash, adjSat, clamp, log, queueEvent, weekday } from '../helpers';
@@ -53,7 +54,7 @@ export function demand(s: GameState, hour: number) {
   const priceF = Math.pow(2500 / s.pitch.basePrice, 1.6);
   const qualityF = 0.45 + (quality(s) / 100) * 0.8 + (s.satisfaction - 50) / 200;
   const daytime = hour < 19 && weekday(s.day) >= 5 ? 1.5 : 1; // hafta sonu öğleden sonra da top oynanır
-  return WEEKDAY_DEMAND[weekday(s.day)] * (HOUR_DEMAND[hour] ?? 1) * daytime * priceF * Math.max(0.2, qualityF) * tesis.demandMul(s, hour) * mevsim.demandMul(s, hour);
+  return WEEKDAY_DEMAND[weekday(s.day)] * (HOUR_DEMAND[hour] ?? 1) * daytime * priceF * Math.max(0.2, qualityF) * tesis.demandMul(s, hour) * mevsim.demandMul(s, hour) * miniDemandMul(s);
 }
 
 export function emptySlot(hour: number, price: number): PitchSlot {

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Coffee, CupSoda, GlassWater, Goal, Megaphone, Recycle, Sandwich, Store, Timer, Truck, Zap } from 'lucide-react';
+import { Coffee, CupSoda, GlassWater, Megaphone, Recycle, Sandwich, Store, Timer, Truck, Zap } from 'lucide-react';
 import { mini, money, rhythm } from '../engine';
 import { Ico } from './icons';
+import { MINI_ICON } from './MiniGames';
 import { buzz, sfx } from './sfx';
 import { useGame, useS } from './store';
 
@@ -174,7 +175,7 @@ export function ActionDock() {
     <div className="dock">
       {minis.map((id) => (
         <button key={id} className="dock-chip tz mini" onClick={() => setMini(id)}>
-          <Ico icon={Goal} size={16} /> {mini.MINI[id].title}
+          <Ico icon={MINI_ICON[id]} size={16} /> {mini.MINI[id].title}
         </button>
       ))}
       {tz && (

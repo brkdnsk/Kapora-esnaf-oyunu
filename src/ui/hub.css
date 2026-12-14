@@ -636,3 +636,19 @@ html.lite .sheet, html.lite .card { backdrop-filter: none !important; box-shadow
 .dock-chip.mini { border-color: var(--gold); }
 .pen-night .ball { transform-box: fill-box; transform-origin: center; }
 .pen-night .keeper { transition-duration: .4s; }
+
+.fk-wall circle, .fk-wall rect { fill: #c94b4b; }
+.fk-power { position: relative; height: 12px; border-radius: 6px; background: var(--well); overflow: hidden; }
+.fk-power i { position: absolute; inset: 0 auto 0 0; background: var(--gold); }
+.fk-power b { position: absolute; top: 0; bottom: 0; border: 2px solid var(--good); border-radius: 6px; }
+.hk-card { background: var(--well); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; border: 2px solid transparent; transition: border-color .2s; }
+.hk-card small { color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; font-size: 11px; }
+.hk-card p { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.4; min-height: 46px; }
+.hk-card.ok { border-color: var(--good); }
+.hk-card.bad { border-color: var(--bad); }
+.hk-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.sk-field { position: relative; height: 300px; border-radius: 16px; background: linear-gradient(180deg, #16241a, #1f3a25); overflow: hidden; touch-action: manipulation; user-select: none; cursor: pointer; }
+.sk-zone { position: absolute; left: 0; right: 0; top: 68%; bottom: 0; background: color-mix(in srgb, var(--good) 22%, transparent); border-top: 2px dashed var(--good); }
+.sk-ball { position: absolute; left: 50%; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff, #cfd6d0); box-shadow: 0 2px 6px #0008; }
+.sk-n { position: absolute; top: 10px; left: 14px; font: 800 34px var(--head-font); color: var(--gold); }
+.sk-t { position: absolute; top: 16px; right: 14px; color: var(--muted); font-weight: 700; }

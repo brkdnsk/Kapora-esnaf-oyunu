@@ -8,11 +8,12 @@ import { chance } from '../rng';
 import type { GameState } from '../types';
 import { quality } from './pitch';
 import { eff, lv } from './tesis';
+import { okulBonus } from './mini';
 
 export const OKUL_FEE = 95;
 export const TOURNAMENT_COST = 9000;
 
-export const okulKids = (s: GameState) => Math.round((8 + eff(s, 'okul') * 7) * (0.55 + quality(s) / 160));
+export const okulKids = (s: GameState) => Math.round((8 + eff(s, 'okul') * 7) * (0.55 + quality(s) / 160)) + okulBonus(s);
 export const canHostTournament = (s: GameState) => lv(s, 'tribun') >= 1 && s.pitch.facilities.isik.level >= 2;
 export const tournamentToday = (s: GameState) => {
   const t = s.pitch.daytime?.tournament;
