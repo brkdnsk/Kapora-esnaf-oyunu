@@ -9,12 +9,12 @@ export type UnlockId = 'haftalik' | 'lig' | 'kulup' | 'kompleks' | 'gidisat' | '
 export interface UnlockDef { id: UnlockId; tab: Tab; label: string; text: string; open: (s: GameState) => boolean }
 
 export const UNLOCKS: UnlockDef[] = [
-  { id: 'gidisat', tab: 'kasa', label: 'Gidişat grafiği', text: 'Kasa sekmesinde net durumunun gün gün grafiği.', open: (s) => s.day >= 2 },
+  { id: 'gidisat', tab: 'kasa', label: 'Gidişat grafiği', text: 'Hesap sekmesinde net durumunun gün gün grafiği.', open: (s) => s.day >= 2 },
   { id: 'haftalik', tab: 'saha', label: 'Haftanın hedefleri', text: 'Her hafta üç hedef: tutturursan para, puan ve sandık.', open: (s) => s.day >= 3 },
   { id: 'adaylar', tab: 'ekip', label: 'İş arayanlar', text: 'Ekip sekmesinden galeri ustası ya da yeni sahacı tutabilirsin.', open: (s) => s.day >= 3 },
   { id: 'lig', tab: 'saha', label: 'Mahalle Ligi', text: 'Saha sekmesinde Lig: mahalle takımlarıyla kendi ligini kur.', open: (s) => s.day >= 4 },
   { id: 'dukkan', tab: 'yatirim', label: 'Çarşı dükkânları', text: 'İşler sekmesinde kahvehane, oto yıkama ve lastikçi açabilirsin.', open: (s) => s.day >= 4 },
-  { id: 'alacak', tab: 'kasa', label: 'Alacaklar', text: 'Senetle sattığın araçların alacakları Kasa sekmesinde.', open: (s) => s.day >= 5 || finance.openNotes(s, 'alacak').length > 0 },
+  { id: 'alacak', tab: 'kasa', label: 'Alacaklar', text: 'Senetle sattığın araçların alacakları Hesap sekmesinde.', open: (s) => s.day >= 5 || finance.openNotes(s, 'alacak').length > 0 },
   { id: 'carsi', tab: 'yatirim', label: 'Çarşı sıralaması', text: 'Mahallenin esnafı arasında kaçıncısın? Her pazar gecesi açıklanır.', open: (s) => s.day >= 6 },
   { id: 'kulup', tab: 'saha', label: 'Kulüp', text: 'Tribünün var: Saha sekmesinden kendi amatör kulübünü kurabilirsin.', open: (s) => !!s.club || !kulup.clubLocked(s) },
   { id: 'kompleks', tab: 'saha', label: 'Kompleks ve şubeler', text: 'Saha sekmesinde Kompleks: ikinci saha ve başka semtlerde şube.', open: (s) => !!s.pitch.kompleks?.level || sube.branches(s).length > 0 || !kompleks.kompleksLocked(s) || !sube.branchLocked(s) },

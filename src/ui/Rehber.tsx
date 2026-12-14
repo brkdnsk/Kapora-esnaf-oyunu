@@ -29,7 +29,8 @@ interface Step { sel?: string; text: string; tap?: boolean; alt?: string }
 export const TOUR: Step[] = [
   { text: 'Hoş geldin yeğenim! Halı sahayı sana bıraktım, üç gün sonra galeriyi de. Borçlarım da seninle geldi. İlk hedefin: 30. günü artıda bitirmek. Gel, ilk günü birlikte yapalım; sen dokun, ben anlatayım.' },
   { sel: '.tb-stats .stat.cash', text: 'Bu kasan. Maç parası, kantin, araç satışı buraya girer; masraflar buradan çıkar.' },
-  { sel: '.tb-stats .stat:nth-child(2)', text: 'Bu da sıradaki senet. Günü gelince gece kasadan düşer. Ödeyemezsen protesto; ikincisinde icra gelir, dükkânı kaparız.' },
+  { sel: '.tb-stats .stat:nth-child(2)', text: 'Bu da sıradaki borç senedin: ne zaman, ne kadar. Günü gelince gece kasadan kendiliğinden düşer. Alttaki çubuk dolu ve yeşilse kasan yetiyor; kırmızıysa para bulman lazım. Ödeyemezsen protesto, ikincisinde icra.' },
+  { sel: '.bottomnav button[data-tab="kasa"]', text: 'Bütün borçların, alacakların ve paranın nereye gittiği Hesap sekmesinde. Borç kutusuna dokunsan da oraya gidersin.' },
   { sel: '.card .strip', tap: true, text: 'Bu akşamın maç saatleri. Asıl para 19:00\'dan sonra. Bir saate dokun, bak kim gelecek.' },
   { sel: '.icon-btn[aria-label="Saha ayarları"]', tap: true, text: 'Kazancı en çok fiyat belirler. Şu çark simgesine dokun.' },
   { sel: '.overlay .stepper', tap: true, alt: 'Böyle kalsın', text: 'Saat ücretini −100 / +100 ile değiştir. Ucuz koyarsan çok arar ama az kazanırsın; pahalı koyarsan saatler boş kalır.' },
@@ -163,7 +164,7 @@ export const TIPS: Tip[] = [
       const amt = finance.openNotes(s, 'borc').filter((x) => x.dueDay === n.dueDay).reduce((a, x) => a + x.amount, 0);
       return s.cash < amt;
     },
-    text: 'Yeğenim, senet kapıda ama kasa yetmiyor. Bir araç sat, ya da Kasa sekmesinden ertelemeye bak. Tefeci en son çare.',
+    text: 'Yeğenim, senet kapıda ama kasa yetmiyor. Bir araç sat, ya da Hesap sekmesinden ertelemeye bak. Tefeci en son çare.',
   },
   { id: 'galeri', when: (s) => gallery.galleryOpen(s), text: 'Galeri artık senin. Sedanı fiyatına göre koy: ucuz koyan hızlı satar, pahalı koyan bekler. Alıcılar öğleden sonra uğrar.' },
   { id: 'sabah', when: (s) => s.day === 1 && s.minute >= 9 * 60, text: 'Sabahları saha boş olur, asıl kalabalık akşam. Boş vakitte sahaya bir bakım yaptır, Cemil\'le de bir tanış.' },

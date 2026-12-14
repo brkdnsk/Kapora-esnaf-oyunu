@@ -223,7 +223,7 @@ function AskSheet() {
 
 function TopBar() {
   const s = useS();
-  const { speed, setSpeed, setMenu } = useGame();
+  const { speed, setSpeed, setMenu, setTab } = useGame();
   const next = finance.openNotes(s, 'borc')[0];
   const dueIn = next ? next.dueDay - s.day : null;
   const nextAmt = next ? finance.openNotes(s, 'borc').filter((n) => n.dueDay === next.dueDay).reduce((a, n) => a + n.amount, 0) : 0;
@@ -263,11 +263,13 @@ function TopBar() {
           <b>{moneyShort(Math.round(cashShown))}</b>
           <CashDelta cash={s.cash} />
         </div>
-        <div className={`stat ${dueIn !== null && dueIn <= 1 ? 'warn' : ''}`}>
+        <button className={`stat due ${dueIn !== null && dueIn <= 1 ? 'warn' : ''} ${next && s.cash < nextAmt ? 'short' : ''}`} onClick={() => setTab('kasa')} aria-label="Sıradaki borç senedi">
           <span className="res-ico doc" aria-hidden><Ico icon={FileText} size={13} /></span>
-          <small>{next ? (dueIn === 0 ? 'Senet bugün!' : `Senet ${dueIn} gün`) : 'Senet yok'}</small>
-          <b>{next ? moneyShort(nextAmt) : 'Yok'}</b>
-        </div>
+          <small>{next ? (dueIn === 0 ? 'Borç bu gece!' : dueIn === 1 ? 'Borç yarın' : `Borç · ${dueIn} gün`) : 'Borç yok'}</small>
+          <b>{next ? moneyShort(nextAmt) : '—'}</b>
+          {/* kasan bu borcu ne kadar karşılıyor */}
+          {next && <i className="due-bar" title={s.cash >= nextAmt ? 'Kasan yetiyor' : `${moneyShort(nextAmt - s.cash)} eksik`}><b style={{ width: `${Math.max(4, Math.min(100, (s.cash / nextAmt) * 100))}%` }} /></i>}
+        </button>
         <Meter label="Güven" v={s.trust} icon={Handshake} kind="trust" />
         <Meter label="Memnun" v={s.satisfaction} icon={Smile} kind="sat" />
       </div>
@@ -347,7 +349,7 @@ function Meter({ label, v, icon, kind }: { label: string; v: number; icon: Lucid
 const TABS: { id: Tab; icon: LucideIcon; label: string }[] = [
   { id: 'saha', icon: Goal, label: 'Saha' },
   { id: 'galeri', icon: Car, label: 'Galeri' },
-  { id: 'kasa', icon: Wallet, label: 'Kasa' },
+  { id: 'kasa', icon: Wallet, label: 'Hesap' },
   { id: 'yatirim', icon: Store, label: 'İşler' },
   { id: 'ekip', icon: HardHat, label: 'Ekip' },
 ];

@@ -38,6 +38,7 @@ export function KasaView() {
 
       <Card title="Borç senetleri">
         {borc.length === 0 && <p className="note good">Açık borcun yok. Helal olsun.</p>}
+        {borc.length > 0 && <p className="note top">Senet, günü yazılı borçtur. Günü gelince gece 24:00'te kasadan kendiliğinden düşer; kasa yetmezse protesto olur. Gününden önce kapatabilir ya da erteleyebilirsin.</p>}
         <ul className="notes">
           {borc.map((n) => {
             const d = n.dueDay - s.day;
