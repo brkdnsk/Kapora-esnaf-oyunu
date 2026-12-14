@@ -33,5 +33,7 @@ export * as sonsuz from './systems/sonsuz';
 export * as mini from './systems/mini';
 export * as kontrat from './systems/kontrat';
 export * as ajanda from './systems/ajanda';
+export * as arsa from './systems/arsa';
+export * as koleksiyon from './systems/koleksiyon';
 export * as teshis from './systems/teshis';
 export { YENI_GOTO } from './content/tanitim';

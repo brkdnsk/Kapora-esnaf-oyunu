@@ -218,6 +218,8 @@ export interface Vehicle {
   /** Satıcının anlattığı geçmiş; storyLie: ekspertiz yalanı ortaya çıkarır */
   story?: string;
   storyLie?: boolean;
+  /** Nadir koleksiyon modeli */
+  nadir?: string;
 }
 
 export type SellerType = 'sahibinden' | 'galerici' | 'acil';
@@ -388,6 +390,10 @@ export interface GameState {
   uidCounter: number;
   /** Halı saha şubeleri */
   branches?: Branch[];
+  /** Koleksiyon albümü: galeriden geçen nadir modeller */
+  koleksiyon?: string[];
+  /** Saha arsası hissesi: 0, 0.5, 1 ve ödenen toplam */
+  arsa?: { share: number; paid: Money };
   /** Kurumsal anlaşmalar: teklifler ve süren kontratlar */
   contracts?: Contract[];
   /** Kendi futbol takımı ve lig */

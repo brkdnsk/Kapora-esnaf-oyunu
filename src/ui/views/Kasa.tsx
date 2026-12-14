@@ -1,4 +1,4 @@
-import { clock, finance, money, signedMoney } from '../../engine';
+import { arsa, clock, finance, money, moneyShort, signedMoney } from '../../engine';
 import { Btn, Card, NetChart } from '../common';
 import { useGame, useS } from '../store';
 
@@ -32,6 +32,8 @@ export function KasaView() {
           <small>Şu an: <b className={nw >= 0 ? 'good' : 'bad'}>{money(nw)}</b></small>
         </div>
       </Card>
+
+      <ArsaCard />
 
       <Card title="Borç senetleri">
         {borc.length === 0 && <p className="note good">Açık borcun yok. Helal olsun.</p>}
@@ -100,5 +102,47 @@ export function KasaView() {
         </ul>
       </Card>
     </div>
+  );
+}
+
+/** Saha arsası: kira mı, tapu mu? */
+function ArsaCard() {
+  const s = useS();
+  const dispatch = useGame((x) => x.dispatch);
+  const confirm = useGame((x) => x.confirm);
+  if (s.day < 8 && !arsa.share(s)) return null;
+  const sh = arsa.share(s);
+  const idx = arsa.landIndex(s);
+  const trend = idx - arsa.landIndex(s, s.day - 7);
+  const rentNow = Math.round(finance.rentToday(s));
+  const why = arsa.canBuy(s);
+  const step = arsa.stepPrice(s);
+  return (
+    <Card title="Saha arsası" right={<small className="muted">{sh >= 1 ? 'Tapu senin' : sh > 0 ? 'Yarı hisse senin' : 'Kiradasın'}</small>}>
+      <div className="kpis">
+        <div><small>Arsanın değeri</small><b>{moneyShort(arsa.fullPrice(s))}</b></div>
+        <div><small>Son 7 gün</small><b className={trend >= 0 ? 'good' : 'bad'}>{trend >= 0 ? '+' : '−'}%{Math.abs(trend * 100).toLocaleString('tr-TR', { maximumFractionDigits: 1 })}</b></div>
+        <div><small>Günlük kira</small><b className={rentNow ? 'bad' : 'good'}>{rentNow ? money(rentNow) : 'Yok'}</b></div>
+        <div><small>Hissen</small><b>%{Math.round(sh * 100)}</b></div>
+      </div>
+      <p className="note">
+        {sh >= 1
+          ? 'Kira ödemiyorsun; arsa net durumuna değeriyle eklenir ve yavaş yavaş değer kazanır.'
+          : `Yarı hisse ${money(step)}: kira yarıya iner. Bugünkü kirayla kendini ${Math.round(step / Math.max(1, rentNow / (1 - sh) / 2))} günde öder; arsa da değer kazanır.`}
+      </p>
+      <div className="row">
+        {sh < 1 && (
+          <Btn kind="primary" disabled={why} onClick={() => confirm({ title: sh ? 'Arsanın kalanını al?' : 'Arsanın yarısını al?', text: `${money(step)} kasadan çıkar. Hisse net durumuna değeriyle eklenir; değeri inip çıkabilir.`, ok: 'Tapuyu al', onOk: () => dispatch({ type: 'ARSA_BUY' }) })}>
+            {sh ? 'Kalan yarıyı al' : 'Yarı hisse al'} · {moneyShort(step)}
+          </Btn>
+        )}
+        {sh > 0 && (
+          <Btn kind="ghost" onClick={() => confirm({ title: 'Yarı hisseyi sat?', text: `${money(arsa.sellPrice(s))} gelir (%${Math.round(arsa.SELL_CUT * 100)} masraf). Kira yeniden artar.`, ok: 'Sat', danger: true, onOk: () => dispatch({ type: 'ARSA_SELL' }) })}>
+            Yarı hisse sat
+          </Btn>
+        )}
+      </div>
+      {why && sh < 1 && why !== 'Kasada yeterli para yok' && <small className="muted">{why}</small>}
+    </Card>
   );
 }

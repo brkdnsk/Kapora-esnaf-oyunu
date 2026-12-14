@@ -110,7 +110,7 @@ describe('ajanda', () => {
     const normal = Array.from({ length: 300 }, (_, i) => i + 4).find((d) => !ajanda.kindOn(s, d) && (d - derbi) % 7 === 0)!;
     s.day = normal; const a = pitch.demand(s, 21);
     s.day = derbi; const b = pitch.demand(s, 21);
-    expect(b / a).toBeCloseTo(0.65, 2);
+    expect(b / a).toBeCloseTo(0.72, 2);
     expect(ajanda.upcoming(s, 1)[0].kind).toBe('derbi');
   });
 });

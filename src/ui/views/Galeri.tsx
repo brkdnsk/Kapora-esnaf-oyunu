@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BriefcaseBusiness, CarFront, CircleCheck, Handshake, KeyRound, Search, Wrench } from 'lucide-react';
 import { Ico } from '../icons';
-import { BAL, gallery, kontrat, money, negotiation, pct, round, SELLER_LABEL, staff, type CarOffer, type Vehicle } from '../../engine';
+import { BAL, gallery, koleksiyon, kontrat, money, negotiation, pct, round, SELLER_LABEL, staff, type CarOffer, type Vehicle } from '../../engine';
 import { Btn, Card, Spark } from '../common';
 import { useGame, useS } from '../store';
 
@@ -71,7 +71,7 @@ function StockCar({ v }: { v: Vehicle }) {
       <button className="car-sum" onClick={() => setOpen(!open)}>
         <span className="car-ico"><Ico icon={CarFront} size={22} /></span>
         <div>
-          <b>{v.title}</b>
+          <b>{v.title}{v.nadir && <span className="chip gold nadir">Nadir</span>}</b>
           <small>
             {v.consign && <span className="chip warn">Emanet · {v.consign.untilDay - s.day} gün</span>} {v.km.toLocaleString('tr-TR')} km · {v.listPrice ? `İlanda ${money(v.listPrice)}` : 'İlanda değil'}
           </small>
@@ -174,7 +174,7 @@ function OfferCard({ o }: { o: CarOffer }) {
     <section className="card offer">
       <div className="offer-h">
         <div>
-          <b>{v.title}</b>
+          <b>{v.title}{v.nadir && <span className="chip gold nadir">Nadir</span>}</b>
           <small>{v.km.toLocaleString('tr-TR')} km · {v.fuel} · {v.color}</small>
         </div>
         <div className="offer-p">
@@ -296,6 +296,7 @@ function GaleriMain() {
             </Card>
           )}
           {inStock.map((v) => <StockCar key={v.id} v={v} />)}
+          <AlbumCard />
           {sold.length > 0 && (
             <Card title="Satılanlar">
               <ul className="tx">
@@ -359,5 +360,29 @@ function OrderDeliver({ v }: { v: Vehicle }) {
       </Btn>
       {why && <small className="muted">{why}</small>}
     </div>
+  );
+}
+
+/** Koleksiyon albümü: galeriden geçen nadir modeller */
+function AlbumCard() {
+  const s = useS();
+  const got = koleksiyon.album(s);
+  if (!got.length && s.day < 6) return null;
+  const next = koleksiyon.MILESTONES.find((m) => m.n > got.length);
+  return (
+    <Card title="Koleksiyon albümü" right={<small className="muted">{got.length}/{koleksiyon.NADIR.length}</small>}>
+      <div className="album">
+        {koleksiyon.NADIR.map((n) => {
+          const has = got.includes(n.id);
+          return (
+            <div key={n.id} className={`al-slot ${has ? 'has' : ''}`} title={has ? n.story : 'Henüz görülmedi'}>
+              <Ico icon={CarFront} size={18} />
+              <small>{has ? n.title.slice(5) : '?'}</small>
+            </div>
+          );
+        })}
+      </div>
+      <p className="note">{next ? `${next.n}. modelde: ${next.text}` : 'Albüm tamam. Helal olsun!'} Nadir modeller oto pazarına ara sıra düşer; galerine girdiği an albüme yazılır.</p>
+    </Card>
   );
 }

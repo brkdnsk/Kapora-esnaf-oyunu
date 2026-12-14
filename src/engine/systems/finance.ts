@@ -1,3 +1,4 @@
+import * as arsa from './arsa';
 import { extrasValue } from './tesis';
 import { branchesValue } from './sube';
 import { kompleksValue } from './kompleks';
@@ -42,13 +43,16 @@ export const openNotes = (s: GameState, dir: Note['direction']) =>
 export const totalDebt = (s: GameState) => openNotes(s, 'borc').reduce((a, n) => a + n.amount, 0);
 export const totalReceivable = (s: GameState) => openNotes(s, 'alacak').reduce((a, n) => a + n.amount, 0);
 
+/** Bugünkü saha kirası (arsa hissesine göre azalır) */
+export const rentToday = (s: GameState) => BAL.rent * (1 + 0.25 * (Math.min(9, season(s)) - 1)) * perkRent(s) * (s.difficulty === 'kolay' ? 0.7 : 1) * arsa.rentMul(s);
+
 export function netWorth(s: GameState) {
   const cars = s.gallery.vehicles
     .filter((v) => v.status !== 'satildi')
     .reduce((a, v) => a + (v.consign ? Math.max(0, carVisibleValue(v) * 0.9 - v.consign.payout) : carVisibleValue(v) * 0.9), 0);
   // dayıya bırakılan emanet güvenli: tam sayılır; diğer alacaklar %70
   const recv = openNotes(s, 'alacak').reduce((a, n) => a + n.amount * (n.counterparty === 'Dayın' ? 1 : 0.7), 0);
-  return s.cash + cars + portfolioValue(s) + recv + bizValue(s) + extrasValue(s) + branchesValue(s) + kompleksValue(s) + clubValue(s) - totalDebt(s);
+  return s.cash + cars + portfolioValue(s) + recv + bizValue(s) + extrasValue(s) + branchesValue(s) + kompleksValue(s) + clubValue(s) + arsa.value(s) - totalDebt(s);
 }
 
 export function payNote(s: GameState, note: Note) {
@@ -141,7 +145,8 @@ function buildReport(s: GameState, highlights: string[]): DayReport {
 
 export function financeDailyClose(s: GameState): string[] {
   const hl: string[] = [];
-  addCash(s, -BAL.rent * (1 + 0.25 * (Math.min(9, season(s)) - 1)) * perkRent(s) * (s.difficulty === 'kolay' ? 0.7 : 1), 'kira', 'Günlük kira payı');
+  const rent = rentToday(s);
+  if (rent > 0) addCash(s, -rent, 'kira', 'Günlük kira payı');
   resolveReceivables(s);
   return hl;
 }

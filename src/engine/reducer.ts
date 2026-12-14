@@ -20,6 +20,8 @@ import * as lig from './systems/lig';
 import * as kompleks from './systems/kompleks';
 import * as sonsuz from './systems/sonsuz';
 import * as kontrat from './systems/kontrat';
+import * as arsa from './systems/arsa';
+import * as koleksiyon from './systems/koleksiyon';
 import { canMaintain, canUpgrade, doMaintain, doUpgrade, PRICE_MAX, PRICE_MIN } from './systems/pitch';
 import * as kantin from './systems/kantin';
 import type { MenuKey } from './types';
@@ -47,6 +49,8 @@ export type Action =
   | { type: 'BRANCH_UPGRADE'; id: string }
   | { type: 'BRANCH_MAINT'; id: string }
   | { type: 'BRANCH_DEAL'; id: string; deal: 'maas' | 'yuzde' | 'kira' }
+  | { type: 'ARSA_BUY' }
+  | { type: 'ARSA_SELL' }
   | { type: 'CONTRACT_ACCEPT'; id: string }
   | { type: 'CONTRACT_DECLINE'; id: string }
   | { type: 'CONTRACT_CANCEL'; id: string }
@@ -99,6 +103,7 @@ export function step(prev: GameState, action: Action): GameState {
   if (next !== prev) {
     if (action.type !== 'TICK' && action.type !== 'END_DAY' && next.phase === 'playing') touch(next);
     afterStep(prev, next);
+    koleksiyon.collect(next);
     if (next.endless && next.phase === 'playing') { sonsuz.rollWeek(next); if (!next.closing) sonsuz.checkWeek(next); }
   }
   return next;
@@ -284,6 +289,14 @@ function stepInner(prev: GameState, action: Action): GameState {
       sube.maintainBranch(s, b);
       break;
     }
+    case 'ARSA_BUY':
+      if (arsa.canBuy(s)) return prev;
+      arsa.buy(s);
+      break;
+    case 'ARSA_SELL':
+      if (arsa.canSell(s)) return prev;
+      arsa.sell(s);
+      break;
     case 'CONTRACT_ACCEPT': {
       const c = kontrat.contractById(s, action.id);
       if (!c || kontrat.canAccept(s, c)) return prev;

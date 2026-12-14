@@ -10,6 +10,7 @@ import { buyerBoost, expertiseDiscount, repairDiscount } from './business';
 import { perkBuyers, perkExpertise } from './career';
 import { buyerBoostToday } from './rhythm';
 import { buyerMul as ajandaBuyer } from './ajanda';
+import { buyerMul as koleksiyonBuyer, maybeNadir } from './koleksiyon';
 import type { Defect } from '../types';
 import { ek } from '../tr';
 
@@ -38,7 +39,7 @@ export const stockCount = (s: GameState) => s.gallery.vehicles.filter((v) => v.s
 /** Alıcı 11:00, 14:00, 17:00'de uğrar: her kontrolde gelme ihtimali */
 export function buyerCheckChance(s: GameState, v: Vehicle, price: number) {
   const ratio = price / carVisibleValue(v);
-  return 0.26 * diff(s).buyerMul * buyerBoost(s) * perkBuyers(s) * buyerBoostToday(s) * ajandaBuyer(s) * Math.max(0.05, Math.min(1.4, (1.12 - ratio) * 5));
+  return 0.26 * diff(s).buyerMul * buyerBoost(s) * perkBuyers(s) * buyerBoostToday(s) * ajandaBuyer(s) * koleksiyonBuyer(s) * Math.max(0.05, Math.min(1.4, (1.12 - ratio) * 5));
 }
 /** Bir günde (3 kontrol) en az bir alıcı gelme ihtimali: arayüzde dürüst etiket */
 export const buyerDayChance = (s: GameState, v: Vehicle, price: number) => 1 - (1 - Math.min(1, buyerCheckChance(s, v, price))) ** 3;
@@ -172,7 +173,9 @@ export function galleryMorning(s: GameState) {
   s.gallery.offers = s.gallery.offers.filter((o) => o.expiresDay >= s.day);
   // her sabah en az 2 yeni ilan; liste 5'i geçerse en eskisi düşer
   const fresh = chance(s, 0.5) ? 3 : 2;
-  for (let i = 0; i < fresh; i++) s.gallery.offers.unshift(generateOffer(s));
+  const added: CarOffer[] = [];
+  for (let i = 0; i < fresh; i++) { const o = generateOffer(s); added.push(o); s.gallery.offers.unshift(o); }
+  maybeNadir(s, added);
   s.gallery.offers = s.gallery.offers.slice(0, 5);
   // ilk günlerde: senetle alınabilecek ucuz bir emektar garanti (öğretici görevi yapılabilir olsun)
   if (s.day <= GALLERY_DAY + 1 && !s.gallery.offers.some((o) => o.acceptsSenet && o.vehicle.segment === 'Ucuz')) s.gallery.offers.unshift(generateOffer(s, { cheapSenet: true }));

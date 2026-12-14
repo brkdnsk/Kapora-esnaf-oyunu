@@ -9,27 +9,27 @@ export interface AjandaDef { title: string; short: string; effect: string; tip: 
 export const AJANDA: Record<AjandaKind, AjandaDef> = {
   derbi: {
     title: 'Derbi akşamı', short: 'Derbi',
-    effect: 'Akşam herkes maçta: sahaya talep %35 düşer. Kahvehane "Maç yayını"ndaysa iki katı dolar.',
+    effect: 'Akşam herkes maçta: sahaya talep %28 düşer. Kahvehane "Maç yayını"ndaysa iki katı dolar.',
     tip: 'Kahvehaneyi maç yayınına al; sahada boş saatleri kapora istemeden yaz.',
   },
   yagmur: {
     title: 'Yağmur bekleniyor', short: 'Yağmur',
-    effect: 'Akşam iptaller artar, talep %15 düşer.',
+    effect: 'Akşam iptaller artar, talep %10 düşer.',
     tip: 'İptal kuralını "Yerine takım ara" yap; kaporalı takımlar daha az cayar.',
   },
   maas: {
     title: 'Maaş günü', short: 'Maaş günü',
-    effect: 'Ceplerde para var: sahaya talep %15, galeriye alıcı %30 fazla.',
+    effect: 'Ceplerde para var: sahaya talep %20, galeriye alıcı %30 fazla.',
     tip: 'Araçları ilana koy, fiyatı biraz yukarıda tutabilirsin.',
   },
   arife: {
     title: 'Bayram arifesi', short: 'Arife',
-    effect: 'Bayramdan önce araba alınır: galeriye alıcı %50 fazla. Akşam saha sakin (%25 az).',
+    effect: 'Bayramdan önce araba alınır: galeriye alıcı %50 fazla. Akşam saha sakin (%18 az).',
     tip: 'Elindeki araçları bugün sat; saha akşamı için indirim düşünebilirsin.',
   },
   konser: {
     title: 'Mahallede konser', short: 'Konser',
-    effect: 'Akşam kalabalık: kantin %50 fazla satar.',
+    effect: 'Akşam mahalle kalabalık: sahaya talep %10, kantin %50 fazla.',
     tip: 'Kantin stoklarını doldur.',
   },
 };
@@ -66,10 +66,11 @@ export function upcoming(s: GameState, n = 3) {
 
 export function demandMul(s: GameState, hour: number) {
   switch (today(s)) {
-    case 'derbi': return hour >= 19 ? 0.65 : 1;
-    case 'yagmur': return 0.85;
-    case 'maas': return 1.15;
-    case 'arife': return hour >= 19 ? 0.75 : 1;
+    case 'derbi': return hour >= 19 ? 0.72 : 1;
+    case 'yagmur': return 0.9;
+    case 'maas': return 1.2;
+    case 'konser': return hour >= 19 ? 1.1 : 1;
+    case 'arife': return hour >= 19 ? 0.82 : 1;
     default: return 1;
   }
 }
