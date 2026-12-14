@@ -24,6 +24,7 @@ import { carsiWeekly } from './systems/carsi';
 import * as teshis from './systems/teshis';
 import { turnedToday } from './systems/pitch';
 import { kontratMorning, kontratSlots } from './systems/kontrat';
+import { sponsorDailyClose, sponsorMorning } from './systems/sponsor';
 import * as ajanda from './systems/ajanda';
 
 function onBoundary(s: GameState, ff: boolean) {
@@ -80,6 +81,7 @@ export function maybeFinalize(s: GameState) {
   bizDailyClose(s);
   branchesDailyClose(s);
   clubDailyClose(s);
+  sponsorDailyClose(s);
   careerDayClose(s);
   weekClose(s);
   chestWeekClose(s);
@@ -120,6 +122,7 @@ export function startNextDay(s: GameState) {
   kontratMorning(s);
   kontratSlots(s);
   ajandaMorning(s);
+  sponsorMorning(s);
   closeMarket(s);
   galleryMorning(s);
   staffMorning(s);

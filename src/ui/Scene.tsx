@@ -1,6 +1,6 @@
 import { AnlikLayer } from './Anlik';
 import { useEffect, useRef, useState } from 'react';
-import { gunduz, hourLabel, kulup, pitch, weekday, type ExtraKey, type GameState } from '../engine';
+import { gunduz, hourLabel, kulup, pitch, weekday, type ExtraKey, type GameState, sponsor } from '../engine';
 import { useGame, useS } from './store';
 import { sfx } from './sfx';
 import { Gift, Paintbrush } from 'lucide-react';
@@ -366,6 +366,7 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
       </button>
       {dolap && <DolapSheet onClose={() => setDolap(false)} />}
       <AnlikLayer />
+      {sponsor.activeOf(s, 'pankart') && <div className="scene-sponsor">{sponsor.activeOf(s, 'pankart')!.firm}</div>}
       <div className="scene-cap">
         {live ? <><b>{live.teamName}</b> sahada <span>{hourLabel(live.hour)}</span></> : school ? <>Futbol okulu antrenmanda</> : night ? <>Projektörler yandı, sıradaki maç bekleniyor</> : <>Sahacı zemini hazırlıyor · ilk maç {s.pitch.slots[0] ? hourLabel(s.pitch.slots[0].hour) : '19:00'}</>}
       </div>

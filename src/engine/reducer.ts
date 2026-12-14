@@ -23,6 +23,7 @@ import * as kontrat from './systems/kontrat';
 import * as arsa from './systems/arsa';
 import * as anlik from './systems/anlik';
 import * as gelistir from './systems/gelistir';
+import * as sponsor from './systems/sponsor';
 import type { AnlikId } from './systems/anlik';
 import * as koleksiyon from './systems/koleksiyon';
 import { canMaintain, canUpgrade, doMaintain, doUpgrade, PRICE_MAX, PRICE_MIN } from './systems/pitch';
@@ -56,6 +57,8 @@ export type Action =
   | { type: 'ANLIK'; id: AnlikId }
   | { type: 'SAHA_ADI'; name: string }
   | { type: 'FAC_STEP'; key: FacilityKey }
+  | { type: 'SPONSOR_ACCEPT'; id: string }
+  | { type: 'SPONSOR_DECLINE'; id: string }
   | { type: 'ARSA_SELL' }
   | { type: 'CONTRACT_ACCEPT'; id: string }
   | { type: 'CONTRACT_DECLINE'; id: string }
@@ -223,6 +226,13 @@ function stepInner(prev: GameState, action: Action): GameState {
     case 'MAINTAIN':
       if (canMaintain(s, action.key)) return prev;
       spend = doMaintain(s, action.key);
+      break;
+    case 'SPONSOR_ACCEPT':
+      if (sponsor.canAccept(s, action.id)) return prev;
+      sponsor.accept(s, action.id);
+      break;
+    case 'SPONSOR_DECLINE':
+      sponsor.decline(s, action.id);
       break;
     case 'FAC_STEP':
       if (gelistir.canStep(s, action.key)) return prev;

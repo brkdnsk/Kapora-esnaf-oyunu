@@ -386,6 +386,8 @@ export interface GameState {
   cardRest?: number;
   /** Oyuncunun sahasına verdiği isim */
   sahaAdi?: string;
+  /** Pankart ve forma sponsorları */
+  sponsor?: import('./systems/sponsor').SponsorState;
   dayStartCash: Money;
   /** Gün başındaki net durum: raporda asıl başarı ölçüsü */
   dayStartNet?: Money;

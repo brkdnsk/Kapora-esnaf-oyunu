@@ -5,7 +5,7 @@
 import { finance, kompleks, kulup, sube, type GameState } from '../engine';
 import type { Tab } from './store';
 
-export type UnlockId = 'haftalik' | 'lig' | 'kulup' | 'kompleks' | 'gidisat' | 'adaylar' | 'dukkan' | 'carsi' | 'alacak';
+export type UnlockId = 'sponsor' | 'haftalik' | 'lig' | 'kulup' | 'kompleks' | 'gidisat' | 'adaylar' | 'dukkan' | 'carsi' | 'alacak';
 export interface UnlockDef { id: UnlockId; tab: Tab; label: string; text: string; open: (s: GameState) => boolean }
 
 export const UNLOCKS: UnlockDef[] = [
@@ -15,6 +15,7 @@ export const UNLOCKS: UnlockDef[] = [
   { id: 'lig', tab: 'saha', label: 'Mahalle Ligi', text: 'Saha sekmesinde Lig: mahalle takımlarıyla kendi ligini kur.', open: (s) => s.day >= 4 },
   { id: 'dukkan', tab: 'yatirim', label: 'Çarşı dükkânları', text: 'İşler sekmesinde kahvehane, oto yıkama ve lastikçi açabilirsin.', open: (s) => s.day >= 4 },
   { id: 'alacak', tab: 'kasa', label: 'Alacaklar', text: 'Senetle sattığın araçların alacakları Hesap sekmesinde.', open: (s) => s.day >= 5 || finance.openNotes(s, 'alacak').length > 0 },
+  { id: 'sponsor', tab: 'yatirim', label: 'Sponsorlar', text: 'İşler sekmesinde: mahalle esnafı pankartına logo koymak istiyor, teklifleri seç.', open: (s) => s.day >= 4 },
   { id: 'carsi', tab: 'yatirim', label: 'Çarşı sıralaması', text: 'Mahallenin esnafı arasında kaçıncısın? Her pazar gecesi açıklanır.', open: (s) => s.day >= 6 },
   { id: 'kulup', tab: 'saha', label: 'Kulüp', text: 'Saha sekmesinde Kulüp: mahalle çocuklarıyla kendi takımını kur, lig lig yüksel.', open: (s) => !!s.club || !kulup.clubLocked(s) },
   { id: 'kompleks', tab: 'saha', label: 'Kompleks ve şubeler', text: 'Saha sekmesinde Kompleks: ikinci saha ve başka semtlerde şube.', open: (s) => !!s.pitch.kompleks?.level || sube.branches(s).length > 0 || !kompleks.kompleksLocked(s) || !sube.branchLocked(s) },
