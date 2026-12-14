@@ -15,6 +15,21 @@ export const LIG_FEE = 1000;
 export const LIG_PRICE_MUL = 1.1;
 export const LIG_KANTIN_MUL = 1.3;
 export const LIG_MIN_DAY = 2;
+/** Lig maçını izlemeye gelenlerin çay-çekirdek parası: her ligde biraz artar */
+export const ligCrowd = (n: number) => 300 + Math.min(4, n - 1) * 100;
+/** Lig sürerken mahalle konuşur: saha talebi */
+export const LIG_LIVE_DEMAND = 1.05;
+/** Şampiyonluktan sonra bir hafta */
+export const LIG_BUZZ = 1.1;
+export const LIG_BUZZ_DAYS = 7;
+/** Sezon sonu esnaf sponsorluğu */
+export const ligSponsor = (n: number) => 3000 + Math.min(5, n - 1) * 1000;
+
+/** Ligin saha talebine etkisi */
+export function ligDemandMul(s: GameState) {
+  if (ligActive(s)) return LIG_LIVE_DEMAND;
+  return (s.lig?.buzzUntil ?? 0) >= s.day ? LIG_BUZZ : 1;
+}
 
 export const ligOf = (s: GameState) => s.lig;
 export const ligActive = (s: GameState) => !!s.lig && !s.lig.done;
@@ -82,11 +97,14 @@ function goals(t: Team | undefined, home: boolean, s: GameState) {
   return Math.max(0, Math.round(randRange(s, 0, 4.5) + (str - 58) / 10 + randRange(s, 0, 2.5)));
 }
 
-export function ligPlayed(s: GameState, i: number) {
+export function ligPlayed(s: GameState, i: number, earned = 0) {
   const L = s.lig;
   if (!L) return;
   const f = L.fix[i];
   if (!f || f.gh !== undefined) return;
+  const crowd = ligCrowd(L.n);
+  addCash(s, crowd, 'saha', `Lig maçı seyircisi: çay, çekirdek, simit`);
+  L.earn = (L.earn ?? 0) + earned + crowd;
   const H = team(s, f.h), A = team(s, f.a);
   f.gh = goals(H, true, s);
   f.ga = goals(A, false, s);
@@ -121,6 +139,11 @@ function finishLig(s: GameState) {
   for (const id of L.teams) { const x = team(s, id); if (x) x.satisfaction = clamp(x.satisfaction + 5, 0, 100); }
   if (t) t.satisfaction = clamp(t.satisfaction + 10, 0, 100);
   adjTrust(s, 2);
+  const sp = ligSponsor(L.n);
+  addCash(s, sp, 'saha', `Mahalle Ligi ${L.n}: esnaf kupaya sponsor oldu`);
+  L.earn = (L.earn ?? 0) + sp;
+  L.buzzUntil = s.day + LIG_BUZZ_DAYS;
+  log(s, `Lig bitti: bu lig kasaya toplam ${money(L.earn)} getirdi. Bir hafta boyunca herkes sahanı konuşacak (talep +%${Math.round((LIG_BUZZ - 1) * 100)}).`, 'good');
   queueEvent(s, 'lig_sampiyon', { n: L.n, champ: champ.name, captain: t?.captain ?? '', p: champ.p });
 }
 
@@ -133,4 +156,4 @@ export function todayFix(s: GameState) {
   return f ? { f, hour: slot?.hour, label: `${teamName(s, f.h)} – ${teamName(s, f.a)}`, today: !!slot, at: slot ? hourLabel(slot.hour) : '' } : null;
 }
 
-export const ligGain = () => `${LIG_SIZE} takım × ${money(LIG_FEE)} katılım; 15 akşam lig maçı (kira %20 fazla, kantin %30 dolu)`;
+export const ligGain = () => `${LIG_SIZE} takım × ${money(LIG_FEE)} katılım; 15 akşam lig maçı (kira %${Math.round((LIG_PRICE_MUL - 1) * 100)} fazla, kantin %${Math.round((LIG_KANTIN_MUL - 1) * 100)} dolu)`;

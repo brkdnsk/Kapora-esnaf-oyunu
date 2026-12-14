@@ -486,4 +486,8 @@ export interface Lig {
   hour: number;
   done?: boolean;
   history: { n: number; champ: string }[];
+  /** Bu ligin maçlarından kasaya giren (saha + kantin + seyirci) */
+  earn?: Money;
+  /** Şampiyonluk sonrası saha talebi artışı bu güne kadar */
+  buzzUntil?: number;
 }

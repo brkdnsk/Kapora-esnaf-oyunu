@@ -18,13 +18,15 @@ export function LigCard() {
   const active = lig.ligActive(s);
   if (!active) {
     const why = lig.canStartLig(s);
+    const nextN = (L?.n ?? 0) + 1;
     return (
       <Card title={<><Ico icon={Trophy} size={17} /> Mahalle Ligi{L ? ` ${L.n + 1}` : ''}</>} right={<small className="muted">{lig.LIG_SIZE} takım · 15 akşam</small>}>
         <div className="lig-pitch">
           <p>Sahanın kendi ligini kur: en sadık {lig.LIG_SIZE} takım herkesle bir kez oynar, her akşam bir lig maçı senin sahanda.</p>
           <ul>
-            <li><b>+{money(lig.LIG_FEE * lig.LIG_SIZE)}</b> katılım ücreti</li>
-            <li>Lig maçında kira <b>%{Math.round((lig.LIG_PRICE_MUL - 1) * 100)}</b> fazla, kantin <b>%{Math.round((lig.LIG_KANTIN_MUL - 1) * 100)}</b> dolu</li>
+            <li>Kurulum {money(lig.LIG_COST)}, takımlar <b>+{money(lig.LIG_FEE * lig.LIG_SIZE)}</b> katılım öder: kurulum kendini çıkarır</li>
+            <li>15 akşam dolu saat: kira <b>%{Math.round((lig.LIG_PRICE_MUL - 1) * 100)}</b> fazla, kantin <b>%{Math.round((lig.LIG_KANTIN_MUL - 1) * 100)}</b> dolu, maç başı <b>+{money(lig.ligCrowd(nextN))}</b> seyirci</li>
+            <li>Lig sürerken saha talebi <b>+%{Math.round((lig.LIG_LIVE_DEMAND - 1) * 100)}</b>; bitince esnaf sponsorluğu <b>+{money(lig.ligSponsor(nextN))}</b> ve bir hafta talep <b>+%{Math.round((lig.LIG_BUZZ - 1) * 100)}</b></li>
             <li>Takımların sadakati artar, sonunda kupa töreni</li>
           </ul>
         </div>
@@ -32,7 +34,11 @@ export function LigCard() {
           {why ?? `Ligi kur · ${money(lig.LIG_COST)}`}
         </Btn>
         {!!L?.history.length && (
-          <p className="note">Şampiyonlar: {L.history.map((h) => `${h.n}. ${h.champ}`).join(' · ')}</p>
+          <div className="lig-cups">
+            <span className="cups">{L.history.map((h) => <Ico key={h.n} icon={Trophy} size={16} />)}</span>
+            <small>Şampiyonlar: {L.history.map((h) => `${h.n}. ${h.champ}`).join(' · ')}{L.earn ? ` · son lig kasaya ${money(L.earn)} getirdi` : ''}</small>
+            {(L.buzzUntil ?? 0) >= s.day && <small className="good">Lig konuşuluyor: {L.buzzUntil! - s.day + 1} gün daha talep +%{Math.round((lig.LIG_BUZZ - 1) * 100)}</small>}
+          </div>
         )}
       </Card>
     );
@@ -43,6 +49,11 @@ export function LigCard() {
   const wk = Math.min(5, Math.floor(played.length / 3) + 1);
   return (
     <Card title={<><Ico icon={Trophy} size={17} /> Mahalle Ligi {L!.n}</>} right={<small className="muted">{wk}. hafta · {played.length}/15</small>}>
+      <div className="lig-earn">
+        <span><small>Bu lig kasaya getirdi</small><b className="good">+{money(L!.earn ?? 0)}</b></span>
+        <span><small>Saha talebi</small><b>+%{Math.round((lig.LIG_LIVE_DEMAND - 1) * 100)}</b></span>
+        <span><small>Bitince sponsor</small><b>+{money(lig.ligSponsor(L!.n))}</b></span>
+      </div>
       {today && (
         <div className={`lig-next ${today.today ? 'on' : ''}`}>
           <small>{today.today ? `Bu akşam ${today.at}` : 'Sıradaki maç'}</small>

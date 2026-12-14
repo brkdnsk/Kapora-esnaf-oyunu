@@ -29,5 +29,9 @@ describe('mahalle ligi', () => {
     const t = lig.table(s);
     expect(t.reduce((a, r) => a + r.o, 0)).toBe(30);
     expect(s.lig!.history[0].champ).toBe(t[0].name);
+    // görünür kazanç: maçlar + seyirci + sponsor toplanır; bir hafta talep artışı
+    expect(s.lig!.earn!).toBeGreaterThan(15 * lig.ligCrowd(1) + lig.ligSponsor(1));
+    expect(s.lig!.buzzUntil).toBeGreaterThanOrEqual(s.day);
+    expect(lig.ligDemandMul(s)).toBe(lig.LIG_BUZZ);
   });
 });

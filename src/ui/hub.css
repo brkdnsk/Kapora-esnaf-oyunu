@@ -773,3 +773,13 @@ html.lite .sheet, html.lite .card { backdrop-filter: none !important; box-shadow
 .due-bar b { display: block; height: 100%; background: var(--good); border-radius: 2px; transition: width .4s; }
 .stat.due.short .due-bar b { background: var(--bad); }
 .stat.due.short b:not(.due-bar b) { color: var(--bad); }
+
+/* lig kazancı */
+.lig-earn { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+.lig-earn span { background: var(--panel-2, rgba(255,255,255,.04)); border-radius: 10px; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lig-earn small { color: var(--muted); font-size: 10.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lig-earn b { font-size: 15px; white-space: nowrap; }
+.lig-cups { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+.lig-cups .cups { display: flex; gap: 2px; color: var(--gold); }
+.lig-cups small { color: var(--muted); font-size: 12px; }
+.lig-cups small.good { color: var(--good); }
