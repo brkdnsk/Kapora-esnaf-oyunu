@@ -3,6 +3,7 @@ import { money } from '../format';
 import { addCash, adjSat, adjTrust, log, queueEvent } from '../helpers';
 import { chance, pick, randInt } from '../rng';
 import type { GameState } from '../types';
+import { onDuty } from '../systems/staff';
 
 /** Zincir kartlar: n gün sonra takip kartı */
 export function follow(s: GameState, defId: string, days: number, ctx: Record<string, any> = {}) {
@@ -218,6 +219,24 @@ export const MORE_EVENTS2: EventDef[] = [
     { label: 'Bekçiye bahşiş, gözü üstünde olsun', hint: '300 ₺', apply: (s) => { spend(s, 300, 'Bekçiye bahşiş'); } },
     { label: 'Bize bir şey olmaz', hint: '%20 hırsızlık', apply: (s) => { if (chance(s, 0.2)) { spend(s, 3500, 'Hırsızlık: teyp ve ayna', 'arac'); log(s, 'Sabah bir aracın teybi sökülmüş.', 'bad'); } } },
   ], { minDay: 4 }),
+  R('sosyal_paylasim', 'saha', 12, 18, 4, 'Paylaşım hazır', (s) => `${onDuty(s, 'sosyal')?.name ?? 'Sosyal medyacı'}: "Abi dünkü maçtan video kestim, mahalle grubuna ve hesaba atacağım. Nasıl gidelim?"`, (s) => {
+    const sk = (onDuty(s, 'sosyal')?.skill ?? 50) / 100;
+    return [
+      { label: 'Gol anları, coşkulu müzik', hint: `tutma şansı ~%${Math.round((0.35 + sk * 0.4) * 100)}`, apply: (s) => {
+        if (chance(s, 0.35 + sk * 0.4)) { adjSat(s, 3); adjTrust(s, 2); log(s, `Paylaşım tuttu! ${randInt(s, 8, 40)} bin izlenme; "bu saha nerede?" diye soran çok.`, 'good'); }
+        else log(s, `Paylaşım tutmadı: ${randInt(s, 200, 900)} izlenme, iki beğeni biri teyzenden.`, 'info');
+      } },
+      { label: 'Reklamla öne çıkar (1.500 ₺)', disabled: need(s, 1500), hint: 'tutma şansı yüksek', apply: (s) => {
+        spend(s, 1500, 'Sosyal medya reklamı', 'saha');
+        if (chance(s, 0.6 + sk * 0.3)) { adjSat(s, 4); adjTrust(s, 3); log(s, 'Reklamlı paylaşım tuttu: semtin dışından bile arayan oldu.', 'good'); }
+        else { adjSat(s, 1); log(s, 'Reklam parası gitti, ilgi orta karar kaldı.', 'info'); }
+      } },
+      { label: 'Komik bir an paylaş (kalecinin kaçırdığı)', hint: 'ya patlar ya ters teper', apply: (s) => {
+        if (chance(s, 0.5)) { adjSat(s, 5); adjTrust(s, 1); log(s, 'Video patladı! Kaleci bile güldü, saha mahallede dillerde.', 'good'); }
+        else { adjSat(s, -3); log(s, 'Kaleci küstü, takımı "bizi rezil ettiniz" diye söylendi.', 'bad'); }
+      } },
+    ];
+  }, { minDay: 5, can: (s) => !!onDuty(s, 'sosyal') }),
   R('takim_kupasi', 'saha', 18, 21, 12, 'Kupa töreni', (s) => `Lig sezonunu bitiren ${pick(s, ['Sanayi Spor', 'Pazar Gücü', 'Garajlılar', 'Mahalle Yıldızları'])} sahada kupa töreni yapmak istiyor.`, (s) => [
     { label: 'Kantinde ikram hazırla', hint: '+3.000 ₺ · memnuniyet artar', apply: (s) => { addCash(s, 3000, 'kantin', 'Kupa töreni ikramı'); adjSat(s, 3); return 60; } },
     { label: 'Sadece sahayı ver', apply: (s) => { addCash(s, 1000, 'saha', 'Kupa töreni'); } },
