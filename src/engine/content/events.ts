@@ -451,6 +451,18 @@ export const EVENT_DEFS: EventDef[] = [
     },
   },
   {
+    id: 'kompleks_acilis',
+    tag: 'saha',
+    icon: '🎀',
+    title: (c) => `${c.name} açılıyor!`,
+    text: (c, s) => `İnşaat bitti, halı serildi, ışıklar yandı. Muhtar, komşular, sabit takımların kaptanları kapıda. ${c.name} için kurdeleyi kim kesecek?`,
+    choices: () => [
+      { label: 'Davul zurna, kurdele, lokma (4.000 ₺)', hint: 'Mahalle konuşur: güven +4, memnuniyet +6', apply: (s) => { addCash(s, -4000, 'saha', 'Açılış töreni'); adjTrust(s, 4); adjSat(s, 6); s.pitch.kompleks!.condition = 100; log(s, 'Kurdele kesildi, davul zurna çaldı, lokma dağıtıldı. Bütün mahalle yeni sahayı konuşuyor.', 'good'); } },
+      { label: 'Muhtara kurdeleyi kestir, çay ikram et (800 ₺)', apply: (s) => { addCash(s, -800, 'saha', 'Açılış çayı'); adjTrust(s, 2); log(s, 'Muhtar kurdeleyi kesti, iki çift laf etti. Mütevazı ama güzel bir açılış.', 'good'); } },
+      { label: 'Tören yok, top yuvarlaktır', apply: (s) => { log(s, 'Sessiz sedasız açıldı; ilk maç akşam oynanır.', 'info'); } },
+    ],
+  },
+  {
     id: 'istifa',
     tag: 'ekip',
     icon: '🚪',

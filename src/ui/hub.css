@@ -850,3 +850,11 @@ html.lite .sheet, html.lite .card { backdrop-filter: none !important; box-shadow
 .lider-heat i b { display: block; height: 100%; background: var(--good); transition: width .4s; }
 .lider-heat i b.warm { background: var(--warn, #e0a23a); }
 .lider-heat i b.hot { background: var(--bad); }
+
+/* kompleks inşaatı */
+.kp-build { display: flex; flex-direction: column; gap: 4px; margin: 6px 0 8px; padding: 8px 10px; border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--gold) 60%, transparent); background: color-mix(in srgb, var(--gold) 8%, transparent); }
+.kp-build b { display: flex; align-items: center; gap: 6px; }
+.kp-build .t-bar b { background: var(--gold); }
+.k-hook { animation: kHook 3.2s ease-in-out infinite; }
+@keyframes kHook { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(7px); } }
+@media (prefers-reduced-motion: reduce) { .k-hook { animation: none; } }

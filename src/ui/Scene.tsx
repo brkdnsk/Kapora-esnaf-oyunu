@@ -60,6 +60,7 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
   const crowd = live && e('tribun') ? 10 + e('tribun') * 8 : 0;
   const grass = `hsl(${118 + q / 10}, ${28 + q / 3.2}%, ${night ? 20 + q / 12 : 26 + q / 9}%)`;
   const kLv = s.pitch.kompleks?.level ?? 0;
+  const kBuild = s.pitch.kompleks?.building;
   const kBusy = !!live || (night && s.pitch.slots.some((x) => x.status === 'rezerve' || x.status === 'oynaniyor'));
   const bizOwned = (['kahvehane', 'yikama', 'lastikci'] as const).filter((b) => (s.biz?.[b]?.level ?? 0) > 0);
 
@@ -209,6 +210,23 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
             {kBusy && [[14, 28], [22, 40], [33, 30], [40, 42]].map(([x, y], i) => <rect key={i} x={x} y={y} width="2.6" height="4" rx="1" fill={KITS[(i * 3 + 1) % KITS.length]} className="k-dot" style={{ ['--i' as string]: i }} />)}
             {night && kBusy && [[7, 14], [47, 14]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="2.2" fill="#fff4c8" className="lamp on" />)}
             <text x="26" y="58" textAnchor="middle" className="sc-lbl">2. saha</text>
+          </g>
+        )}
+        {kBuild && (
+          <g className="k-build" onClick={pick('kompleks')} transform={kBuild.lv === 1 ? 'translate(0,0)' : 'translate(300,0)'}>
+            <path d="M9,18 L45,18 L51,50 L2,50 Z" fill="#6b5a3e" opacity={0.35 + 0.5 * (kBuild.done / kBuild.days)} stroke="#e0a23a" strokeOpacity="0.5" strokeDasharray="2 2" strokeWidth="0.8" />
+            {kBuild.done / kBuild.days >= 0.5 && <path d="M12,22 L42,22 L47,46 L6,46 Z" fill={grass} opacity={(kBuild.done / kBuild.days - 0.4)} />}
+            {/* iskele */}
+            {[6, 18, 30, 42].map((x) => <line key={x} x1={x} y1="50" x2={x} y2="26" stroke="#c9a24a" strokeWidth="0.8" />)}
+            {[30, 38, 46].map((y) => <line key={y} x1="6" y1={y} x2="42" y2={y} stroke="#c9a24a" strokeWidth="0.6" />)}
+            {/* vinç */}
+            <g className="k-crane">
+              <line x1="48" y1="50" x2="48" y2="6" stroke="#f3c94b" strokeWidth="1.4" />
+              <line x1="30" y1="8" x2="58" y2="8" stroke="#f3c94b" strokeWidth="1.2" />
+              <line x1="36" y1="8" x2="36" y2="20" stroke="#ddd" strokeWidth="0.5" className="k-hook" />
+              <rect x="33.5" y="20" width="5" height="3" fill="#8a6a2a" className="k-hook" />
+            </g>
+            <text x="26" y="58" textAnchor="middle" className="sc-lbl">İnşaat {kBuild.done}/{kBuild.days}</text>
           </g>
         )}
         {kLv >= 2 && (

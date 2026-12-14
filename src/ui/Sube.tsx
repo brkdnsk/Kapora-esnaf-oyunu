@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Building2, Check, Factory, Lock, Plus, UserRound, Waves, Wrench, type LucideIcon } from 'lucide-react';
+import { Building2, Check, Factory, Lock, Plus, UserRound, Waves, Wrench, type LucideIcon, HardHat } from 'lucide-react';
 import { kompleks, money, signedMoney, sube, type Branch, type GameState, type SemtId } from '../engine';
 import { Btn, Overlay } from './common';
 import { Ico } from './icons';
@@ -32,6 +32,7 @@ export function KompleksCard() {
   const locked = kompleks.kompleksLocked(s);
   const why = kompleks.canBuild(s);
   const cond = Math.round(k.condition);
+  const b = k.building;
   return (
     <section className="card branches kompleks">
       <div className="hub-head">
@@ -48,18 +49,25 @@ export function KompleksCard() {
           <div><small>Durum</small><b className={cond < 40 ? 'bad' : cond < 65 ? 'warn' : ''}>%{cond}</b><i className="t-bar static"><b style={{ width: `${cond}%` }} className={cond < 40 ? 'bad' : cond < 65 ? 'warn' : ''} /></i></div>
         </div>
       )}
-      {next && (
+      {b && (
+        <div className="kp-build">
+          <b><Ico icon={HardHat} size={14} /> {kompleks.LEVELS[b.lv - 1].name} inşaatı</b>
+          <i className="t-bar static"><b style={{ width: `${(b.done / b.days) * 100}%` }} /></i>
+          <small>{b.done}/{b.days} gün · {b.days - b.done === 1 ? 'yarın açılış!' : `${b.days - b.done} gün kaldı`}</small>
+        </div>
+      )}
+      {next && !b && (
         <div className="kp-next">
           <b>{next.name}</b>
-          <p>{next.desc}</p>
+          <p>{next.desc} İnşaat {next.days} gün sürer.</p>
         </div>
       )}
       {k.level === 0 && <p className="hub-intro">Ana saha akşamları dolunca takımlar geri dönüyor. Yanına saha kur, taşan takımlar orada oynasın. Ek sahalar gece özetlenir; ana saha ne kadar doluysa onlar da o kadar dolar.</p>}
       {locked && <p className="hub-lock"><Ico icon={Lock} size={14} /> {locked}</p>}
       <div className="br-a">
         {k.level > 0 && <Btn kind="sm" onClick={() => dispatch({ type: 'KOMPLEKS_MAINT' })} disabled={kompleks.canMaintain(s)}><Ico icon={Wrench} size={13} /> Bakım · {money(kompleks.MAINT)}</Btn>}
-        {next && (
-          <Btn kind={`sm ${locked ? '' : 'primary'}`} disabled={why} onClick={() => ask({ title: `${next.name} kurulsun mu?`, text: `${next.desc} İnşaat ${money(next.cost)}.`, ok: `Kur · ${money(next.cost)}`, onOk: () => dispatch({ type: 'KOMPLEKS_BUILD' }) })}>
+        {next && !b && (
+          <Btn kind={`sm ${locked ? '' : 'primary'}`} disabled={why} onClick={() => ask({ title: `${next.name} kurulsun mu?`, text: `${next.desc} İnşaat ${money(next.cost)}, ${next.days} gün sürer; bitince açılış töreni.`, ok: `Kur · ${money(next.cost)}`, onOk: () => dispatch({ type: 'KOMPLEKS_BUILD' }) })}>
             <Ico icon={Plus} size={13} /> {next.name} · {money(next.cost)}
           </Btn>
         )}

@@ -158,7 +158,7 @@ export interface PitchSlot {
   lig?: number;
 }
 
-export interface Kompleks { level: number; condition: number; invested: Money; lastMatches: number; lastNet: Money }
+export interface Kompleks { level: number; condition: number; invested: Money; lastMatches: number; lastNet: Money; /** Süren inşaat */ building?: { lv: number; done: number; days: number } }
 
 export interface Pitch {
   basePrice: Money;
