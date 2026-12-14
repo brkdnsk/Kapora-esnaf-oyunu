@@ -139,3 +139,12 @@ export function newGame(seed = Math.floor(Math.random() * 1e9), difficulty: Diff
   }
   return s;
 }
+
+/**
+ * Eski sürümden gelen kaydı yeni koda hazırlar. Yeni alanların çoğu isteğe bağlı olduğundan
+ * burada yalnızca eksik kalırsa ekranı ya da motoru bozacak yerler tamamlanır.
+ */
+export function upgradeSave(s: GameState): GameState {
+  ensureTeams(s);
+  return s;
+}

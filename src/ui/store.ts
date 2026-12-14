@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { career, moneyShort, newGame, step, type Action, type Difficulty, type GameState, type LogEntry, type TxCategory } from '../engine';
+import { career, moneyShort, newGame, step, upgradeSave, type Action, type Difficulty, type GameState, type LogEntry, type TxCategory } from '../engine';
 
 import { buzz, sfx } from './sfx';
 import { recordEnd } from './records';
@@ -265,6 +265,7 @@ export const useGame = create<Store>((set, get) => ({
       if (!raw) return false;
       const s = JSON.parse(raw) as GameState;
       if (s.version !== 3) return false;
+      upgradeSave(s);
       const at = Number(localStorage.getItem('esnaf-saved-at') ?? 0);
       set({ state: s, ff: false, welcome: s.phase === 'playing' && at > 0 && Date.now() - at > 20 * 60 * 1000 });
       return true;
@@ -273,6 +274,7 @@ export const useGame = create<Store>((set, get) => ({
     }
   },
   loadState: (s) => {
+    upgradeSave(s);
     set({ state: s, tab: 'saha', ff: false, menu: false, welcome: true });
     save(s);
   },

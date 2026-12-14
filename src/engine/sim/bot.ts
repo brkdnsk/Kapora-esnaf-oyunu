@@ -134,8 +134,11 @@ export interface Tracker { minCash: number; crisisNights: number; firstSaleDay: 
 export const newTracker = (): Tracker => ({ minCash: Infinity, crisisNights: 0, firstSaleDay: null, seen: new Set(), cats: {} });
 
 export function playGame(seed: number, policy: Policy = 'usta', difficulty: Difficulty = 'normal', track: Tracker = newTracker(), maxSteps = 30000, seasons = 1, endless = false): GameState {
-  let s = newGame(seed, difficulty, 'Elif', [], endless);
-  maxSteps *= seasons;
+  return playFrom(newGame(seed, difficulty, 'Elif', [], endless), policy, track, maxSteps * seasons, seasons);
+}
+
+/** Var olan bir durumdan (ör. eski kayıt) botla oynamaya devam eder */
+export function playFrom(s: GameState, policy: Policy = 'usta', track: Tracker = newTracker(), maxSteps = 30000, seasons = 1): GameState {
   const done = new Set<string>();
   for (let i = 0; i < maxSteps; i++) {
     if (s.phase === 'over') {
@@ -147,7 +150,7 @@ export function playGame(seed: number, policy: Policy = 'usta', difficulty: Diff
       track.seen.add(s.activeEvent.uid);
       track.cards[s.activeEvent.defId] = (track.cards[s.activeEvent.defId] ?? 0) + 1;
     }
-    if (track.firstSaleDay === null && s.gallery.vehicles[0].status === 'satildi') track.firstSaleDay = s.day;
+    if (track.firstSaleDay === null && s.gallery.vehicles[0]?.status === 'satildi') track.firstSaleDay = s.day;
     if (s.activeEvent?.defId === 'senet_odenemedi' && !track.seen.has(s.activeEvent.ctx.noteId + s.day)) {
       track.seen.add(s.activeEvent.ctx.noteId + s.day);
       track.crisisNights++;
