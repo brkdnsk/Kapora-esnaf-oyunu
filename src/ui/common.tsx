@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { clock, type LogEntry } from '../engine';
 import { clean } from './icons';
 import { useGame } from './store';
@@ -101,4 +101,34 @@ export function Overlay({ onClose, children, className = '' }: { onClose: () => 
     </div>,
     root,
   );
+}
+
+/** Sayıyı eskisinden yenisine akıtır (kasa, gün sonu). Hareket azaltma açıksa ya da sekme gizliyse anında. */
+export function useTween(value: number, ms = 600, onStep?: (i: number) => void, initial?: number) {
+  const [shown, setShown] = useState(initial ?? value);
+  const from = useRef(initial ?? value);
+  useEffect(() => {
+    const start = from.current;
+    if (start === value) return;
+    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduce || document.hidden || typeof requestAnimationFrame !== 'function') { from.current = value; setShown(value); return; }
+    const t0 = performance.now();
+    let raf = 0, steps = 0;
+    const loop = (now: number) => {
+      const k = Math.min(1, (now - t0) / ms);
+      const e = 1 - Math.pow(1 - k, 3);
+      const v = start + (value - start) * e;
+      from.current = v;
+      setShown(v);
+      const st = Math.floor(k * 14);
+      if (onStep && st > steps) { steps = st; onStep(st); }
+      if (k < 1) raf = requestAnimationFrame(loop);
+      else from.current = value;
+    };
+    raf = requestAnimationFrame(loop);
+    // gizli sekmede rAF durur: süre dolunca son değere atla
+    const guard = setTimeout(() => { from.current = value; setShown(value); }, ms + 400);
+    return () => { cancelAnimationFrame(raf); clearTimeout(guard); };
+  }, [value]);
+  return shown;
 }

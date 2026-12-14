@@ -26,7 +26,8 @@ function feel(cur: GameState, next: GameState, a: Action): Moment | null {
   const r0 = career.rankIndex(cur), r1 = career.rankIndex(next);
   if (r1 > r0) m = { id: ++toastSeq, icon: 'rank', title: 'RÜTBE ATLADIN', sub: `${career.RANKS[r1].name}\n${career.RANKS[r1].perk}`, tone: 'good' };
   if (m) {
-    (m.tone === 'good' ? sfx.win : sfx.bad)();
+    if (m.icon === 'sale' && m.tone === 'good') sfx.kasa();
+    else (m.tone === 'good' ? sfx.win : sfx.bad)();
     buzz(m.tone === 'good' ? 60 : [120, 60, 120]);
     return m;
   }
@@ -42,6 +43,8 @@ function feel(cur: GameState, next: GameState, a: Action): Moment | null {
   const passive = a.type === 'TICK' || a.type === 'END_DAY';
   if (dc >= (passive ? 2000 : 100)) sfx.coin();
   else if (!passive && dc <= -1000) sfx.spend();
+  // telefonla yeni rezervasyon yazıldı
+  else if (!ffing && next.pitch.slots.some((x) => x.status === 'rezerve' && cur.pitch.slots.find((y) => y.hour === x.hour)?.status === 'bos')) sfx.ding();
   return null;
 }
 

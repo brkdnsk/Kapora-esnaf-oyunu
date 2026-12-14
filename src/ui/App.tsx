@@ -1,3 +1,4 @@
+import { useTween } from './common';
 import { useEffect, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { Award, BookOpen, Car, MoonStar, SunMedium, CarFront, Download, FastForward, Goal, HardHat, Home, Menu, MessageSquare, Moon, Pause, Play, Scale, Store, Volume2, VolumeX, Save, Upload, Wallet, FileText, Handshake, Smile } from 'lucide-react';
@@ -221,6 +222,9 @@ function TopBar() {
   const dueIn = next ? next.dueDay - s.day : null;
   const nextAmt = next ? finance.openNotes(s, 'borc').filter((n) => n.dueDay === next.dueDay).reduce((a, n) => a + n.amount, 0) : 0;
   const progress = (s.minute - 480) / (DAY_END - 480);
+  // kasa rakamı akarak değişir; akarken yeşil/kırmızı parlar
+  const cashShown = useTween(s.cash, 650);
+  const moving = Math.abs(cashShown - s.cash) >= 1 ? (s.cash > cashShown ? 'up' : 'down') : '';
   return (
     <header className="topbar">
       <div className="tb-row">
@@ -247,10 +251,10 @@ function TopBar() {
       </div>
       <HuzurWhy />
       <div className="tb-stats">
-        <div className={`stat cash ${s.cash < 0 ? 'bad' : ''}`}>
+        <div className={`stat cash ${s.cash < 0 ? 'bad' : ''} ${moving ? `flow-${moving}` : ''}`}>
           <span className="res-ico coin" aria-hidden>₺</span>
           <small>Kasa</small>
-          <b>{moneyShort(s.cash)}</b>
+          <b>{moneyShort(Math.round(cashShown))}</b>
           <CashDelta cash={s.cash} />
         </div>
         <div className={`stat ${dueIn !== null && dueIn <= 1 ? 'warn' : ''}`}>

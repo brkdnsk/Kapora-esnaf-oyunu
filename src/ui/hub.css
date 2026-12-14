@@ -721,3 +721,10 @@ html.lite .sheet, html.lite .card { backdrop-filter: none !important; box-shadow
 .album .al-slot small { font-size: 10px; line-height: 1.2; }
 .album .al-slot.has { border-style: solid; border-color: rgba(245, 190, 80, 0.5); color: var(--gold); background: rgba(245, 190, 80, 0.08); }
 .hub-tabs.solo { display: none; }
+
+/* kasa akarken parlama, gün sonu sayacı */
+.stat.cash.flow-up b { color: var(--good); text-shadow: 0 0 10px color-mix(in srgb, var(--good) 55%, transparent); transition: color .15s; }
+.stat.cash.flow-down b { color: var(--bad); text-shadow: 0 0 10px color-mix(in srgb, var(--bad) 45%, transparent); transition: color .15s; }
+.big-num.count { font-variant-numeric: tabular-nums; animation: count-pop 1.3s ease-out; }
+@keyframes count-pop { 0% { transform: scale(.85); } 80% { transform: scale(1); } 88% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .big-num.count { animation: none; } }

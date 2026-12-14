@@ -1,7 +1,8 @@
 import { ajanda, career, DIFFICULTY, finance, getEventView, life, lig, money, moneyShort, signedMoney, sonsuz, type GameState, type TxCategory } from '../engine';
 import { ArrowRight, Building2, CarFront, Gift, Heart, Home, Infinity as InfinityIco, Medal, Shield, Share2, Smile, Sun, TrendingDown, Trophy, Users, type LucideIcon, PhoneMissed, Lightbulb, UserX } from 'lucide-react';
 import { eventIcon, Ico } from './icons';
-import { Btn } from './common';
+import { Btn, useTween } from './common';
+import { sfx } from './sfx';
 import { useGame, useS } from './store';
 import { FirstHint } from './Tutorial';
 import { CareerRoad } from './Career';
@@ -83,6 +84,9 @@ export function DayReportSheet() {
   const s = useS();
   const dispatch = useGame((x) => x.dispatch);
   const r = s.report;
+  const delta = r ? (r.startNet !== undefined && r.endNet !== undefined ? r.endNet - r.startNet : r.net) : 0;
+  // gün sonu sonucu sayarak dolar, tık tık
+  const shown = useTween(delta, 1100, (i) => sfx.tick(i), 0);
   if (!r) return null;
   const inc = Object.entries(r.income) as [TxCategory, number][];
   const exp = Object.entries(r.expense) as [TxCategory, number][];
@@ -94,13 +98,13 @@ export function DayReportSheet() {
         {r.startNet !== undefined && r.endNet !== undefined ? (
           <>
             <small className="report-lbl">Net durum değişimi</small>
-            <p className={`big-num ${r.endNet - r.startNet >= 0 ? 'good' : 'bad'}`}>{signedMoney(r.endNet - r.startNet)}</p>
+            <p className={`big-num count ${r.endNet - r.startNet >= 0 ? 'good' : 'bad'}`}>{signedMoney(Math.round(shown))}</p>
             <p className="note center">Net durum {moneyShort(r.startNet)} <Ico icon={ArrowRight} size={13} /> {moneyShort(r.endNet)} · {r.matchesPlayed} maç</p>
             <p className="note center muted">Kasa {moneyShort(r.startCash)} <Ico icon={ArrowRight} size={13} /> {moneyShort(r.endCash)}{Math.abs(r.net) > Math.abs(r.endNet - r.startNet) * 3 && Math.abs(r.net) > 20000 ? ' · araç alım-satımı nakit akışıdır, kâr değil' : ''}</p>
           </>
         ) : (
           <>
-            <p className={`big-num ${r.net >= 0 ? 'good' : 'bad'}`}>{signedMoney(r.net)}</p>
+            <p className={`big-num count ${r.net >= 0 ? 'good' : 'bad'}`}>{signedMoney(Math.round(shown))}</p>
             <p className="note center">{money(r.startCash)} <Ico icon={ArrowRight} size={13} /> {money(r.endCash)} · {r.matchesPlayed} maç oynandı</p>
           </>
         )}

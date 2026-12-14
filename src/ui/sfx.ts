@@ -130,6 +130,12 @@ export const sfx = {
   card: () => { tone(660, 0, 0.09, 'sine', 0.09); tone(880, 0.08, 0.12, 'sine', 0.08); },
   /** tıklama */
   tap: () => tone(520, 0, 0.04, 'sine', 0.05),
+  /** Sayaç tıkı: gün sonu rakamı dolarken (i arttıkça incelir) */
+  tick: (i = 0) => tone(700 + Math.min(i, 20) * 35, 0, 0.03, 'square', 0.025),
+  /** Yazar kasa: çekmece + zil */
+  kasa: () => { burst('bandpass', 900, 0, 0.005, 0.07, 0.06); tone(2093, 0.07, 0.35, 'triangle', 0.07); tone(2637, 0.1, 0.4, 'sine', 0.05); },
+  /** Telefon dını: rezervasyon geldi */
+  ding: () => { tone(988, 0, 0.18, 'sine', 0.05); tone(1319, 0.09, 0.22, 'sine', 0.04); },
   /** büyük başarı (araç satışı, gün kârı) */
   win: () => { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.09, 0.28, 'triangle', 0.09)); },
   /** kriz / protesto */

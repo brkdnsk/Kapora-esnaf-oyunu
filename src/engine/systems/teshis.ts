@@ -33,7 +33,7 @@ export function why(s: GameState, r: DayReport, d: DaySnap): string[] {
   const inc = r.income;
   const top = (Object.entries(exp) as [string, number][]).sort((a, b) => b[1] - a[1])[0];
 
-  if (d.rain && d.emptyEvening.length >= 2) out.push('Yağmur maçları iptal ettirdi; bu senin hatan değil. Kapora isteyen takım iptalde parasını yakar.');
+  if (d.rain && d.emptyEvening.length >= 2) out.push('Yağmur maçları iptal ettirdi; bu senin hatan değil. Kaporalı takımlar yağmurda daha az cayar.');
   if (top && top[0] === 'senet' && top[1] > -delta * 0.5) out.push(`Bugün ${moneyShort(top[1])} senet ödendi. Kasa düştü ama borç da azaldı.`);
   if ((exp.hayat ?? 0) >= -delta * 0.5 && (exp.hayat ?? 0) >= 3000) out.push(`Düşüşün büyük kısmı ev masrafı (${moneyShort(exp.hayat ?? 0)}).`);
   if (d.emptyEvening.length >= 2 && !d.rain) {
