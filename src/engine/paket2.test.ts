@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { step, sube } from './index';
+import { kontrat, step, sube, weekday } from './index';
 import { quiet, withGallery } from './testkit';
-import type { GameState } from './types';
+import type { Contract, GameState, Vehicle } from './types';
 
 function withBranch(seed: number): GameState {
   const s = quiet(withGallery(seed));
@@ -41,5 +41,57 @@ describe('şube sözleşmeleri', () => {
     expect(b).toBe(a);
     a.day += 7;
     expect(sube.canSetDeal(a, a.branches![0], 'kira')).toBeNull();
+  });
+});
+
+describe('kurumsal anlaşmalar', () => {
+  it('panoya ara sıra teklif düşer; en çok iki canlı anlaşma olur', () => {
+    const s = quiet(withGallery(7));
+    let seen = 0;
+    for (let d = 0; d < 40; d++) {
+      s.day = 5 + d;
+      kontrat.kontratMorning(s);
+      if (kontrat.offers(s).length) seen++;
+      expect(kontrat.contracts(s).length).toBeLessThanOrEqual(2);
+    }
+    expect(seen).toBeGreaterThan(3);
+  });
+
+  it('akşam kontratı her hafta o saate yazılır, 4 haftada biter', () => {
+    const s = quiet(withGallery(8));
+    s.pitch.teams.forEach((t) => (t.regular = false));
+    const wd = (weekday(s.day) + 1) % 7 > 4 ? 0 : (weekday(s.day) + 1) % 7;
+    const c: Contract = { id: 'k1', kind: 'saat', firm: 'Test AŞ', status: 'teklif', offerUntil: s.day + 1, wd, hour: 21, price: 2400, weeksLeft: 4 };
+    s.contracts = [c];
+    kontrat.accept(s, c);
+    let played = 0;
+    for (let d = 1; d <= 35; d++) {
+      s.day += 1;
+      s.pitch.slots = s.pitch.slots.map((x) => ({ ...x, status: 'bos', teamName: '' }));
+      kontrat.kontratSlots(s);
+      if (s.pitch.slots.some((x) => x.teamName === 'Test AŞ')) played++;
+    }
+    expect(played).toBe(4);
+    expect(kontrat.contracts(s).length).toBe(0);
+  });
+
+  it('filo siparişi: uygun araç teslim edilince ödenir, tamamlanınca prim gelir; bozarsan ceza', () => {
+    const s = quiet(withGallery(9));
+    const v: Vehicle = s.gallery.vehicles[0];
+    v.status = 'stokta'; v.consign = null; v.revealed = []; v.hidden = [];
+    const c: Contract = { id: 'k2', kind: 'filo', firm: 'Kargo', status: 'aktif', offerUntil: s.day, segment: v.segment, need: 1, got: 0, untilDay: s.day + 7, bonus: 15000 };
+    s.contracts = [c];
+    const cash = s.cash;
+    expect(kontrat.canDeliver(s, c, v)).toBeNull();
+    const price = kontrat.deliverPrice(v);
+    kontrat.deliver(s, c, v);
+    expect(s.cash - cash).toBe(price + 15000);
+    expect(v.status).toBe('satildi');
+    const c2: Contract = { id: 'k3', kind: 'saat', firm: 'X', status: 'aktif', offerUntil: s.day, wd: 1, hour: 20, price: 2500, weeksLeft: 3 };
+    s.contracts = [c2];
+    const t0 = s.trust, m0 = s.cash;
+    kontrat.cancel(s, c2);
+    expect(m0 - s.cash).toBe(5000);
+    expect(s.trust).toBeLessThan(t0);
   });
 });

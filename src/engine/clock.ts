@@ -23,6 +23,7 @@ import { clubDailyClose, clubHourly } from './systems/kulup';
 import { carsiWeekly } from './systems/carsi';
 import * as teshis from './systems/teshis';
 import { turnedToday } from './systems/pitch';
+import { kontratMorning, kontratSlots } from './systems/kontrat';
 
 function onBoundary(s: GameState, ff: boolean) {
   const m = s.minute;
@@ -104,6 +105,8 @@ export function startNextDay(s: GameState) {
   s.dayStartNet = Math.round(netWorth(s));
   ensureTeams(s);
   generateSlots(s);
+  kontratMorning(s);
+  kontratSlots(s);
   closeMarket(s);
   galleryMorning(s);
   staffMorning(s);

@@ -4,6 +4,7 @@ import { BIZ_ICO, Ico } from '../icons';
 import { sonsuz, biz, carsi, career, dayi, finance, money, moneyShort, type BizId } from '../../engine';
 import { Btn, Card } from '../common';
 import { useGame, useS } from '../store';
+import { SiparisCard } from '../Siparis';
 
 /** Çarşı dükkânları: üç dükkân tek kartta. Satıra dokununca ayrıntı açılır. */
 function DukkanCard() {
@@ -231,6 +232,7 @@ export function IslerView() {
   return (
     <div className="stack">
       <SeasonGoal />
+      <SiparisCard />
       <CarsiCard />
       <DukkanCard />
       <DayiCard />

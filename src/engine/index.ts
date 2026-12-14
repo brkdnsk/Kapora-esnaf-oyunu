@@ -31,4 +31,6 @@ export * as mevsim from './systems/mevsim';
 export * as kompleks from './systems/kompleks';
 export * as sonsuz from './systems/sonsuz';
 export * as mini from './systems/mini';
+export * as kontrat from './systems/kontrat';
+export * as teshis from './systems/teshis';
 export { YENI_GOTO } from './content/tanitim';

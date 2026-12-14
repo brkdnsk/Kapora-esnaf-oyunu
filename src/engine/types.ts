@@ -29,6 +29,27 @@ export interface BizState {
 export interface Facility { level: number; condition: number }
 
 export type SemtId = 'merkez' | 'sanayi' | 'sahil';
+/** Kurumsal anlaşma: akşam saati kontratı (saha) ya da filo siparişi (galeri) */
+export interface Contract {
+  id: string;
+  kind: 'saat' | 'filo';
+  firm: string;
+  status: 'teklif' | 'aktif';
+  /** Teklif bu güne kadar bekler */
+  offerUntil: number;
+  /** saat: haftanın günü, saat, maç başı ücret, kalan hafta */
+  wd?: number;
+  hour?: number;
+  price?: Money;
+  weeksLeft?: number;
+  /** filo: segment, adet, teslim edilen, son gün, bitirme primi */
+  segment?: string;
+  need?: number;
+  got?: number;
+  untilDay?: number;
+  bonus?: Money;
+}
+
 export interface Branch {
   id: string;
   semt: SemtId;
@@ -367,6 +388,8 @@ export interface GameState {
   uidCounter: number;
   /** Halı saha şubeleri */
   branches?: Branch[];
+  /** Kurumsal anlaşmalar: teklifler ve süren kontratlar */
+  contracts?: Contract[];
   /** Kendi futbol takımı ve lig */
   club?: Club;
   /** Mahalle ligi (sahanın kendi ligi) */

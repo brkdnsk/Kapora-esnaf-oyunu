@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { CarFront, CircleCheck, Handshake, KeyRound, Search, Wrench } from 'lucide-react';
+import { BriefcaseBusiness, CarFront, CircleCheck, Handshake, KeyRound, Search, Wrench } from 'lucide-react';
 import { Ico } from '../icons';
-import { BAL, gallery, money, negotiation, pct, round, SELLER_LABEL, staff, type CarOffer, type Vehicle } from '../../engine';
+import { BAL, gallery, kontrat, money, negotiation, pct, round, SELLER_LABEL, staff, type CarOffer, type Vehicle } from '../../engine';
 import { Btn, Card, Spark } from '../common';
 import { useGame, useS } from '../store';
 
@@ -134,6 +134,7 @@ function StockCar({ v }: { v: Vehicle }) {
             </>
           )}
 
+          <OrderDeliver v={v} />
           {v.status === 'stokta' && !v.consign && (
             <div className="quick">
               {!confirmQuick ? (
@@ -329,6 +330,34 @@ function GaleriMain() {
           <p className="note center">İlanlar her sabah yenilenir. Ekspertiz raporu pazarlıkta koz olur: çıkan kusur kadar fiyat kırılır.</p>
         </>
       )}
+    </div>
+  );
+}
+
+/** Aktif filo siparişine uyan araç: firmaya teslim et */
+function OrderDeliver({ v }: { v: Vehicle }) {
+  const s = useS();
+  const { dispatch, confirm } = useGame();
+  const c = kontrat.orderFor(s, v);
+  if (!c) return null;
+  const why = kontrat.canDeliver(s, c, v);
+  const est = kontrat.deliverEstimate(v);
+  return (
+    <div className="order-deliver">
+      <p><Ico icon={BriefcaseBusiness} size={14} /> <b>{c.firm}</b> {c.segment} araç arıyor ({c.got ?? 0}/{c.need}). Firma ≈ <b>{money(est)}</b> verir{(c.got ?? 0) + 1 >= (c.need ?? 1) ? `, üstüne ${money(c.bonus ?? 0)} prim` : ''}.</p>
+      <Btn
+        kind="primary wide"
+        disabled={why}
+        onClick={() => confirm({
+          title: `${c.firm} firmasına teslim et?`,
+          text: `Firma kendi ekspertizine sokar. Gizli kusur çıkarsa fiyattan düşer ve güven sarsılır. Tahmini: ${money(est)}.`,
+          ok: 'Teslim et',
+          onOk: () => dispatch({ type: 'CONTRACT_DELIVER', id: c.id, vehicleId: v.id }),
+        })}
+      >
+        Siparişe ver
+      </Btn>
+      {why && <small className="muted">{why}</small>}
     </div>
   );
 }

@@ -19,6 +19,7 @@ import * as dayi from './systems/dayi';
 import * as lig from './systems/lig';
 import * as kompleks from './systems/kompleks';
 import * as sonsuz from './systems/sonsuz';
+import * as kontrat from './systems/kontrat';
 import { canMaintain, canUpgrade, doMaintain, doUpgrade, PRICE_MAX, PRICE_MIN } from './systems/pitch';
 import * as kantin from './systems/kantin';
 import type { MenuKey } from './types';
@@ -46,6 +47,10 @@ export type Action =
   | { type: 'BRANCH_UPGRADE'; id: string }
   | { type: 'BRANCH_MAINT'; id: string }
   | { type: 'BRANCH_DEAL'; id: string; deal: 'maas' | 'yuzde' | 'kira' }
+  | { type: 'CONTRACT_ACCEPT'; id: string }
+  | { type: 'CONTRACT_DECLINE'; id: string }
+  | { type: 'CONTRACT_CANCEL'; id: string }
+  | { type: 'CONTRACT_DELIVER'; id: string; vehicleId: string }
   | { type: 'KOMPLEKS_BUILD' }
   | { type: 'CHEST_OPEN' }
   | { type: 'KOMPLEKS_MAINT' }
@@ -277,6 +282,31 @@ function stepInner(prev: GameState, action: Action): GameState {
       const b = sube.branchById(s, action.id);
       if (!b || sube.canMaintainBranch(s, b)) return prev;
       sube.maintainBranch(s, b);
+      break;
+    }
+    case 'CONTRACT_ACCEPT': {
+      const c = kontrat.contractById(s, action.id);
+      if (!c || kontrat.canAccept(s, c)) return prev;
+      kontrat.accept(s, c);
+      break;
+    }
+    case 'CONTRACT_DECLINE': {
+      const c = kontrat.contractById(s, action.id);
+      if (!c || c.status !== 'teklif') return prev;
+      kontrat.decline(s, c);
+      break;
+    }
+    case 'CONTRACT_CANCEL': {
+      const c = kontrat.contractById(s, action.id);
+      if (!c || c.status !== 'aktif') return prev;
+      kontrat.cancel(s, c);
+      break;
+    }
+    case 'CONTRACT_DELIVER': {
+      const c = kontrat.contractById(s, action.id);
+      const v = s.gallery.vehicles.find((x) => x.id === action.vehicleId);
+      if (!c || !v || kontrat.canDeliver(s, c, v)) return prev;
+      kontrat.deliver(s, c, v);
       break;
     }
     case 'BRANCH_DEAL': {

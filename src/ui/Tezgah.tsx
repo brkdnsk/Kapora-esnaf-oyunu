@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Coffee, CupSoda, GlassWater, Megaphone, Recycle, Sandwich, Store, Timer, Truck, Zap } from 'lucide-react';
-import { mini, money, rhythm } from '../engine';
+import { BriefcaseBusiness, Coffee, CupSoda, GlassWater, Megaphone, Recycle, Sandwich, Store, Timer, Truck, Zap } from 'lucide-react';
+import { kontrat, mini, money, rhythm } from '../engine';
 import { Ico } from './icons';
 import { MINI_ICON } from './MiniGames';
 import { buzz, sfx } from './sfx';
@@ -170,9 +170,15 @@ export function ActionDock() {
   const opps = rhythm.liveOpps(s);
   const tz = !rhythm.canTezgah(s);
   const minis = (Object.keys(mini.MINI) as (keyof typeof mini.MINI)[]).filter((id) => !mini.canMini(s, id));
-  if (!opps.length && !tz && !minis.length) return null;
+  const kt = kontrat.offers(s).length;
+  if (!opps.length && !tz && !minis.length && !kt) return null;
   return (
     <div className="dock">
+      {kt > 0 && (
+        <button className="dock-chip tz kt" onClick={() => setTab('yatirim')}>
+          <Ico icon={BriefcaseBusiness} size={16} /> Kurumsal teklif
+        </button>
+      )}
       {minis.map((id) => (
         <button key={id} className="dock-chip tz mini" onClick={() => setMini(id)}>
           <Ico icon={MINI_ICON[id]} size={16} /> {mini.MINI[id].title}
