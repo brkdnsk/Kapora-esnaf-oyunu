@@ -21,6 +21,8 @@ import { queueIntro } from './content/tanitim';
 import { chestWeekClose, weekClose } from './systems/sonsuz';
 import { clubDailyClose, clubHourly } from './systems/kulup';
 import { carsiWeekly } from './systems/carsi';
+import * as teshis from './systems/teshis';
+import { turnedToday } from './systems/pitch';
 
 function onBoundary(s: GameState, ff: boolean) {
   const m = s.minute;
@@ -65,6 +67,8 @@ export function advance(s: GameState, minutes: number, ff = false) {
 /** Gün kapanışı: tüm kararlar verildiyse raporu üret. */
 export function maybeFinalize(s: GameState) {
   if (!s.closing || s.phase !== 'playing' || s.activeEvent || s.negotiation || s.eventQueue.length) return;
+  const snap = teshis.snap(s);
+  const turned = turnedToday(s);
   const hl = financeDailyClose(s);
   staffDailyClose(s, s.pitch.slots.filter((x) => x.status === 'oynandi').length);
   galleryDailyClose(s);
@@ -80,6 +84,11 @@ export function maybeFinalize(s: GameState) {
   carsiWeekly(s);
   lifeDailyClose(s);
   finishReport(s, hl);
+  if (s.report) {
+    if (turned > 0) s.report.turned = turned;
+    const w = teshis.why(s, s.report, snap);
+    if (w.length) s.report.why = w;
+  }
   if (!checkEnd(s)) s.phase = 'dayEnd';
   else if (s.outcome) s.outcome.text += lifeEpilogue(s);
 }

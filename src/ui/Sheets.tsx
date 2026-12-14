@@ -1,5 +1,5 @@
 import { career, DIFFICULTY, finance, getEventView, life, lig, money, moneyShort, signedMoney, sonsuz, type GameState, type TxCategory } from '../engine';
-import { ArrowRight, Building2, CarFront, Gift, Heart, Home, Infinity as InfinityIco, Medal, Shield, Share2, Smile, Sun, TrendingDown, Trophy, Users, type LucideIcon , PhoneMissed } from 'lucide-react';
+import { ArrowRight, Building2, CarFront, Gift, Heart, Home, Infinity as InfinityIco, Medal, Shield, Share2, Smile, Sun, TrendingDown, Trophy, Users, type LucideIcon, PhoneMissed, Lightbulb, UserX } from 'lucide-react';
 import { eventIcon, Ico } from './icons';
 import { Btn } from './common';
 import { useGame, useS } from './store';
@@ -103,6 +103,12 @@ export function DayReportSheet() {
             <p className="note center">{money(r.startCash)} <Ico icon={ArrowRight} size={13} /> {money(r.endCash)} · {r.matchesPlayed} maç oynandı</p>
           </>
         )}
+        {r.why && r.why.length > 0 && (
+          <div className="why-box">
+            <h4><Ico icon={Lightbulb} size={14} /> Neden düştü?</h4>
+            {r.why.map((w, i) => <p key={i}>{w}</p>)}
+          </div>
+        )}
         <h4 className="report-sub">Kasa hareketi</h4>
         <div className="report-cols">
           <div>
@@ -157,7 +163,7 @@ export function DayReportSheet() {
 
 /** Gün sonu: ana sahanın dışında bu gece ne oldu (ek sahalar, şubeler, lig, kulüp, haftalık hedef, sandık) */
 function NightSummary({ s, day }: { s: GameState; day: number }) {
-  const rows: { icon: LucideIcon; text: string; val?: string; tone?: 'good' | 'bad' | 'gold' }[] = [];
+  const rows: { icon: LucideIcon; text: string; val?: string; tone?: 'good' | 'bad' | 'gold'; sub?: string }[] = [];
   const k = s.pitch.kompleks;
   if (k?.level) rows.push({ icon: Building2, text: `Ek sahalar: ${k.lastMatches} maç`, val: signedMoney(k.lastNet), tone: k.lastNet >= 0 ? 'good' : 'bad' });
   const br = s.branches ?? [];
@@ -185,6 +191,14 @@ function NightSummary({ s, day }: { s: GameState; day: number }) {
     const parts = [m.kapi && `${m.kapi} kapı müşterisi`, m.telefon && `${m.telefon} telefon`, m.teklif && `${m.teklif} maç sonu teklifi`, m.firsat && `${m.firsat} fırsat`].filter(Boolean);
     if (parts.length) rows.push({ icon: PhoneMissed, text: 'Hızlı geçerken kaçanlar', val: parts.join(', '), tone: 'bad' });
   }
+  const tn = s.report?.day === day ? s.report.turned : undefined;
+  if (tn) {
+    const cheap = s.pitch.basePrice < 3400;
+    const sub = tn < 3 ? undefined
+      : !s.pitch.kompleks?.level ? (cheap ? 'Talep fazla: ikinci saha ya da küçük bir zam düşün.' : 'Talep fazla: ikinci saha düşün.')
+      : cheap ? 'Talep fazla: fiyatı biraz artırabilirsin.' : undefined;
+    rows.push({ icon: UserX, text: `Dolu diye ~${tn} takım döndü`, val: `≈${moneyShort(tn * s.pitch.basePrice)}`, tone: 'gold', sub });
+  }
   if (!rows.length) return null;
   return (
     <div className="night-sum">
@@ -192,7 +206,7 @@ function NightSummary({ s, day }: { s: GameState; day: number }) {
       {rows.map((x, i) => (
         <div key={i} className="ns-row">
           <Ico icon={x.icon} size={15} />
-          <span>{x.text}</span>
+          <span>{x.text}{x.sub && <small className="ns-sub">{x.sub}</small>}</span>
           {x.val && <b className={x.tone ?? ''}>{x.val}</b>}
         </div>
       ))}

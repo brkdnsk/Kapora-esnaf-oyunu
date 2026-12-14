@@ -50,8 +50,8 @@ export function quality(s: GameState) {
   );
 }
 
-export function demand(s: GameState, hour: number) {
-  const priceF = Math.pow(2500 / s.pitch.basePrice, 1.6);
+export function demand(s: GameState, hour: number, price = s.pitch.basePrice) {
+  const priceF = Math.pow(2500 / price, 1.6);
   const qualityF = 0.45 + (quality(s) / 100) * 0.8 + (s.satisfaction - 50) / 200;
   const daytime = hour < 19 && weekday(s.day) >= 5 ? 1.5 : 1; // hafta sonu öğleden sonra da top oynanır
   return WEEKDAY_DEMAND[weekday(s.day)] * (HOUR_DEMAND[hour] ?? 1) * daytime * priceF * Math.max(0.2, qualityF) * tesis.demandMul(s, hour) * mevsim.demandMul(s, hour) * miniDemandMul(s);
@@ -229,8 +229,16 @@ export function pitchHourly(s: GameState, H: number) {
 export function pitchHalfHourly(s: GameState) {
   if (s.minute < 9 * 60 || s.minute > 21 * 60) return;
   for (const slot of s.pitch.slots) {
-    if (slot.status !== 'bos' || slot.callPending || slot.hour * 60 < s.minute + 60) continue;
-    if (!chance(s, BAL.bookingBaseChance * diff(s).bookingMul * demand(s, slot.hour))) continue;
+    if (slot.hour * 60 < s.minute + 60) continue;
+    const p = BAL.bookingBaseChance * diff(s).bookingMul * demand(s, slot.hour);
+    if (slot.status === 'rezerve') {
+      // saat dolu: arayan olsaydı geri çevrilecekti. Beklenen değer biriktirilir, zar atılmaz.
+      if (s.pitch.turned?.day !== s.day) s.pitch.turned = { day: s.day, exp: 0 };
+      s.pitch.turned.exp += Math.min(1, p);
+      continue;
+    }
+    if (slot.status !== 'bos' || slot.callPending) continue;
+    if (!chance(s, p)) continue;
     const t = randomTeam(s);
     const policy = s.pitch.bookingPolicy ?? 'yaz';
     if (rand(s) < 0.5 || policy === 'yaz') {
@@ -249,6 +257,37 @@ export function pitchHalfHourly(s: GameState) {
       queueEvent(s, 'rezervasyon_talebi', { hour: slot.hour, team: t.name, captain: t.captain, rel: t.reliability, price: s.pitch.basePrice, teamId: t.team?.id });
     }
   }
+}
+
+/**
+ * Fiyat ekranı için tahmin: bu fiyatta akşam saatlerinin dolma oranı ve akşam geliri.
+ * Telefon rezervasyonları 09:00'dan maç saatinden bir saat öncesine kadar yarım saatte bir gelir.
+ */
+export function estimate(s: GameState, price = s.pitch.basePrice) {
+  let fill = 0;
+  let income = 0;
+  const now = Math.max(s.minute, 9 * 60);
+  for (const h of MATCH_HOURS) {
+    const slot = s.pitch.slots.find((x) => x.hour === h);
+    if (slot && slot.status !== 'bos' && slot.status !== 'iptal') {
+      fill += 1;
+      income += slot.price;
+      continue;
+    }
+    if (slot?.status === 'iptal') continue;
+    const p = Math.min(0.95, BAL.bookingBaseChance * diff(s).bookingMul * demand(s, h, price));
+    const tries = Math.max(0, Math.floor((h * 60 - 60 - now) / 30));
+    const walkIn = Math.min(0.5, 0.1 * demand(s, h, price));
+    const q = 1 - Math.pow(1 - p, tries) * (1 - walkIn);
+    fill += q;
+    income += q * price;
+  }
+  return { fill: fill / MATCH_HOURS.length, income: Math.round(income) };
+}
+
+/** Bugün dolu diye kaçan tahmini takım sayısı */
+export function turnedToday(s: GameState) {
+  return s.pitch.turned?.day === s.day ? Math.floor(s.pitch.turned.exp) : 0;
 }
 
 export function pitchDailyClose(s: GameState) {

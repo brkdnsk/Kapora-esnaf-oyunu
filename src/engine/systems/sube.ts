@@ -76,6 +76,20 @@ export function maintainBranch(s: GameState, b: Branch) {
 }
 
 /** Gece: her şubenin günü özetlenir */
+/** Yeni açılan (1. seviye, bakımlı) şubenin haftalık ortalama günlük neti: zar atmadan */
+export function expectedNet(semt: SemtId, manager: Branch['manager'] = 'usta') {
+  const d = SEMTLER[semt];
+  const m = MANAGER[manager];
+  let sum = 0;
+  for (let wd = 0; wd < 7; wd++) {
+    const occ = clamp(d.demand * WEEKDAY_DEMAND[wd] * (wd >= 4 ? d.weekendMul / 1.3 : 1) * (0.45 + 100 / 180) * m.eff, 0.1, 1);
+    const matches = branchSlots(1) * occ;
+    const income = matches * d.price + matches * 650 * 0.55;
+    sum += income - (d.rent + m.wage + matches * 180);
+  }
+  return Math.round(sum / 7);
+}
+
 export function branchesDailyClose(s: GameState) {
   for (const b of branches(s)) {
     const d = SEMTLER[b.semt];

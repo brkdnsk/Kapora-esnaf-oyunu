@@ -1,4 +1,4 @@
-import { clock, gunduz, hourLabel, kompleks, kulup, lig, money, pitch, sube, tesis, weekday } from '../../engine';
+import { clock, gunduz, hourLabel, kompleks, kulup, lig, money, moneyShort, pitch, sube, tesis, weekday } from '../../engine';
 import { useEffect, useRef, useState } from 'react';
 import { Building2, Lock, Settings2, Shield, Trophy, Warehouse, X } from 'lucide-react';
 import { PitchScene } from '../Scene';
@@ -89,6 +89,30 @@ function Slots() {
   );
 }
 
+/** Fiyatın etkisi: bu fiyatta akşamlar ne kadar dolar, ±200 ₺ ne değiştirir */
+function PriceEstimate() {
+  const s = useS();
+  const p = s.pitch.basePrice;
+  const e = pitch.estimate(s, p);
+  const lo = pitch.estimate(s, Math.max(pitch.PRICE_MIN, p - 200));
+  const hi = pitch.estimate(s, Math.min(pitch.PRICE_MAX, p + 200));
+  const pct = (x: number) => `%${Math.round(x * 100)}`;
+  const over = Math.max(0, p / 2500 - 1) * 40 - Math.max(0, pitch.quality(s) - 50) * 0.5;
+  return (
+    <div className="price-est">
+      <div className="pe-bar"><i style={{ width: pct(e.fill) }} /></div>
+      <div className="pe-row">
+        <span>Bugün akşam doluluk tahmini <b>{pct(e.fill)}</b></span>
+        <span>Akşam ≈ <b>{moneyShort(e.income)}</b></span>
+      </div>
+      <small className="muted">
+        −200 ₺: {pct(lo.fill)} · {moneyShort(lo.income)} &nbsp;|&nbsp; +200 ₺: {pct(hi.fill)} · {moneyShort(hi.income)}
+      </small>
+      {over > 0 && <small className="pe-warn">Bu fiyat saha kalitesine göre pahalı: her maçtan sonra memnuniyet düşer, düzenli takımlar küsebilir.</small>}
+    </div>
+  );
+}
+
 function PriceControl() {
   const s = useS();
   const dispatch = useGame((x) => x.dispatch);
@@ -104,6 +128,7 @@ function PriceControl() {
         </div>
         <Btn onClick={() => set(p + 100)} disabled={p >= pitch.PRICE_MAX}>+100</Btn>
       </div>
+      <PriceEstimate />
       <h4 className="mini-h">Telefonla gelen rezervasyonlar</h4>
       <div className="seg">
         {(

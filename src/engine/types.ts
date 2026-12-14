@@ -153,6 +153,8 @@ export interface Pitch {
   rainTonight: boolean;
   /** Ana tesisin ek sahaları: 1 ikinci saha, 2 kapalı saha */
   kompleks?: Kompleks;
+  /** Bugün saat dolu diye kaçan aramaların beklenen sayısı (RNG kullanmaz) */
+  turned?: { day: number; exp: number };
   /** Gündüz işleri: futbol okulu, şirket maçı, hafta sonu turnuvası */
   daytime?: { okulDay?: number; okulKids?: number; corpDay?: number; corpLeft?: number; corpWd?: number; tournament?: { day: number; teams: number; fee: number; done?: boolean } };
 }
@@ -312,6 +314,10 @@ export interface DayReport {
   highlights: string[];
   /** Günü bitir ile hızlı geçerken kaçanlar */
   missed?: Missed;
+  /** Saat dolu olduğu için geri çevrilen tahmini takım sayısı */
+  turned?: number;
+  /** Net durum düştüyse: nedeni ve öneri (en çok iki satır) */
+  why?: string[];
 }
 
 export interface Outcome { won: boolean; title: string; text: string; netWorth: Money }

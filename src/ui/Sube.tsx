@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Building2, Check, Factory, Lock, Plus, UserRound, Waves, Wrench, type LucideIcon } from 'lucide-react';
-import { kompleks, money, sube, type Branch, type GameState, type SemtId } from '../engine';
+import { kompleks, money, signedMoney, sube, type Branch, type GameState, type SemtId } from '../engine';
 import { Btn, Overlay } from './common';
 import { Ico } from './icons';
 import { useGame, useS } from './store';
@@ -148,6 +148,15 @@ function BranchRow({ b }: { b: Branch }) {
   );
 }
 
+function SemtBar({ label, v, bad }: { label: string; v: number; bad?: boolean }) {
+  return (
+    <span className={`sbar ${bad ? 'bad' : ''}`}>
+      <small>{label}</small>
+      <i><u style={{ width: `${Math.round(Math.min(1, v) * 100)}%` }} /></i>
+    </span>
+  );
+}
+
 function SemtCard({ s, id, on, onPick }: { s: GameState; id: SemtId; on: boolean; onPick: () => void }) {
   const d = sube.SEMTLER[id];
   const look = SEMT_LOOK[id];
@@ -159,10 +168,16 @@ function SemtCard({ s, id, on, onPick }: { s: GameState; id: SemtId; on: boolean
       <div>
         <b>{short(id)}</b>
         <small>{d.pitch}</small>
+        <div className="semt-bars">
+          <SemtBar label="Hafta içi talep" v={d.demand / 1.1} />
+          <SemtBar label="Hafta sonu" v={(d.demand * d.weekendMul) / 1.6} />
+          <SemtBar label="Saat ücreti" v={d.price / 3200} />
+          <SemtBar label="Kira yükü" v={d.rent / 5000} bad />
+        </div>
         <div className="semt-stats">
           <span>Kira <b>{money(d.rent)}</b>/gün</span>
           <span>Saat <b>{money(d.price)}</b></span>
-          <span>Hafta sonu <b>×{d.weekendMul}</b></span>
+          <span>Günde ≈ <b className={sube.expectedNet(id) >= 0 ? 'good' : 'bad'}>{signedMoney(sube.expectedNet(id))}</b></span>
         </div>
         {taken ? <em>Şuben var</em> : why && why !== 'Kasada yeterli para yok' ? <em>{why}</em> : null}
       </div>
