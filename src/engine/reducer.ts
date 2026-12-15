@@ -89,6 +89,8 @@ export type Action =
   | { type: 'CLUB_RENAME'; name: string }
   | { type: 'CLUB_KIT'; kit: Partial<ClubKit> }
   | { type: 'CLUB_FORMATION'; formation: Formation }
+  | { type: 'CLUB_XI_SWAP'; a: string; b: string }
+  | { type: 'CLUB_XI_AUTO' }
   | { type: 'CLUB_CAPTAIN'; id: string }
   | { type: 'PLAYER_EDIT'; id: string; name?: string; no?: number }
   | { type: 'TRF_SCOUT' }
@@ -316,7 +318,15 @@ function stepInner(prev: GameState, action: Action): GameState {
       break;
     case 'CLUB_FORMATION':
       if (!s.club || !kulup.FORMATIONS[action.formation]) return prev;
-      s.club.formation = action.formation;
+      kulup.setFormation(s.club, action.formation);
+      break;
+    case 'CLUB_XI_SWAP':
+      if (!s.club || kulup.canSwap(s.club, action.a, action.b)) return prev;
+      kulup.swapXi(s.club, action.a, action.b);
+      break;
+    case 'CLUB_XI_AUTO':
+      if (!s.club) return prev;
+      kulup.autoXi(s.club);
       break;
     case 'CLUB_CAPTAIN':
       if (!s.club) return prev;

@@ -7,7 +7,9 @@ import { money } from '../format';
 import { addCash, adjTrust, clamp, log, queueEvent, uid, weekday } from '../helpers';
 import { pick, rand, randInt, randRange } from '../rng';
 import type { Club, ClubKit, ClubMatch, Formation, GameState, LeagueTeam, LiveEvent, Player } from '../types';
+import { CAPTAIN_BONUS, contrib, FORMATIONS, lineup, lineupSlots, powerAt } from './kadro';
 import { lv } from './tesis';
+export * from './kadro';
 import { ek } from '../tr';
 
 export const TIERS = ['Mahalle Ligi', 'İlçe Ligi', 'Amatör Süper Lig', 'Bölgesel Amatör Lig', '3. Lig'];
@@ -56,24 +58,18 @@ export function calmLider(s: GameState) {
 }
 
 // ── kimlik, diziliş, numara ──
-export const FORMATIONS: Record<Formation, { need: Record<Player['pos'], number>; att: number; def: number; text: string }> = {
-  '4-4-2': { need: { K: 1, D: 4, O: 4, F: 2 }, att: 0, def: 0, text: 'Dengeli, klasik.' },
-  '4-3-3': { need: { K: 1, D: 4, O: 3, F: 3 }, att: 0.15, def: 0.1, text: 'Üç forvet: daha çok gol atar, daha çok yer.' },
-  '3-5-2': { need: { K: 1, D: 3, O: 5, F: 2 }, att: 0.06, def: 0.06, text: 'Orta saha kalabalık, kanatlar açık.' },
-  '4-5-1': { need: { K: 1, D: 4, O: 5, F: 1 }, att: -0.1, def: -0.12, text: 'Tek forvet: az gol, az risk.' },
-  '5-3-2': { need: { K: 1, D: 5, O: 3, F: 2 }, att: -0.15, def: -0.22, text: 'Beşli savunma: otobüsü çek.' },
-};
-export const FORMATION_KEYS = Object.keys(FORMATIONS) as Formation[];
-export const CAPTAIN_BONUS = 0.6;
 export const DEFAULT_KIT: ClubKit = { c2: '#1d2420', pattern: 'duz', crest: 'kalkan', symbol: 'harf' };
 export const kitOf = (c: Club): ClubKit => ({ ...DEFAULT_KIT, ...(c.kit ?? {}) });
 export const KIT_COLORS = ['#f3c94b', '#e8473c', '#3f8fe8', '#f4f4f4', '#1d2420', '#2fa85a', '#1f3a78', '#7d1f33', '#f08a3c', '#8a5cf0', '#22b8b0', '#ec6fa8', '#6b7570', '#c9a227'];
 
-/** Hücum / orta saha / savunma ortalamaları (ilk 11) */
+/** Hücum / orta saha / savunma ortalamaları (ilk 11, oynadıkları yere göre) */
 export function lineRatings(c: Club) {
-  const xi = lineup(c);
-  const avg = (ps: Player[]) => (ps.length ? Math.round(ps.reduce((a, p) => a + p.power, 0) / ps.length) : 0);
-  return { hucum: avg(xi.filter((p) => p.pos === 'F')), orta: avg(xi.filter((p) => p.pos === 'O')), savunma: avg(xi.filter((p) => p.pos === 'D' || p.pos === 'K')) };
+  const xi = lineupSlots(c).filter((x) => x.p);
+  const avg = (pos: Player['pos'][]) => {
+    const ps = xi.filter((x) => pos.includes(x.pos));
+    return ps.length ? Math.round(ps.reduce((a, x) => a + powerAt(x.p!, x.pos), 0) / ps.length) : 0;
+  };
+  return { hucum: avg(['F']), orta: avg(['O']), savunma: avg(['D', 'K']) };
 }
 
 /** Numarası olmayanlara boş numara ver (kaleciye 1) */
@@ -251,21 +247,11 @@ export function refreshMarket(s: GameState) {
 }
 
 // ── kadro gücü ──
-export function lineup(c: Club): Player[] {
-  const fit = c.players.filter((p) => p.injured <= 0).sort((a, b) => b.power - a.power);
-  const need: Record<Player['pos'], number> = { ...FORMATIONS[c.formation ?? '4-4-2'].need };
-  const xi: Player[] = [];
-  for (const pos of ['K', 'D', 'O', 'F'] as const) {
-    for (const p of fit) if (p.pos === pos && need[pos] > 0 && !xi.includes(p)) { xi.push(p); need[pos]--; }
-  }
-  for (const p of fit) if (xi.length < 11 && !xi.includes(p)) xi.push(p);
-  return xi;
-}
 export function teamPower(s: GameState, c: Club) {
-  const xi = lineup(c);
+  const xi = lineupSlots(c).filter((x) => x.p);
   if (!xi.length) return 10;
-  const avg = xi.reduce((a, p) => a + p.power * (0.85 + p.mood / 650), 0) / 11; // eksik oyuncu gücü düşürür
-  const capt = c.captain && xi.some((p) => p.id === c.captain) ? CAPTAIN_BONUS : 0;
+  const avg = xi.reduce((a, x) => a + contrib(x.p!, x.pos), 0) / 11; // eksik oyuncu gücü düşürür
+  const capt = c.captain && xi.some((x) => x.p!.id === c.captain) ? CAPTAIN_BONUS : 0;
   return avg * (xi.length < 11 ? 0.85 : 1) + lv(s, 'fizyo') * 0.6 + capt;
 }
 

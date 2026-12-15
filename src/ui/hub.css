@@ -898,7 +898,7 @@ html.lite .sheet, html.lite .card { backdrop-filter: none !important; box-shadow
 .rb b.att { background: #ff5d55; } .rb b.mid { background: var(--good); } .rb b.def { background: var(--info); }
 .rb em { font: 800 15px var(--head-font); font-style: normal; color: var(--text); min-width: 20px; text-align: right; }
 
-.ch-pitch { position: relative; aspect-ratio: 0.78; border-radius: 18px; overflow: hidden; border: 3px solid #0c1f14;
+.ch-pitch { position: relative; aspect-ratio: 0.94; border-radius: 18px; overflow: hidden; border: 3px solid #0c1f14;
   background: repeating-linear-gradient(180deg, #2a8a45 0 9%, #258040 9% 18%); box-shadow: inset 0 0 40px #0006; }
 .ch-pitch::after { content: ''; position: absolute; inset: 0; background: radial-gradient(120% 60% at 50% 0%, #ffffff14, transparent 60%); pointer-events: none; }
 .ch-pitch > i { position: absolute; border: 2px solid #ffffff59; }
@@ -1070,3 +1070,25 @@ html.lite .sheet, html.lite .card { backdrop-filter: none !important; box-shadow
 .kh-sec .colors { display: flex; flex-wrap: wrap; gap: 7px; }
 .kh-sec .colors button { flex: none; width: 30px; height: 30px; border-radius: 50%; border: 2px solid #ffffff2e; padding: 0; transition: transform .15s; }
 .kh-sec .colors button.on { border-color: #fff; transform: scale(1.12); box-shadow: 0 0 0 2px var(--accent); }
+
+/* elle kadro: sürükle-bırak */
+.kd { display: flex; flex-direction: column; gap: 10px; }
+.kd [data-k] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.kd.dragging { cursor: grabbing; }
+.cp-slot.lifted .pc { opacity: .35; }
+.pc.sel { outline: 3px solid var(--accent); outline-offset: 2px; transform: translateY(-3px); }
+.pc.target { animation: pcTarget 1s ease-in-out infinite; }
+.dragging .pc.target { outline: 3px solid var(--good); outline-offset: 2px; transform: scale(1.08); animation: none; }
+@keyframes pcTarget { 50% { box-shadow: 0 3px 0 #0005, 0 0 0 3px #ffffffa8; } }
+.pc.wrong .pc-pow { color: #c22a1f; }
+.pc.wrong .pc-name { background: #8d2a1e; }
+.pc-out { position: absolute; right: 0; top: 0; padding: 0 4px; border-radius: 0 0 0 7px; background: #c22a1f; color: #fff; font: 800 8.5px/13px var(--head-font); font-style: normal; }
+button.pc.empty { cursor: pointer; }
+.kd-bar { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--line); min-height: 52px; }
+.kd-bar.on { border-color: var(--accent); position: sticky; bottom: 0; z-index: 4; box-shadow: 0 -6px 18px #0006; }
+.kd-bar > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.kd-bar b { font: 800 15px var(--head-font); }
+.kd-bar small { color: var(--muted); font-size: 11.5px; } .kd-bar small.warn { color: var(--warn); font-weight: 700; }
+.kd-ghost { position: absolute; z-index: 200; pointer-events: none; transform: translate(-50%, -60%) rotate(-4deg) scale(1.15); filter: drop-shadow(0 12px 14px #0009); }
+.kd-ghost .pc { animation: none; }
+@media (prefers-reduced-motion: reduce) { .pc.target { animation: none; outline: 2px dashed #ffffffa8; } }

@@ -10,18 +10,19 @@ import { addCash, clamp, log } from '../helpers';
 import { pick, rand } from '../rng';
 import type { Club, GameState, Player, TransferNeg } from '../types';
 import { ek } from '../tr';
-import { ensureNumbers, lineup, transferFee } from './kulup';
+import { lineupSlots, powerAt } from './kadro';
+import { ensureNumbers, transferFee } from './kulup';
 import { lv } from './tesis';
 
 export const GIFT_COST = 750;
 const round500 = (n: number) => Math.max(500, Math.round(n / 500) * 500);
 
+/** Mevkisinde yerini alacağı oyuncu: o hattın en zayıfı (boş yuva varsa p: null) */
+export const rivalFor = (c: Club, p: Player) => lineupSlots(c).filter((x) => x.pos === p.pos).sort((a, b) => (a.p ? powerAt(a.p, a.pos) : 0) - (b.p ? powerAt(b.p, b.pos) : 0))[0];
 /** Bu oyuncu ilk 11'e girerse kaç güç ekler (0: girmez) */
 export function upgradeFor(c: Club, p: Player) {
-  const xi = lineup(c).filter((x) => x.pos === p.pos);
-  if (!xi.length) return p.power;
-  const weakest = Math.min(...xi.map((x) => x.power));
-  return Math.max(0, p.power - weakest);
+  const r = rivalFor(c, p);
+  return Math.max(0, p.power - (r?.p ? powerAt(r.p, r.pos) : 0));
 }
 
 /** Oyuncunun kulübe ilgisi 0..1 */

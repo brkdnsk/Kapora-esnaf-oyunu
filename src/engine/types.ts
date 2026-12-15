@@ -126,6 +126,8 @@ export interface Club {
   /** Forma ikinci rengi, deseni, arma şekli ve sembolü */
   kit?: ClubKit;
   formation?: Formation;
+  /** Elle seçilmiş ilk 11: diziliş yuvası sırasıyla oyuncu id'si (yoksa otomatik) */
+  xi?: (string | null)[];
   /** Kaptan oyuncunun id'si */
   captain?: string;
   /** Süren transfer pazarlığı */

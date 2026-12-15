@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeftRight, BadgeCheck, ChevronRight, Crown, Gift, HandCoins, LayoutGrid, ListOrdered, Pencil, Search, Shield, Sparkles, Trophy, UserRound, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { ArrowLeftRight, BadgeCheck, ChevronRight, Crown, Gift, HandCoins, LayoutGrid, ListOrdered, Pencil, Search, Shield, Sparkles, Trophy, UserRound, Wand2, X } from 'lucide-react';
 import { kulup, money, transfer, type Club, type GameState, type Player } from '../engine';
 import type { ClubKit, CrestSymbol, Formation, KitPattern } from '../engine/types';
 import { Btn, Overlay, useTween } from './common';
@@ -7,7 +8,7 @@ import { Crest } from './Crest';
 import { Kit } from './Dolap';
 import { Ico } from './icons';
 import { LiderBox, TierLadder, VsCard } from './Kulup';
-import { sfx } from './sfx';
+import { buzz, sfx } from './sfx';
 import { useGame, useS } from './store';
 
 type Pane = 'kadro' | 'lig' | 'transfer' | 'kulup';
@@ -64,21 +65,123 @@ export function ClubHub({ onClose, start = 'kadro' }: { onClose: () => void; sta
 }
 
 // ───────────────────────── Kadro ─────────────────────────
-function PCard({ p, c, i, onTap, bench }: { p: Player; c: Club; i: number; onTap: () => void; bench?: boolean }) {
+function PCard({ p, c, i, at, bench, sel, target, ghost }: { p: Player; c: Club; i: number; at?: Player['pos']; bench?: boolean; sel?: boolean; target?: boolean; ghost?: boolean }) {
   const low = p.mood < 35;
+  const why = kulup.unfitReason(p);
+  const pos = at ?? p.pos;
+  const wrong = pos !== p.pos;
   return (
-    <button className={`pc ${grade(p, c.tier)} ${bench ? 'bench' : ''} ${p.injured > 0 ? 'inj' : ''}`} style={{ ['--i' as string]: i }} onClick={onTap}>
+    <button
+      data-k={ghost ? undefined : p.id}
+      className={`pc ${grade(p, c.tier)} ${bench ? 'bench' : ''} ${why ? 'inj' : ''} ${wrong ? 'wrong' : ''} ${sel ? 'sel' : ''} ${target ? 'target' : ''} ${ghost ? 'ghost' : ''}`}
+      style={{ ['--i' as string]: i }}
+      aria-label={`${p.name}, ${POS_LONG[p.pos]}, güç ${kulup.powerAt(p, pos)}${wrong ? `, yabancı mevki: ${POS_LONG[pos]}` : ''}${why ? `, ${why}` : ''}`}
+    >
       <span className="pc-top">
-        <b className="pc-pow">{p.power}</b>
+        <b className="pc-pow">{kulup.powerAt(p, pos)}</b>
         <small>{POS_SHORT[p.pos]}</small>
-        <span className="pc-kit"><Kit st={kitSt(c)} size={30} id={`pk${p.id}`} no={p.no} /></span>
+        <span className="pc-kit"><Kit st={kitSt(c)} size={30} id={`pk${ghost ? 'g' : ''}${p.id}`} no={p.no} /></span>
       </span>
       <span className="pc-name">{surname(p.name)}</span>
+      {wrong && <i className="pc-out">{POS_SHORT[pos]} değil</i>}
       {c.captain === p.id && <i className="pc-c">C</i>}
-      {(low || p.injured > 0) && <i className="pc-warn">{p.injured > 0 ? '+' : '!'}</i>}
+      {(low || why) && <i className="pc-warn">{why ? '+' : '!'}</i>}
       {p.loanUntil && <i className="pc-loan">K</i>}
     </button>
   );
+}
+
+/**
+ * Kadroda sürükle-bırak ve dokunma. Kartlar data-k taşır (oyuncu id'si ya da "slot:3").
+ * Fare: kıpırdayınca taşır. Dokunmatik: kısa basılı tutunca kart kalkar; öncesinde kaydırma normal çalışır.
+ */
+function useCardDrag(onTap: (k: string) => void, onDrop: (a: string, b: string) => void) {
+  const box = useRef<HTMLDivElement>(null);
+  const [drag, setDrag] = useState<{ k: string; x: number; y: number; over: string | null } | null>(null);
+  const cb = useRef({ onTap, onDrop });
+  cb.current = { onTap, onDrop };
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    let st: { id: number; k: string; x: number; y: number; on: boolean; touch: boolean } | null = null;
+    let hold = 0, raf = 0, px = 0, py = 0;
+    const keyAt = (x: number, y: number) => document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-k]')?.dataset.k ?? null;
+    const body = () => el.closest<HTMLElement>('.ch-body');
+    const show = () => {
+      if (!st) return;
+      const o = keyAt(px, py);
+      setDrag({ k: st.k, x: px, y: py, over: o === st.k ? null : o });
+    };
+    // kenara gelince liste kayar: yedekten sahaya uzun yol
+    const edge = () => {
+      if (!st?.on) return;
+      const b = body();
+      if (b) {
+        const r = b.getBoundingClientRect();
+        const v = py < r.top + 50 ? -7 : py > r.bottom - 40 ? 7 : 0;
+        if (v) { b.scrollTop += v; show(); }
+      }
+      raf = requestAnimationFrame(edge);
+    };
+    const lift = () => {
+      if (!st || st.on) return;
+      st.on = true;
+      buzz(12);
+      try { el.setPointerCapture(st.id); } catch { /* işaretçi gitmiş olabilir */ }
+      show();
+      raf = requestAnimationFrame(edge);
+    };
+    const end = () => { clearTimeout(hold); cancelAnimationFrame(raf); st = null; setDrag(null); };
+    const down = (e: PointerEvent) => {
+      const k = (e.target as HTMLElement).closest<HTMLElement>('[data-k]')?.dataset.k;
+      if (!k || st || e.button > 0) return;
+      st = { id: e.pointerId, k, x: e.clientX, y: e.clientY, on: false, touch: e.pointerType !== 'mouse' };
+      px = e.clientX; py = e.clientY;
+      if (st.touch && !k.startsWith('slot:')) hold = window.setTimeout(lift, 170);
+    };
+    const move = (e: PointerEvent) => {
+      if (!st || e.pointerId !== st.id) return;
+      px = e.clientX; py = e.clientY;
+      const far = Math.hypot(px - st.x, py - st.y) > 8;
+      if (st.on) show();
+      else if (far && !st.touch && !st.k.startsWith('slot:')) lift();
+      else if (far) end();
+    };
+    const up = (e: PointerEvent) => {
+      if (!st || e.pointerId !== st.id) return;
+      const s0 = st;
+      const over = s0.on ? keyAt(e.clientX, e.clientY) : null;
+      end();
+      if (!s0.on) cb.current.onTap(s0.k);
+      else if (over && over !== s0.k) cb.current.onDrop(s0.k, over);
+    };
+    // klavye ile Enter/Boşluk: click, işaretçi olayı olmadan gelir
+    const click = (e: MouseEvent) => {
+      if (e.detail !== 0) return;
+      const k = (e.target as HTMLElement).closest<HTMLElement>('[data-k]')?.dataset.k;
+      if (k) cb.current.onTap(k);
+    };
+    const noScroll = (e: TouchEvent) => { if (st?.on && e.cancelable) e.preventDefault(); };
+    const noMenu = (e: Event) => { if ((e.target as HTMLElement).closest('[data-k]')) e.preventDefault(); };
+    el.addEventListener('pointerdown', down);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', end);
+    el.addEventListener('click', click);
+    el.addEventListener('contextmenu', noMenu);
+    el.addEventListener('touchmove', noScroll, { passive: false });
+    return () => {
+      clearTimeout(hold); cancelAnimationFrame(raf);
+      el.removeEventListener('pointerdown', down);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', end);
+      el.removeEventListener('click', click);
+      el.removeEventListener('contextmenu', noMenu);
+      el.removeEventListener('touchmove', noScroll);
+    };
+  }, []);
+  return { box, drag };
 }
 
 function RatingBar({ label, v, tone }: { label: string; v: number; tone: string }) {
@@ -95,25 +198,42 @@ function KadroPane({ onPlayer }: { onPlayer: (id: string) => void }) {
   const s = useS();
   const c = s.club!;
   const dispatch = useGame((x) => x.dispatch);
+  const notify = useGame((x) => x.notify);
   const [pick, setPick] = useState(false);
+  const [sel, setSel] = useState<string | null>(null);
   const f = c.formation ?? '4-4-2';
-  const xi = kulup.lineup(c);
+  const slots = kulup.lineupSlots(c);
+  const xi = slots.flatMap((x) => (x.p ? [x.p] : []));
   const xiIds = new Set(xi.map((p) => p.id));
   const r = kulup.lineRatings(c);
   const pow = useTween(Math.round(kulup.teamPower(s, c)), 600, undefined, 0);
-  const need = kulup.FORMATIONS[f].need;
   // satırlar: forvet üstte, kaleci altta
-  const left = [...xi];
-  const take = (pos: Player['pos']) => { const i = left.findIndex((p) => p.pos === pos); return i >= 0 ? left.splice(i, 1)[0] : null; };
-  const rows = (['F', 'O', 'D', 'K'] as const).map((pos, ri) => ({ pos, y: [14, 40, 66, 88][ri], ps: Array.from({ length: need[pos] }, () => take(pos)) }));
-  for (const row of rows) row.ps = row.ps.map((p) => p ?? left.shift() ?? null);
+  const rows = (['F', 'O', 'D', 'K'] as const).map((pos, ri) => ({ pos, y: [12, 38, 64, 88][ri], xs: slots.filter((x) => x.pos === pos) }));
   const bench = c.players.filter((p) => !xiIds.has(p.id)).sort((a, b) => 'KDOF'.indexOf(a.pos) - 'KDOF'.indexOf(b.pos) || b.power - a.power);
   const tactics = ['savunma', 'dengeli', 'hucum'] as const;
   const TL = { savunma: 'Savunma', dengeli: 'Dengeli', hucum: 'Hücum' };
   const capt = c.players.find((p) => p.id === c.captain);
+  const swap = (a: string, b: string) => {
+    setSel(null);
+    const why = kulup.canSwap(c, a, b);
+    if (why) { notify(why); sfx.bad(); return; }
+    dispatch({ type: 'CLUB_XI_SWAP', a, b });
+    sfx.card(); buzz(15);
+  };
+  const tap = (k: string) => {
+    if (!sel) { if (!k.startsWith('slot:')) { setSel(k); sfx.tick(); } return; }
+    if (sel === k) { setSel(null); onPlayer(k); return; } // ikinci dokunuş: oyuncu kartı
+    swap(sel, k);
+  };
+  const { box, drag } = useCardDrag(tap, swap);
+  const selP = c.players.find((p) => p.id === sel);
+  const held = drag ? c.players.find((p) => p.id === drag.k) : undefined;
+  const wrongN = slots.filter((x) => x.p && x.p.pos !== x.pos).length;
+  const tgt = (k: string) => (drag ? drag.over === k : !!sel && sel !== k && !kulup.canSwap(c, sel, k));
+  const phone = drag ? document.querySelector('.phone') : null;
   let n = 0;
   return (
-    <>
+    <div className={`kd ${drag ? 'dragging' : ''}`} ref={box}>
       <div className="ch-chips">
         <button className={pick ? 'on' : ''} onClick={() => setPick(!pick)}><small>Diziliş</small><b>{f}</b></button>
         <button onClick={() => { dispatch({ type: 'CLUB_TACTIC', tactic: tactics[(tactics.indexOf(c.tactic) + 1) % 3] }); sfx.tick(); }}><small>Taktik</small><b>{TL[c.tactic]}</b></button>
@@ -137,22 +257,42 @@ function KadroPane({ onPlayer }: { onPlayer: (id: string) => void }) {
       <div className="ch-pitch" style={{ ['--club' as string]: c.color }}>
         <i className="cp-box top" /><i className="cp-box bot" /><i className="cp-mid" /><i className="cp-circle" />
         {rows.flatMap((row) =>
-          row.ps.map((p, i) => (
-            <div key={`${row.pos}${i}`} className="cp-slot" style={{ left: `${((i + 1) / (row.ps.length + 1)) * 100}%`, top: `${row.y}%` }}>
-              {p ? <PCard p={p} c={c} i={n++} onTap={() => onPlayer(p.id)} /> : <span className="pc empty">Eksik</span>}
+          row.xs.map((x, i) => (
+            <div key={x.i} className={`cp-slot ${held && x.p?.id === held.id ? 'lifted' : ''}`} style={{ left: `${((i + 1) / (row.xs.length + 1)) * 100}%`, top: `${row.y}%` }}>
+              {x.p
+                ? <PCard key={x.p.id} p={x.p} c={c} at={x.pos} i={n++} sel={sel === x.p.id} target={tgt(x.p.id)} />
+                : <button data-k={`slot:${x.i}`} className={`pc empty ${tgt(`slot:${x.i}`) ? 'target' : ''}`}>{POS_SHORT[x.pos]} eksik</button>}
             </div>
           )),
+        )}
+      </div>
+      <div className={`kd-bar ${selP ? 'on' : ''}`}>
+        {selP ? (
+          <>
+            <span><b>{surname(selP.name)}</b><small>Yerine geçecek karta dokun</small></span>
+            <Btn kind="sm primary" onClick={() => { setSel(null); onPlayer(selP.id); }}>Oyuncu kartı</Btn>
+            <Btn kind="sm ghost" onClick={() => setSel(null)}>Vazgeç</Btn>
+          </>
+        ) : (
+          <>
+            <span><b>{c.xi ? 'Elle kadro' : 'Otomatik kadro'}</b><small className={wrongN ? 'warn' : ''}>{wrongN ? `${wrongN} oyuncu yabancı mevkide, gücü düşük` : c.xi ? 'Boşalan yere yedek girer' : 'En güçlü 11 sahada'}</small></span>
+            <Btn kind={`sm ${c.xi ? 'primary' : ''}`} disabled={c.xi ? null : 'Zaten otomatik: en güçlü 11 sahada'} onClick={() => { dispatch({ type: 'CLUB_XI_AUTO' }); sfx.ding(); }}><Ico icon={Wand2} size={13} /> Otomatik</Btn>
+          </>
         )}
       </div>
       <div className="ch-bench">
         <div className="hub-head"><b>Yedekler</b><small>Kadro {c.players.length}/{kulup.SQUAD_MAX}</small></div>
         <div className="ch-bench-row">
-          {bench.map((p, i) => <PCard key={p.id} p={p} c={c} i={i} bench onTap={() => onPlayer(p.id)} />)}
+          {bench.map((p, i) => <PCard key={p.id} p={p} c={c} i={i} bench sel={sel === p.id} target={tgt(p.id)} />)}
           {!bench.length && <p className="muted">Yedek yok. Transferden oyuncu al.</p>}
         </div>
-        <p className="note">İlk 11 otomatik: her mevkide en güçlü ve sağlam oyuncular oynar. Oyuncuya dokun: ad, numara, kaptanlık, satış.</p>
+        <p className="note">Kartı basılı tutup sürükle ya da iki karta sırayla dokun: yerleri değişir. Aynı karta iki kez dokununca oyuncu kartı açılır: ad, numara, kaptanlık, satış.</p>
       </div>
-    </>
+      {held && drag && phone && createPortal(
+        <div className="kd-ghost" style={{ left: drag.x - phone.getBoundingClientRect().left, top: drag.y - phone.getBoundingClientRect().top }}><PCard p={held} c={c} i={0} ghost /></div>,
+        phone,
+      )}
+    </div>
   );
 }
 
@@ -165,7 +305,8 @@ function PlayerSheet({ id, onClose }: { id: string; onClose: () => void }) {
   const [name, setName] = useState(p?.name ?? '');
   const [no, setNo] = useState(String(p?.no ?? ''));
   if (!p) return null;
-  const xi = kulup.lineup(c).some((x) => x.id === p.id);
+  const slot = kulup.lineupSlots(c).find((x) => x.p?.id === p.id);
+  const xi = !!slot;
   const saveName = () => { if (name.trim() !== p.name) dispatch({ type: 'PLAYER_EDIT', id: p.id, name }); };
   const saveNo = () => { const v = parseInt(no, 10); if (v >= 1 && v <= 99 && v !== p.no) { dispatch({ type: 'PLAYER_EDIT', id: p.id, no: v }); sfx.tick(); } };
   return (
@@ -178,6 +319,7 @@ function PlayerSheet({ id, onClose }: { id: string; onClose: () => void }) {
           <small>{POS_LONG[p.pos]} · {p.age} yaş · {money(p.wage)}/gün</small>
           <div className="chips">
             <span className={`chip ${xi ? 'good' : ''}`}>{p.injured > 0 ? `Sakat ${p.injured} gün` : xi ? 'İlk 11' : 'Yedek'}</span>
+            {slot && slot.pos !== p.pos && <span className="chip warn">{POS_LONG[slot.pos]} oynuyor: güç {kulup.powerAt(p, slot.pos)}</span>}
             {c.captain === p.id && <span className="chip gold">Kaptan</span>}
             {p.loanUntil && <span className="chip info">Kiralık · {Math.max(0, p.loanUntil - s.day)} gün</span>}
             {p.listed && <span className="chip warn">Transfer listesinde</span>}
@@ -305,7 +447,7 @@ function TransferSheet({ id, onClose }: { id: string; onClose: () => void }) {
   if (!p) return null;
   const fee = p.loanFee ?? kulup.transferFee(p);
   const up = transfer.upgradeFor(c, p);
-  const rival = kulup.lineup(c).filter((x) => x.pos === p.pos).sort((a, b) => a.power - b.power)[0];
+  const rival = transfer.rivalFor(c, p);
   const it = transfer.interest(s, c, p);
   const why = kulup.canBuy(s, p.id);
   return (
@@ -322,10 +464,10 @@ function TransferSheet({ id, onClose }: { id: string; onClose: () => void }) {
           </div>
         </div>
       </div>
-      {rival && (
+      {rival?.p && (
         <div className="cmp">
           <div><small>{p.name.split(' ')[0]}</small><i><b style={{ width: `${p.power}%` }} /></i><em>{p.power}</em></div>
-          <div><small>{surname(rival.name)} (şimdiki)</small><i><b className="old" style={{ width: `${rival.power}%` }} /></i><em>{rival.power}</em></div>
+          <div><small>{surname(rival.p.name)} (şimdiki)</small><i><b className="old" style={{ width: `${kulup.powerAt(rival.p, rival.pos)}%` }} /></i><em>{kulup.powerAt(rival.p, rival.pos)}</em></div>
           <p className={up > 0 ? 'good' : 'muted'}>{up > 0 ? `İlk 11'e girer, mevkiye +${up} güç.` : 'Şimdilik yedek kalır; derinlik için.'}</p>
         </div>
       )}
