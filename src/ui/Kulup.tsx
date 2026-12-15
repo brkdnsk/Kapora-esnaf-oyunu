@@ -19,9 +19,10 @@ function ClubCrest({ c, size }: { c: Club; size: number }) {
   return <ClubLogo c={c} size={size} />;
 }
 
-function matchWhen(day: number) {
-  let d = 0;
-  while (d < 7 && !kulup.MATCH_DAYS.includes(weekday(day + d))) d++;
+/** Bugünkü maç oynandıysa sıradaki günden say */
+function matchWhen(day: number, played: boolean) {
+  let d = played ? 1 : 0;
+  while (d < 8 && !kulup.MATCH_DAYS.includes(weekday(day + d))) d++;
   return d === 0 ? 'Bugün' : d === 1 ? 'Yarın' : WEEKDAYS[weekday(day + d)];
 }
 
@@ -40,7 +41,7 @@ export function VsCard({ s, c }: { s: GameState; c: Club }) {
         <b>{c.name}</b>
       </div>
       <div className="vs-mid">
-        <small>{matchWhen(s.day)}</small>
+        <small>{matchWhen(s.day, c.live?.day === s.day && !c.live.friendly)}</small>
         <b>{String(kulup.MATCH_HOUR).padStart(2, '0')}:00</b>
         <span className={`chip ${home ? 'good' : 'info'}`}>{home ? 'Evde' : 'Deplasman'}</span>
       </div>

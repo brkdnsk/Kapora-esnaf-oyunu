@@ -96,10 +96,10 @@ const ArtPara = () => (
 interface Page { t: string; say: string; pts: string[]; art: () => JSX.Element }
 export const GUIDE: Page[] = [
   { t: 'Kadronu kur', art: ArtKadro, say: 'Yeğenim, takım dediğin yerli yerinde oynar.', pts: ['Kartı basılı tutup sürükle ya da iki karta sırayla dokun, yer değiştirsinler.', 'Yabancı mevkide gücü düşer: defanstan golcü olmaz.', 'Üşenirsen Otomatik\'e bas, en güçlü 11 çıkar.'] },
-  { t: 'Maç günü', art: ArtMac, say: 'Çarşamba ve pazar, saat 15:00. Dükkânı bırak, kenara geç.', pts: ['Maç canlı akar; devre arasında kararı sen verirsin.', 'Penaltıda köşeyi de sen seçersin.', 'Sakatlanan birkaç gün yok, yedeksiz kalma.'] },
-  { t: 'Ligi tırman', art: ArtLig, say: 'Mahalleden başladık, gözümüz 3. Lig\'de.', pts: ['Galibiyet 3, beraberlik 1 puan.', 'İlk iki takım bir üst lige çıkar.', 'Üst ligde sponsor ve bilet büyür, rakipler de.'] },
+  { t: 'Maç günü', art: ArtMac, say: 'Çarşamba ve pazar, saat 15:00. Dükkânı bırak, kenara geç.', pts: ['Devre arasında taktiği ve üç değişikliği sen yaparsın; taze bacak fark yaratır.', 'Penaltıda köşeyi sen seç. Sakatlıkta, kırmızıda maç durur, sana sorarlar.', 'Sarılı oyuncu ikinci sarıda atılır; 4 sarı bir maç ceza. Yedeksiz kalma.'] },
+  { t: 'Ligi tırman', art: ArtLig, say: 'Mahalleden başladık, gözümüz 3. Lig\'de.', pts: ['Çift devre, 14 hafta: herkesle bir evde, bir deplasmanda.', 'Galibiyet 3, beraberlik 1 puan. İlk iki takım bir üst lige çıkar.', 'Üst ligde sponsor ve bilet büyür, rakipler de. Son sıra küme düşer.'] },
   { t: 'Pazarlık masası', art: ArtTransfer, say: 'Galericilikte ne öğrendiysen burada da o.', pts: ['Menajer yüksekten açar; yavaş yavaş in.', 'Çok düşük teklif sabrını taşırır, kalkar gider.', 'İlk 11 sözü ve baklava iki kozun.'] },
-  { t: 'Genci yetiştir', art: ArtAntrenman, say: 'Hazırını almak kolay. Marifet ham çocuğu pişirmek.', pts: ['Her oyuncunun bir potansiyeli var; gençte daha yüksek.', 'Özel antrenman günde birkaç hakla sınırlı.', 'Ucuza al, yetiştir, pahalıya sat. Ama maaşı da büyür.'] },
+  { t: 'Genci yetiştir', art: ArtAntrenman, say: 'Hazırını almak kolay. Marifet ham çocuğu pişirmek.', pts: ['Her oyuncunun bir potansiyeli var; gençte daha yüksek.', 'Özel antrenman günde birkaç hak. Haftada bir hazırlık maçı da geliştirir.', 'Ucuza al, yetiştir, pahalıya sat. Ama maaşı da büyür.'] },
   { t: 'Kasayı unutma', art: ArtPara, say: 'Kulüp sahayı beslesin, dükkânı batırmasın.', pts: ['İç sahada bilet ve kantin parası kasaya girer; tribün büyüdükçe artar.', 'Sponsor her gün öder, maaşlar da her gün çıkar.', 'Oynamayanı listeye koy, maaşı boşa gitmesin.'] },
 ];
 
