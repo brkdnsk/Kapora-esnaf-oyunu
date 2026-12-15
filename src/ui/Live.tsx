@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeftRight, FastForward, SkipForward } from 'lucide-react';
-import { getEventView, kulup, type GameState, type LiveEvent, type Player } from '../engine';
+import { getEventView, kulup, money, type GameState, type LiveEvent, type Player } from '../engine';
 import { Crest } from './Crest';
 import { Ico } from './icons';
 import { buzz, crowdLoop, sfx } from './sfx';
@@ -166,6 +166,7 @@ export function LiveMatch() {
           </div>
           <div className="lb-team"><Crest name={right.name} color={right.color} size={40} /><b>{right.name}</b><Reds n={reds(!L.home)} /></div>
         </div>
+        {L.friendly && <span className="fr-tag">Hazırlık maçı · puan yok</span>}
         <div className="live-bar"><i style={{ width: `${(min / 90) * 100}%` }} /></div>
         <div className="live-feed" ref={feed}>
           {shown.map((e, i) => (
@@ -217,6 +218,13 @@ export function LiveMatch() {
           </div>
         )}
 
+        {L.friendly && L.phase === 'bitti' && atStop && !view && !kick && (
+          <div className="fr-end">
+            <span><small>Seyirci</small><b>{L.friendly.fans}</b></span>
+            <span><small>Bilet</small><b className="good">+{money(L.friendly.income ?? 0)}</b></span>
+            <span><small>Gelişen</small><b>{L.friendly.grew?.length ? L.friendly.grew.slice(0, 3).join(', ') + (L.friendly.grew.length > 3 ? ` +${L.friendly.grew.length - 3}` : '') : 'Yolda'}</b></span>
+          </div>
+        )}
         <div className="live-ctl">
           {!atStop && (
             <>

@@ -92,6 +92,7 @@ export type Action =
   | { type: 'CLUB_XI_SWAP'; a: string; b: string }
   | { type: 'CLUB_XI_AUTO' }
   | { type: 'CLUB_SUB'; out: string; in: string }
+  | { type: 'CLUB_FRIENDLY'; level: kulup.FriendlyLevel }
   | { type: 'CLUB_GUIDE_SEEN' }
   | { type: 'CLUB_TRAIN'; id: string }
   | { type: 'CLUB_CAPTAIN'; id: string }
@@ -336,6 +337,11 @@ function stepInner(prev: GameState, action: Action): GameState {
     case 'CLUB_XI_AUTO':
       if (!s.club) return prev;
       kulup.autoXi(s.club);
+      break;
+    case 'CLUB_FRIENDLY':
+      if (!kulup.FRIENDLY[action.level] || kulup.canFriendly(s)) return prev;
+      kulup.startFriendly(s, action.level);
+      pullQueue(s, true);
       break;
     case 'CLUB_GUIDE_SEEN':
       if (!s.club || s.club.guide) return prev;

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeftRight, BadgeCheck, BookOpen, ChevronRight, Crown, Dumbbell, Gift, HandCoins, LayoutGrid, ListOrdered, Pencil, Search, Shield, Sparkles, Trophy, UserRound, Wand2, X } from 'lucide-react';
+import { ArrowLeftRight, BadgeCheck, BookOpen, ChevronRight, Crown, Dumbbell, Gift, HandCoins, LayoutGrid, ListOrdered, Pencil, Search, Shield, Sparkles, Swords, Trophy, UserRound, Wand2, X } from 'lucide-react';
 import { kulup, money, tesis, transfer, type Club, type GameState, type Player } from '../engine';
 import type { ClubKit, CrestSymbol, Formation, KitPattern } from '../engine/types';
 import { Btn, Overlay, useTween } from './common';
@@ -59,7 +59,7 @@ export function ClubHub({ onClose, start = 'kadro' }: { onClose: () => void; sta
       </div>
       <div className="ch-body" key={pane}>
         {pane === 'kadro' && <KadroPane onPlayer={setPlayer} />}
-        {pane === 'lig' && <LigPane />}
+        {pane === 'lig' && <LigPane onPlay={onClose} />}
         {pane === 'transfer' && <TransferPane />}
         {pane === 'kulup' && <KulupPane onGuide={() => setGuide(true)} />}
       </div>
@@ -406,7 +406,36 @@ function PlayerSheet({ id, onClose }: { id: string; onClose: () => void }) {
 }
 
 // ───────────────────────── Lig ─────────────────────────
-function LigPane() {
+/** Hazırlık maçı: rakip gücünü seç, hemen oyna. Ek hak gelirse sayaçta görünür. */
+function FriendlyCard({ onPlay }: { onPlay: () => void }) {
+  const s = useS();
+  const dispatch = useGame((x) => x.dispatch);
+  const [open, setOpen] = useState(false);
+  const r = kulup.friendlyRights(s), n = r.free + r.extra;
+  const why = kulup.canFriendly(s);
+  return (
+    <div className={`fr ${open ? 'open' : ''}`}>
+      <button className="fr-h" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <Ico icon={Swords} size={18} />
+        <span><b>Hazırlık maçı</b><small>{n > 0 ? why ?? 'Puan yok; gelişim, moral ve bilet var' : `Yeni hak ${r.resetIn} gün sonra`}</small></span>
+        <em className={n > 0 ? 'on' : ''}>{n > 0 ? `${n} hak` : 'Kullanıldı'}</em>
+      </button>
+      {open && (
+        <div className="fr-b">
+          {(Object.keys(kulup.FRIENDLY) as kulup.FriendlyLevel[]).map((k) => (
+            <div key={k} className="fr-row">
+              <span><b>{kulup.FRIENDLY[k].label}</b><small>{kulup.FRIENDLY[k].text}</small></span>
+              <Btn kind="sm primary" disabled={why} onClick={() => { dispatch({ type: 'CLUB_FRIENDLY', level: k }); onPlay(); }}>Oyna</Btn>
+            </div>
+          ))}
+          <p className="note">Haftada bir bedava. Kart cezası ve sarı sayımı yok ama sakatlık olabilir. Gençler daha çok gelişir.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function LigPane({ onPlay }: { onPlay: () => void }) {
   const s = useS();
   const c = s.club!;
   const weeks = kulup.weeksOf(c), form = kulup.form(c);
@@ -414,6 +443,7 @@ function LigPane() {
   return (
     <>
       <VsCard s={s} c={c} />
+      <FriendlyCard onPlay={onPlay} />
       <div className="ch-tiers">
         {kulup.TIERS.map((t, i) => <span key={t} className={i + 1 === c.tier ? 'on' : i + 1 < c.tier ? 'done' : ''}>{TIER_SHORT[i]}</span>)}
       </div>

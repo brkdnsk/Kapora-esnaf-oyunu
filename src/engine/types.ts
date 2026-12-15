@@ -134,6 +134,8 @@ export interface Club {
   formation?: Formation;
   /** Elle seçilmiş ilk 11: diziliş yuvası sırasıyla oyuncu id'si (yoksa otomatik) */
   xi?: (string | null)[];
+  /** Hazırlık maçı: bedava hakkın kullanıldığı hafta ve ek haklar */
+  friendly?: { week?: number; extra?: number };
   /** Kulüp rehberi görüldü */
   guide?: boolean;
   /** Bugünkü özel antrenman sayısı */
@@ -174,7 +176,7 @@ export interface LiveMatch {
   /** Maçı durduran olay */
   olay?: { kind: 'kirmizi' | 'sakat'; name: string; min: number };
   /** Hazırlık maçı: puan yok */
-  friendly?: { lvl: 'kolay' | 'denk' | 'zor' };
+  friendly?: { lvl: 'kolay' | 'denk' | 'zor'; fans?: number; income?: Money; grew?: string[] };
   /** 2. yarıda penaltı dakikası ve kalan yarının ayarı */
   pen?: { min: number; taker: string };
   ht?: 'devam' | 'hucum' | 'kapan' | 'moral';

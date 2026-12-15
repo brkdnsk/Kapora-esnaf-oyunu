@@ -14,6 +14,7 @@ import { lv } from './tesis';
 export * from './kadro';
 export * from './antrenman';
 export * from './mac';
+export * from './hazirlik';
 import { ek } from '../tr';
 
 export const TIERS = ['Mahalle Ligi', 'İlçe Ligi', 'Amatör Süper Lig', 'Bölgesel Amatör Lig', '3. Lig'];
@@ -173,6 +174,14 @@ function rivals(s: GameState, tier: number, myName: string): LeagueTeam[] {
   return out;
 }
 
+/** Ligde olmayan bir rakip adı */
+export function rivalName(s: GameState, taken: string[]) {
+  for (;;) {
+    const a = pick(s, RIVAL_A);
+    if (!taken.some((t) => t.startsWith(a))) return `${a} ${pick(s, RIVAL_B)}`;
+  }
+}
+
 /** Takım sayısı, tek devrenin hafta sayısı */
 export const LEAGUE_TEAMS = 8;
 export const HALF_WEEKS = LEAGUE_TEAMS - 1;
@@ -304,6 +313,13 @@ export function clubHourly(s: GameState, H: number) {
   kickoff(s, c, { opp: home ? m.away : m.home, home });
 }
 
+/** İç saha lig maçının seyircisi ve bilet fiyatı */
+export const crowd = (s: GameState, c: Club, good: boolean) => ({
+  fans: Math.round((60 + c.tier * 70) * (hasTribun(s) ? 1 + lv(s, 'tribun') * 0.5 : NO_TRIBUN_FANS) * (good ? 1.1 : 0.9) * (c.lider ? LIDER_FANS : 1)),
+  // çift devrede ev maçı oranı 4/7'den yarıya indi, üst lig gişesi geç geliyor: taban bilet 40'tan 60'a çıktı
+  ticket: 60 + c.tier * 25,
+});
+
 /** Lig maçı sonrası: moral, sakatlık, gişe, tribün */
 export function afterMyMatch(s: GameState, c: Club, L: LiveMatch) {
   const { gf, ga, home, opp } = L;
@@ -314,8 +330,7 @@ export function afterMyMatch(s: GameState, c: Club, L: LiveMatch) {
   for (const p of c.players) p.mood = clamp(p.mood + d + (played.has(p.id) ? 2 : -3), 10, 100);
   applyInjuries(s, c, L);
   if (home) {
-    const fans = Math.round((60 + c.tier * 70) * (hasTribun(s) ? 1 + lv(s, 'tribun') * 0.5 : NO_TRIBUN_FANS) * (gf >= ga ? 1.1 : 0.9) * (c.lider ? LIDER_FANS : 1));
-    const ticket = 40 + c.tier * 25;
+    const { fans, ticket } = crowd(s, c, gf >= ga);
     addCash(s, fans * ticket, 'kulup', `${c.name} maç bileti (${fans} seyirci)`);
     addCash(s, Math.round(fans * 22), 'kantin', 'Kulüp maçı kantin');
     if (c.lider) {

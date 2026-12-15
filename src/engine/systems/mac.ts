@@ -8,6 +8,7 @@ import { clamp, log, uid } from '../helpers';
 import { pick, rand, randInt, randRange } from '../rng';
 import type { Club, GameState, LeagueTeam, LiveEvent, LiveMatch, Player } from '../types';
 import { CAPTAIN_BONUS, contrib, FORMATIONS, isFit, lineupSlots, type Pos } from './kadro';
+import { finishFriendly } from './hazirlik';
 import { afterMyMatch, endLeagueSeason, LIDER_HOME, nextMatch, weeksOf } from './kulup';
 import { lv } from './tesis';
 
@@ -316,6 +317,7 @@ function finishLive(s: GameState, c: Club, L: Live) {
   L.phase = 'bitti';
   L.t = 90;
   add(L, 90, 'bitis', true, `Maç bitti: ${c.name} ${L.gf}-${L.ga} ${L.opp}.`);
+  if (L.friendly) { finishFriendly(s, c, L); return; }
   const f = nextMatch(c)!;
   const h = c.table.find((t) => t.name === f.home)!, a = c.table.find((t) => t.name === f.away)!;
   f.hg = L.home ? L.gf : L.ga; f.ag = L.home ? L.ga : L.gf;

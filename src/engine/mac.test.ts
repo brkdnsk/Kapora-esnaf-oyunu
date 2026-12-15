@@ -178,3 +178,54 @@ describe('çift devreli lig', () => {
     expect(s.club!.players.every((p) => !p.yellow)).toBe(true);
   });
 });
+
+describe('hazırlık maçı', () => {
+  const ready = (seed: number) => { const s = withClub(seed); s.day = 15; s.minute = 11 * 60; while (kulup.isMatchDay(s)) s.day++; return s; };
+  it('puan vermez, cezaya karışmaz; gelişim, moral ve bilet getirir', () => {
+    for (let seed = 1; seed <= 60; seed++) {
+      let s = ready(seed);
+      for (const p of s.club!.players) { p.age = 19; p.pot = p.power + 10; p.mood = 50; }
+      s.club!.players[0].ban = 2; s.club!.players[1].yellow = 3;
+      const table = structuredClone(s.club!.table), cash = s.cash, rng = JSON.stringify(s.club!.fixtures);
+      s = step(s, { type: 'CLUB_FRIENDLY', level: 'zor' });
+      expect(s.activeEvent!.defId).toBe('kulup_devre');
+      s = finish(s);
+      const L = s.club!.live!;
+      expect(L.phase).toBe('bitti');
+      expect(s.club!.table).toEqual(table);
+      expect(JSON.stringify(s.club!.fixtures)).toBe(rng);
+      expect(s.club!.week).toBe(1);
+      expect(s.cash).toBeGreaterThan(cash);
+      expect(s.cash - cash).toBeLessThan(8000);
+      expect(s.club!.players.find((p) => p.ban)!.ban).toBe(2);
+      expect(s.club!.players.filter((p) => p.yellow).length).toBe(1);
+      const some = s.club!.players.find((p) => kulup.playedIds(L).has(p.id))!;
+      expect(some.xp).toBeGreaterThan(0);
+      expect(some.mood).toBeGreaterThan(50);
+    }
+  });
+  it('haftada bir bedava; lig günü oynanmaz; ek hak kapısı', () => {
+    let s = ready(3);
+    const start = s.day;
+    s = finish(step(s, { type: 'CLUB_FRIENDLY', level: 'kolay' }));
+    s.activeEvent = null; s.eventQueue = [];
+    for (const p of s.club!.players) p.injured = 0;
+    expect(kulup.canFriendly(s)).toMatch(/Bugün/);
+    s.day++;
+    while (kulup.isMatchDay(s)) s.day++;
+    s.minute = 11 * 60;
+    if (Math.floor((s.day - 1) / 7) === Math.floor((start - 1) / 7)) {
+      expect(kulup.canFriendly(s)).toMatch(/hak kullanıldı/);
+      expect(kulup.grantFriendly(s)).toBe(true);
+      expect(kulup.canFriendly(s)).toBeNull();
+      s = finish(step(s, { type: 'CLUB_FRIENDLY', level: 'denk' }));
+      expect(kulup.friendlyRights(s).extra).toBe(0);
+      s.activeEvent = null; s.eventQueue = [];
+    }
+    s.day = Math.floor((s.day - 1) / 7) * 7 + 8;
+    expect(kulup.friendlyRights(s).free).toBe(1);
+    while (!kulup.isMatchDay(s)) s.day++;
+    expect(kulup.canFriendly(s)).toMatch(/lig maçı/);
+    expect(step(s, { type: 'CLUB_FRIENDLY', level: 'kolay' })).toBe(s);
+  });
+});
