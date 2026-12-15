@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeftRight, BadgeCheck, ChevronRight, Crown, Dumbbell, Gift, HandCoins, LayoutGrid, ListOrdered, Pencil, Search, Shield, Sparkles, Trophy, UserRound, Wand2, X } from 'lucide-react';
+import { ArrowLeftRight, BadgeCheck, BookOpen, ChevronRight, Crown, Dumbbell, Gift, HandCoins, LayoutGrid, ListOrdered, Pencil, Search, Shield, Sparkles, Trophy, UserRound, Wand2, X } from 'lucide-react';
 import { kulup, money, tesis, transfer, type Club, type GameState, type Player } from '../engine';
 import type { ClubKit, CrestSymbol, Formation, KitPattern } from '../engine/types';
 import { Btn, Overlay, useTween } from './common';
 import { Crest } from './Crest';
 import { Kit } from './Dolap';
 import { Ico } from './icons';
+import { ClubGuide } from './KulupRehber';
 import { LiderBox, TierLadder, VsCard } from './Kulup';
 import { buzz, sfx } from './sfx';
 import { useGame, useS } from './store';
@@ -31,6 +32,10 @@ export function ClubHub({ onClose, start = 'kadro' }: { onClose: () => void; sta
   const c = s.club!;
   const [pane, setPane] = useState<Pane>(start);
   const [player, setPlayer] = useState<string | null>(null);
+  // rehber ilk girişte bir kez kendiliğinden açılır (merkez çizildikten sonra, yoksa altında kalır)
+  const [guide, setGuide] = useState(false);
+  useEffect(() => { if (!c.guide) setGuide(true); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const dispatch = useGame((x) => x.dispatch);
   const tabs: [Pane, string, typeof Shield][] = [['kadro', 'Kadro', LayoutGrid], ['lig', 'Lig', ListOrdered], ['transfer', 'Transfer', ArrowLeftRight], ['kulup', 'Kulüp', Shield]];
   const go = (p: Pane) => { setPane(p); sfx.tick(); };
   return (
@@ -56,10 +61,11 @@ export function ClubHub({ onClose, start = 'kadro' }: { onClose: () => void; sta
         {pane === 'kadro' && <KadroPane onPlayer={setPlayer} />}
         {pane === 'lig' && <LigPane />}
         {pane === 'transfer' && <TransferPane />}
-        {pane === 'kulup' && <KulupPane />}
+        {pane === 'kulup' && <KulupPane onGuide={() => setGuide(true)} />}
       </div>
       {player && <PlayerSheet id={player} onClose={() => setPlayer(null)} />}
       {c.neg && <NegSheet />}
+      {guide && <ClubGuide onClose={() => { setGuide(false); dispatch({ type: 'CLUB_GUIDE_SEEN' }); }} />}
     </Overlay>
   );
 }
@@ -615,7 +621,7 @@ const PATTERNS: [KitPattern, string][] = [['duz', 'Düz'], ['dikey', 'Çubuklu']
 const SHAPES: [ClubKit['crest'], string][] = [['kalkan', 'Kalkan'], ['yuvarlak', 'Yuvarlak'], ['eski', 'Eski usul']];
 const SYMBOLS: [CrestSymbol, string][] = [['harf', 'Baş harf'], ['yildiz', 'Yıldız'], ['simsek', 'Şimşek'], ['top', 'Top'], ['tac', 'Taç'], ['dalga', 'Dalga'], ['kartal', 'Kartal']];
 
-function KulupPane() {
+function KulupPane({ onGuide }: { onGuide: () => void }) {
   const s = useS();
   const c = s.club!;
   const dispatch = useGame((x) => x.dispatch);
@@ -648,6 +654,7 @@ function KulupPane() {
         </div>
       </div>
       <TierLadder tier={c.tier} />
+      <Btn onClick={onGuide}><Ico icon={BookOpen} size={15} /> Nasıl oynanır? Dayı anlatsın</Btn>
 
       <section className="kh-sec">
         <h4 className="mini-h"><Ico icon={Pencil} size={13} /> Kulüp adı</h4>

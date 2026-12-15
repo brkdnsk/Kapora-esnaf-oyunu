@@ -132,6 +132,8 @@ export interface Club {
   formation?: Formation;
   /** Elle seçilmiş ilk 11: diziliş yuvası sırasıyla oyuncu id'si (yoksa otomatik) */
   xi?: (string | null)[];
+  /** Kulüp rehberi görüldü */
+  guide?: boolean;
   /** Bugünkü özel antrenman sayısı */
   train?: { day: number; n: number };
   /** Kaptan oyuncunun id'si */

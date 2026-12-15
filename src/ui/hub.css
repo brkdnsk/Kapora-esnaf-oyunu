@@ -1112,3 +1112,52 @@ button.pc.empty { cursor: pointer; }
 .tn-who > span { display: flex; align-items: center; gap: 6px; } .tn-who > span b { font: 800 15px var(--head-font); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .tn-who > span small { color: var(--muted); font-size: 11.5px; }
 .tn-who .pos { font: 800 10.5px var(--head-font); font-style: normal; color: #fff; padding: 1px 6px; border-radius: 6px; }
 .tn-who .pot > small { display: none; }
+
+/* kulüp rehberi */
+.sheet.kr { gap: 10px; max-height: 94%; background: radial-gradient(120% 45% at 50% 0%, #1c3526, var(--panel) 65%); }
+.kr > * { flex-shrink: 0; }
+.kr-head { display: flex; justify-content: space-between; align-items: center; min-height: 34px; }
+.kr-head small { color: var(--muted); font-size: 12px; font-weight: 700; }
+.kr-head button { border: 0; background: none; color: var(--muted); font: 800 14px var(--head-font); padding: 8px 4px; }
+.kr-page { display: flex; flex-direction: column; gap: 10px; animation: krIn .35s ease-out; touch-action: pan-y; user-select: none; -webkit-user-select: none; min-height: 440px; }
+@keyframes krIn { from { opacity: 0; transform: translateX(26px); } }
+.kr-art { width: 100%; height: auto; border-radius: 18px; border: 2px solid var(--line); display: block; overflow: hidden; }
+.kr-page h2 { margin: 0; font: 800 28px/1 var(--head-font); text-transform: uppercase; color: var(--head); }
+.kr-say { display: flex; align-items: center; gap: 10px; }
+.kr-say .dayi-face { flex: none; }
+.kr-say p { position: relative; margin: 0; flex: 1; padding: 10px 13px; border-radius: 14px 14px 14px 4px; background: #2c2618; border: 1px solid #4a3d22; color: #f1e6c8; font-size: 14.5px; line-height: 1.35; }
+.kr-page ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.kr-page li { position: relative; padding-left: 22px; font-size: 14px; line-height: 1.4; color: var(--text-2); animation: chIn .3s ease-out backwards; animation-delay: calc(.12s + var(--i) * 90ms); }
+.kr-page li::before { content: ''; position: absolute; left: 4px; top: 6px; width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+.kr-dots { display: flex; justify-content: center; gap: 7px; }
+.kr-dots button { width: 8px; height: 8px; border-radius: 4px; border: 0; padding: 0; background: var(--line); transition: width .25s, background .25s; } .kr-dots button.on { width: 24px; background: var(--accent); }
+.kr-nav { display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; } .kr-nav .btn { display: flex; align-items: center; justify-content: center; gap: 4px; }
+.kr-t { font: 800 13px var(--head-font); fill: #eaf3ec; } .kr-t.ink { fill: #1a1405; }
+.kr-num { font: 800 24px var(--head-font); fill: #f5d58a; } .kr-num.ok { fill: #3ccf8e; }
+.kr-kicker, .kr-keeper, .kr-nod, .kr-stamp, .kr-leg, .kr-fill { transform-box: fill-box; }
+.kr-swap-a { animation: krSwapA 3.6s ease-in-out infinite; } .kr-swap-b { animation: krSwapB 3.6s ease-in-out infinite; }
+@keyframes krSwapA { 0%, 18% { transform: none; } 45%, 82% { transform: translate(52px, 90px); } 100% { transform: none; } }
+@keyframes krSwapB { 0%, 30% { transform: none; } 45%, 82% { transform: translate(-52px, -90px); } 100% { transform: none; } }
+.kr-finger { animation: krFinger 3.6s ease-in-out infinite; }
+@keyframes krFinger { 0% { transform: translate(150px, 66px); opacity: 0; } 10%, 18% { transform: translate(146px, 56px); opacity: 1; } 45% { transform: translate(198px, 146px); opacity: 1; } 55%, 100% { transform: translate(206px, 156px); opacity: 0; } }
+.kr-shot { animation: krShot 3s ease-in infinite; }
+@keyframes krShot { 0%, 28% { transform: translate(90px, 144px); } 48%, 92% { transform: translate(284px, 84px) rotate(500deg); } 100% { transform: translate(90px, 144px); } }
+.kr-kicker { transform-origin: bottom; animation: krKick 3s ease-in-out infinite; } @keyframes krKick { 0%, 100% { transform: translateX(-12px); } 28% { transform: translateX(4px) rotate(7deg); } 45% { transform: none; } }
+.kr-keeper { transform-origin: bottom; animation: krDive 3s ease-out infinite; } @keyframes krDive { 0%, 32% { transform: none; } 48%, 90% { transform: rotate(-62deg) translateX(-8px); } 100% { transform: none; } }
+.kr-g1 { animation: krG1 3s steps(1) infinite; } .kr-g2 { animation: krG2 3s steps(1) infinite; }
+@keyframes krG1 { 0% { opacity: 0; } 48% { opacity: 1; } 96% { opacity: 0; } } @keyframes krG2 { 0% { opacity: 1; } 48% { opacity: 0; } 96% { opacity: 1; } }
+.kr-climb { animation: krClimb 4s ease-in-out infinite; } @keyframes krClimb { 0%, 15% { transform: none; } 30%, 40% { transform: translateY(-31px); } 55%, 65% { transform: translateY(-62px); } 78%, 94% { transform: translateY(-93px); } 100% { transform: none; } }
+.kr-r3 { animation: krR3 4s ease-in-out infinite; } .kr-r2 { animation: krR2 4s ease-in-out infinite; } .kr-r1 { animation: krR1 4s ease-in-out infinite; }
+@keyframes krR3 { 0%, 15% { transform: none; } 30%, 94% { transform: translateY(31px); } } @keyframes krR2 { 0%, 40% { transform: none; } 55%, 94% { transform: translateY(31px); } } @keyframes krR1 { 0%, 65% { transform: none; } 78%, 94% { transform: translateY(31px); } }
+.kr-arrow { animation: krArrow 1s ease-in-out infinite alternate; } @keyframes krArrow { from { transform: translateY(5px); opacity: .5; } }
+.kr-nod { transform-origin: bottom; animation: krNod 2.2s ease-in-out infinite; } .kr-nod.late { animation-delay: 1.1s; } @keyframes krNod { 50% { transform: rotate(3deg) translateY(2px); } }
+.kr-steam { animation: krSteam 2s linear infinite; } @keyframes krSteam { 0% { opacity: 0; transform: translateY(5px); } 50% { opacity: 1; } 100% { opacity: 0; transform: translateY(-7px); } }
+.kr-b1 { animation: krB 4.5s ease-out infinite; } .kr-b2 { animation: krB 4.5s ease-out infinite; animation-delay: .9s; }
+@keyframes krB { 0% { opacity: 0; transform: translateY(8px); } 9%, 52% { opacity: 1; transform: none; } 60%, 100% { opacity: 0; } }
+.kr-stamp { transform-origin: center; animation: krStamp 4.5s ease-in infinite; } @keyframes krStamp { 0%, 60% { opacity: 0; transform: scale(2) rotate(-8deg); } 68%, 94% { opacity: 1; transform: rotate(-8deg); } 100% { opacity: 0; } }
+.kr-run { animation: krRun 4s linear infinite; } @keyframes krRun { 0% { transform: translate(20px, 140px); } 25% { transform: translate(98px, 128px); } 50% { transform: translate(160px, 146px); } 75% { transform: translate(222px, 128px); } 100% { transform: translate(310px, 142px); } }
+.kr-leg { transform-origin: 50% 0; animation: krLeg .38s ease-in-out infinite alternate; } .kr-leg.b { animation-direction: alternate-reverse; } @keyframes krLeg { from { transform: rotate(34deg); } to { transform: rotate(-34deg); } }
+.kr-fill { transform-origin: left; animation: krFill 4s ease-in-out infinite; } @keyframes krFill { 0% { transform: scaleX(.7); } 85%, 100% { transform: none; } }
+.kr-fan { animation: krFan .7s ease-in-out infinite alternate; } .kr-fan.f1 { animation-delay: .2s; } .kr-fan.f2 { animation-delay: .4s; } @keyframes krFan { to { transform: translateY(-6px); } }
+.kr-coin { animation: krCoin 1.8s ease-in infinite; } .kr-coin.c1 { animation-delay: .6s; } .kr-coin.c2 { animation-delay: 1.2s; } @keyframes krCoin { 0% { transform: translateY(26px); opacity: 0; } 20% { opacity: 1; } 85% { transform: translateY(96px); opacity: 1; } 100% { transform: translateY(102px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .kr-page, .kr-page li, .kr-art * { animation: none !important; } .kr-run { transform: translate(250px, 142px); } .kr-shot { transform: translate(284px, 84px); } .kr-finger, .kr-g2 { opacity: 0; } .kr-coin { transform: translateY(60px); } }
