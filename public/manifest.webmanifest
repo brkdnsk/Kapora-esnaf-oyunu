@@ -1,7 +1,7 @@
 {
   "name": "Esnaf: Galeri & Halı Saha",
   "short_name": "Esnaf",
-  "description": "Oto galeri ve halı saha işleten esnafın 30 günlük hayatta kalma oyunu. Çevrimdışı çalışır.",
+  "description": "Oto galeri ve halı saha işleten esnafın hayatta kalma oyunu. Çevrimdışı çalışır.",
   "lang": "tr",
   "start_url": "./",
   "scope": "./",

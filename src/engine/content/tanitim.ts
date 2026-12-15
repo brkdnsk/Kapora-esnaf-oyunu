@@ -25,7 +25,7 @@ const INTROS: Intro[] = [
   {
     id: 'yeni_mevsim', icon: '☀️', title: 'Mevsim değişti',
     when: (s) => mevsimOf(s) !== 'ilkbahar',
-    text: (s) => `${MEVSIM[mevsimOf(s)].intro} Her bölüm bir mevsim; talep, kantin ve zemin buna göre değişir. Hangi mevsimde olduğun üst barda yazar.`,
+    text: (s) => `${MEVSIM[mevsimOf(s)].intro} Her 30 günde bir mevsim döner; talep, kantin ve zemin buna göre değişir. Hangi mevsimde olduğun üst barda yazar.`,
   },
   {
     id: 'yeni_kompleks', icon: '🏟️', title: 'Yeni: İkinci saha kurabilirsin',

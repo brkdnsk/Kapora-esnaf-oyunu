@@ -25,9 +25,11 @@ export function TutorialCard() {
   const left = TUT_STEPS.filter((x) => !done.has(x.id) && (x.tab !== 'galeri' || gallery.galleryOpen(s)));
   if (!left.length) return null;
   const cur = left[0];
+  // sayaç gizli galeri adımlarını yapılmış saymasın: yalnızca gerçekten biten adımlar
+  const doneN = TUT_STEPS.filter((x) => done.has(x.id)).length;
   return (
     <section className="tut-mini">
-      <span className="tut-n">{TUT_STEPS.length - left.length + 1}/{TUT_STEPS.length}</span>
+      <span className="tut-n">{doneN + 1}/{TUT_STEPS.length}</span>
       <button className="go" onClick={() => (open || !cur.tab ? setOpen(!open) : (setOpen(true), setTab(cur.tab as never)))}>
         <Ico icon={NotebookPen} size={14} /> {cur.title}
         {open && <small>{cur.tip}</small>}
