@@ -1,7 +1,7 @@
 import { NameCard } from '../SahaAdi';
-import { clock, gunduz, hourLabel, kompleks, kulup, lig, money, moneyShort, pitch, sube, tesis, weekday, malzeme } from '../../engine';
-import { useEffect, useRef, useState } from 'react';
-import { Building2, Lock, Settings2, Shield, Trophy, Warehouse, X } from 'lucide-react';
+import { career, clock, gunduz, hourLabel, kompleks, kulup, lig, money, moneyShort, pitch, sube, tesis, weekday, malzeme } from '../../engine';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Building2, CircleCheck, ClipboardList, Lock, Settings2, Shield, Trophy, Warehouse, X } from 'lucide-react';
 import { PitchScene } from '../Scene';
 import { AjandaStrip } from '../Ajanda';
 import { isOpen } from '../unlocks';
@@ -12,15 +12,16 @@ import { ClubCard } from '../Kulup';
 import { LigCard, TakimlarCard } from '../Lig';
 import { clean, Ico } from '../icons';
 import { Btn, Card, LogFeed, Overlay } from '../common';
-import { useGame, useS } from '../store';
+import { useGame, useS, type SahaPanel } from '../store';
+import { ActionDock } from '../Tezgah';
 import { TutorialCard } from '../Tutorial';
-import { JobsCard, WeeklyCard } from '../Career';
+import { JobsCard, useJobCheer, WeeklyCard } from '../Career';
 
 
 function Ticker() {
   const s = useS();
   const [i, setI] = useState(0);
-  const [all, setAll] = useState(false);
+  const openHub = useGame((x) => x.openHub);
   const recent = s.log.slice(-4).reverse();
   useEffect(() => { setI(0); }, [s.log.length]);
   useEffect(() => {
@@ -30,13 +31,8 @@ function Ticker() {
   }, [recent.length]);
   const l = recent[i];
   if (!l) return null;
-  if (all) return (
-    <Card title="Son olaylar" right={<button className="icon-btn" onClick={() => setAll(false)} aria-label="Kapat"><Ico icon={X} size={16} /></button>}>
-      <LogFeed entries={s.log} limit={8} />
-    </Card>
-  );
   return (
-    <div className={`ticker ${l.tone}`} onClick={() => setAll(true)}>
+    <div className={`ticker ${l.tone}`} onClick={() => openHub('isler')}>
       <time>{clock(l.minute)}</time>
       <span key={`${l.day}-${l.minute}-${i}`}>{clean(l.text)}</span>
       <button aria-label="Tüm olaylar">Tümü</button>
@@ -172,74 +168,114 @@ function PriceControl() {
   );
 }
 
-type HubTab = 'tesis' | 'lig' | 'kulup' | 'sube';
-let lastHub: HubTab = 'tesis';
+const PANEL_TITLE: Record<SahaPanel, string> = { isler: 'Görevler', tesis: 'Tesisler', lig: 'Lig', kulup: 'Kulüp', sube: 'Kompleks ve şubeler' };
 
-/** Tesisler, kulüp ve şubeler: uzun kaydırma yerine üç sekme */
-function Hub({ onOpen }: { onOpen: (k: string) => void }) {
+/** Sahnenin altındaki yuvarlak simgeler: her biri bir bölümü açar */
+function Places() {
   const s = useS();
-  const [tab, setTab] = useState<HubTab>(lastHub);
-  const pick = (t: HubTab) => { lastHub = t; setTab(t); };
-  const req = useGame((x) => x.hubReq);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!req) return;
-    pick(req.t);
-    setTimeout(() => ref.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
-  }, [req?.n]);
+  const openHub = useGame((x) => x.openHub);
+  const c = s.career;
+  const jobs = c && c.jobsDay === s.day ? c.jobs : [];
+  const done = jobs.filter((j) => j.done).length;
+  const { fresh, cheer } = useJobCheer();
   const worn = (['zemin', 'isik', 'soyunma', 'kantin'] as const).some((k) => s.pitch.facilities[k].condition < 40)
     || tesis.EXTRA_KEYS.some((k) => (tesis.extraOf(s, k)?.condition ?? 100) < 40);
-  const matchToday = kulup.isMatchDay(s);
   const brBad = sube.branches(s).some((b) => b.condition < 40);
-  const all: { k: HubTab; label: string; icon: typeof Shield; locked: boolean; dot?: 'bad' | 'gold' }[] = [
-    { k: 'tesis', label: 'Tesisler', icon: Warehouse, locked: false, dot: worn || malzeme.lowStock(s) ? 'bad' : undefined },
-    { k: 'lig', label: 'Lig', icon: Trophy, locked: false, dot: lig.todayFix(s)?.today ? 'gold' : undefined },
-    { k: 'kulup', label: s.club ? s.club.name : 'Kulüp', icon: Shield, locked: !s.club && !!kulup.clubLocked(s), dot: matchToday ? 'gold' : undefined },
+  const all: { k: SahaPanel; label: string; icon: typeof Shield; locked?: boolean; dot?: 'bad' | 'gold'; count?: string }[] = [
+    { k: 'isler', label: 'Görevler', icon: ClipboardList, count: jobs.length ? `${done}/${jobs.length}` : undefined },
+    { k: 'tesis', label: 'Tesisler', icon: Warehouse, dot: worn || malzeme.lowStock(s) ? 'bad' : undefined },
+    { k: 'lig', label: 'Lig', icon: Trophy, dot: lig.todayFix(s)?.today ? 'gold' : undefined },
+    { k: 'kulup', label: s.club ? s.club.name : 'Kulüp', icon: Shield, locked: !s.club && !!kulup.clubLocked(s), dot: kulup.isMatchDay(s) ? 'gold' : undefined },
     { k: 'sube', label: 'Kompleks', icon: Building2, locked: !sube.branches(s).length && !!sube.branchLocked(s) && !!kompleks.kompleksLocked(s), dot: brBad || (s.pitch.kompleks?.level && s.pitch.kompleks.condition < 40) ? 'bad' : undefined },
   ];
-  // kademeli açılış: henüz zamanı gelmemiş sekmeler görünmez
-  const tabs = all.filter((t) => t.k === 'tesis' || isOpen(s, t.k === 'sube' ? 'kompleks' : t.k));
-  if (!tabs.some((t) => t.k === tab) && tab !== 'tesis') setTimeout(() => pick('tesis'), 0);
+  // kademeli açılış: henüz zamanı gelmemiş bölümler görünmez
+  const items = all.filter((t) => t.k === 'isler' || t.k === 'tesis' || isOpen(s, t.k === 'sube' ? 'kompleks' : t.k));
   return (
-    <>
-      <div className={`hub-tabs ${tabs.length < 2 ? 'solo' : ''}`} role="tablist" ref={ref}>
-        {tabs.map((t) => (
-          <button key={t.k} role="tab" aria-selected={tab === t.k} className={`${tab === t.k ? 'on' : ''} ${t.locked ? 'locked' : ''}`} onClick={() => pick(t.k)}>
-            <Ico icon={t.locked ? Lock : t.icon} size={15} />
-            <span>{t.label}</span>
+    <div className="places">
+      {items.map((t) => (
+        <button key={t.k} data-hub={t.k} className={t.locked ? 'locked' : ''} onClick={() => openHub(t.k)}>
+          <span><Ico icon={t.locked ? Lock : t.icon} size={21} />
             {t.dot && <i className={`dot ${t.dot}`} />}
-          </button>
-        ))}
-      </div>
-      {tab === 'tesis' && <TesisGrid onOpen={onOpen} />}
-      {tab === 'tesis' && <MalzemeCard />}
-      {tab === 'lig' && <><LigCard /><TakimlarCard /></>}
-      {tab === 'kulup' && <ClubCard />}
-      {tab === 'sube' && <><KompleksCard /><BranchesCard /></>}
-    </>
+            {t.count && <i key={t.count} className={`cnt ${done === jobs.length ? 'all' : ''}`}>{t.count}</i>}
+          </span>
+          <small>{t.label}</small>
+          {t.k === 'isler' && fresh.length > 0 && jobs[fresh[0]] && (
+            <em className="job-pop"><Ico icon={CircleCheck} size={16} /> {cheer ? 'Günün işleri bitti!' : career.jobText(jobs[fresh[0]])}</em>
+          )}
+        </button>
+      ))}
+    </div>
   );
 }
 
+/** Bölüm paneli: üst bar ve alt menü görünür kalır, oyun akmaya devam eder */
+function Panel({ k, onOpen }: { k: SahaPanel; onOpen: (k: string) => void }) {
+  const closeHub = useGame((x) => x.closeHub);
+  return (
+    <div className="saha-panel" role="dialog" aria-label={PANEL_TITLE[k]}>
+      <header>
+        <h2>{PANEL_TITLE[k]}</h2>
+        <button className="icon-btn" onClick={closeHub} aria-label="Sahaya dön"><Ico icon={X} size={18} /></button>
+      </header>
+      <div className="saha-panel-b" key={k}>
+        <div className="stack">
+          {k === 'isler' && <><JobsCard /><WeeklyCard /><EventsCard /></>}
+          {k === 'tesis' && <><TesisGrid onOpen={onOpen} /><MalzemeCard /></>}
+          {k === 'lig' && <><LigCard /><TakimlarCard /></>}
+          {k === 'kulup' && <ClubCard />}
+          {k === 'sube' && <><KompleksCard /><BranchesCard /></>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function EventsCard() {
+  const s = useS();
+  return <Card title="Son olaylar"><LogFeed entries={s.log} limit={8} /></Card>;
+}
+
+/** Ana ekran: saha bütün alanı doldurur, bilgiler üstünde yüzer */
 export function SahaView() {
   const [open, setOpen] = useState<string | null>(null);
   const setTab = useGame((x) => x.setTab);
   const openHub = useGame((x) => x.openHub);
+  const panel = useGame((x) => x.panel);
+  // alttaki düğmeler ne kadar yer kaplıyorsa saha o kadar yukarıda dursun
+  const hud = useRef<HTMLDivElement>(null);
+  const [pad, setPad] = useState(150);
+  useLayoutEffect(() => {
+    const el = hud.current;
+    if (!el) return;
+    const upd = () => {
+      setPad(el.offsetHeight);
+      // yüzen düğmeler ve dayının ipuçları da bu yüksekliğin üstünde dursun
+      el.closest<HTMLElement>('.phone')?.style.setProperty('--hud', `${el.offsetHeight}px`);
+    };
+    upd();
+    const ro = new ResizeObserver(upd);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const onPick = (w: string) => {
     if (isTesis(w)) setOpen(w);
     else if (w === 'kompleks') openHub('sube');
+    else if (w === 'galeri') setTab('galeri');
     else if (w === 'kahvehane' || w === 'yikama' || w === 'lastikci') setTab('yatirim');
   };
   return (
-    <div className="stack">
-      <PitchScene onPick={onPick} />
-      <NameCard />
-      <TutorialCard />
-      <Ticker />
-      <AjandaStrip />
-      <WeeklyCard />
-      <JobsCard />
-      <Slots />
-      <Hub onOpen={setOpen} />
+    <div className="saha">
+      <PitchScene onPick={onPick} pad={pad} side={<><NameCard /><AjandaStrip /></>} />
+      <div className="saha-top">
+        <TutorialCard />
+        <Ticker />
+      </div>
+      <div className="saha-hud" ref={hud}>
+        <Places />
+        <Slots />
+      </div>
+      <ActionDock />
+      {panel && <Panel k={panel} onOpen={setOpen} />}
       {open && <TesisSheet k={open as never} onClose={() => setOpen(null)} />}
     </div>
   );

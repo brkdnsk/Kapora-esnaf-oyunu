@@ -36,8 +36,8 @@ export const TOUR: Step[] = [
   { sel: '.overlay .stepper', tap: true, alt: 'Böyle kalsın', text: 'Saat ücretini −100 / +100 ile değiştir. Ucuz koyarsan çok arar ama az kazanırsın; pahalı koyarsan saatler boş kalır.' },
   { sel: '.overlay .price-est', text: 'Bu çubuk, bu fiyatla bu akşamın ne kadar dolacağını tahmin eder. Ayarı her zaman buradan değiştirebilirsin.' },
   { sel: '.overlay .sheet > .btn:last-child', tap: true, text: 'Tamam deyip kapat.' },
-  { sel: '.card.jobs', text: 'Günün işleri. Üçünü de bitirirsen dayından harçlık. Her sabah yenilenir.' },
-  { sel: '.scene', text: 'Sahan burası. Tesise dokunursan bakım yaptırırsın. Ara ara sahnede küçük işler belirir: yetişip dokunursan bahşiş, güven, memnuniyet getirir.' },
+  { sel: '.places button[data-hub="isler"]', text: 'Günün üç işi burada. Üçünü de bitirirsen dayından harçlık. Yanındaki simgelerden tesislerine bakarsın; gün geçtikçe yenileri açılır.' },
+  { sel: '.scene', text: 'Mahallen burası. Sahaya, kantine, soyunma odasına dokunursan bakım yaptırırsın; sokaktaki dükkânlara da dokunabilirsin. Ara ara sahnede küçük işler belirir: yetişip dokunursan bahşiş, güven, memnuniyet getirir.' },
   { sel: '.endday', text: 'Akşam işin bitince günü buradan akıtırsın. Ama hızlı geçerken kapıya gelen müşteriyi, telefonla arayan takımı kaçırırsın.' },
   { sel: '.tb-speed button:nth-child(2)', tap: true, text: 'Hazırsan zamanı başlat: oynat tuşuna bas. Karar kartı çıkınca saat kendiliğinden durur, acele etme. Ben arada uğrarım.' },
 ];
@@ -109,6 +109,8 @@ export function DayiTour() {
   const pw = pr?.width ?? 400;
   const below = box ? box.y + box.h / 2 < ph * 0.5 : false;
   const pad = 6;
+  // sahne gibi büyük hedefte balon dışarıya sığmaz: hedefin içine, alt kenara oturur
+  const inside = !!box && box.h > ph * 0.4;
   // hedef bulunamazsa dokunma adımı da düz anlatıma döner
   const tapping = !!step.tap && !!box;
   const hole = box && { l: box.x - pad, t: box.y - pad, r: box.x + box.w + pad, b: box.y + box.h + pad };
@@ -129,8 +131,8 @@ export function DayiTour() {
         </>
       )}
       <div
-        className={`dayi-bubble ${box ? (below ? 'below' : 'above') : 'center'}`}
-        style={box ? ({ ...(below ? { top: box.y + box.h + pad + 12 } : { bottom: ph - box.y + pad + 12 }), '--ax': `${Math.max(18, Math.min(pw - 50, box.x + box.w / 2 - 19))}px` } as unknown as CSSProperties) : undefined}
+        className={`dayi-bubble ${inside ? 'inside' : box ? (below ? 'below' : 'above') : 'center'}`}
+        style={inside ? { bottom: ph - box!.y - box!.h + 14 } : box ? ({ ...(below ? { top: box.y + box.h + pad + 12 } : { bottom: ph - box.y + pad + 12 }), '--ax': `${Math.max(18, Math.min(pw - 50, box.x + box.w / 2 - 19))}px` } as unknown as CSSProperties) : undefined}
         key={rehber}
       >
         <DayiFace />
@@ -170,7 +172,7 @@ export const TIPS: Tip[] = [
   { id: 'sabah', when: (s) => s.day === 1 && s.minute >= 9 * 60, text: 'Sabahları saha boş olur, asıl kalabalık akşam. Boş vakitte sahaya bir bakım yaptır, Cemil\'le de bir tanış.' },
   { id: 'aksam', when: (s) => s.day === 1 && s.minute >= 19 * 60, text: 'İşte maç saati! Takımlar geldi, kantin de işler. Gözün sahada olsun; maç arası kavga da çıkar, bahşiş de.' },
   { id: 'gece', when: (s) => s.day === 1 && s.minute >= 22 * 60 + 30, text: 'Gün bitiyor. Gece senetler düşer, sonra rapor gelir: nereden kazandın, nereye gitti, hepsi orada.' },
-  { id: 'hafta', when: (s) => s.day === 3 && !!s.weekly, text: 'Saha sekmesinin üstünde bu haftanın üç hedefi var. Üçünü birden bitirirsen sandık açarsın; içinden forma, bayrak çıkar.' },
+  { id: 'hafta', when: (s) => s.day === 3 && !!s.weekly, text: 'Sahanın altındaki Görevler simgesinde bu haftanın üç hedefi var. Üçünü birden bitirirsen sandık açarsın; içinden forma, bayrak çıkar.' },
   { id: 'isler', when: (s) => s.day >= 2 && s.minute >= 12 * 60, text: 'İşler sekmesine bir bak: bölüm hedefin orada, Dayı\'nın kasası da. Dükkânlar birkaç gün sonra açılır; ama önce senetleri düşün, borçla büyüyen batar.' },
 ];
 

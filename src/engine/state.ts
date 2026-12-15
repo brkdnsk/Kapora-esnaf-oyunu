@@ -14,12 +14,6 @@ import { ensureTeams } from './systems/takim';
 import { galleryMorning } from './systems/gallery';
 import { makeStaff } from './systems/staff';
 
-export const SCENARIO_INTRO = [
-  'Dayından devraldığın tek sahalı halı saha artık senin. Çarşıdaki küçük oto galeriyi de 3. gün sana bırakacak.',
-  'Ama mirasın yanında senetleri de geldi: dayın son aldığı aracın senetleri, kooperatif taksiti ve lastikçiye borç. Saha zemini yorgun, sahacı Cemil huysuz; galeride ilanı haftalardır duran bir sedan bekliyor.',
-  'Kasada üç kuruş var. Önce ilk 30 günü atlat: senetleri çevir, protestoya düşme, esnaf içinde adını koru. Sonra büyü: oyun sen batana kadar sürer.',
-];
-
 function regularTeams(): Team[] {
   const t = (id: string, name: string, captain: string, weekday: number, hour: number, price: number, reliability: number, satisfaction: number): Team => ({
     id, name, captain, regular: true, weekday, hour, price, reliability, satisfaction, active: true,

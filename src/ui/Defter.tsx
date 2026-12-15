@@ -46,18 +46,3 @@ export function DefterSheet({ onClose }: { onClose: () => void }) {
     </div>
   );
 }
-
-/** Giriş ekranındaki defter düğmesi */
-export function DefterButton() {
-  const [open, setOpen] = useState(false);
-  const d = loadDefter();
-  const affordable = defter.PERKS.some((p) => !d.owned.includes(p.id) && d.points >= p.cost);
-  return (
-    <>
-      <button className={`btn ghost defter-btn ${affordable ? 'glow' : ''}`} onClick={() => setOpen(true)}>
-        <Ico icon={BookMarked} size={16} /> Usta defteri · {d.points} puan{d.owned.length ? ` · ${d.owned.length} avantaj` : ''}
-      </button>
-      {open && <DefterSheet onClose={() => setOpen(false)} />}
-    </>
-  );
-}

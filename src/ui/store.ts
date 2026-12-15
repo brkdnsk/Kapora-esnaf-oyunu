@@ -62,6 +62,8 @@ function newLogs(prev: GameState, next: GameState): LogEntry[] {
 }
 
 export type Tab = 'saha' | 'galeri' | 'kasa' | 'yatirim' | 'ekip';
+/** Saha ekranındaki bölümler: alttaki simgelerden açılır */
+export type SahaPanel = 'isler' | 'tesis' | 'lig' | 'kulup' | 'sube';
 export interface Coin { id: number; amount: number; from: Tab }
 /** Gelir kalemi hangi sekmeden geldi: para o sekmenin düğmesinden kasaya uçar */
 const COIN_FROM: Partial<Record<TxCategory, Tab>> = {
@@ -166,9 +168,10 @@ interface Store {
   /** Biten oyun yeni rekor mu */
   newRecord: boolean;
   setMenu: (v: boolean) => void;
-  /** Tanıtım kartından gelen istek: Saha'da hangi bölüm açılsın, editör açılsın mı */
-  hubReq: { t: 'tesis' | 'lig' | 'kulup' | 'sube'; n: number } | null;
-  openHub: (t: 'tesis' | 'lig' | 'kulup' | 'sube') => void;
+  /** Saha'da sahnenin üstünde açık olan bölüm (null: yalnızca saha görünür) */
+  panel: SahaPanel | null;
+  openHub: (t: SahaPanel) => void;
+  closeHub: () => void;
   dolapReq: number;
   openDolap: () => void;
   dispatch: (a: Action) => void;
@@ -197,6 +200,16 @@ function save(s: GameState | null) {
     else localStorage.removeItem(SAVE_KEY);
   } catch {
     /* kayıt yapılamazsa oyun yine çalışır */
+  }
+}
+
+/** Kayıtlı oyuna bakar ama başlatmaz: açılış ekranı oyuncunun kendi sahasını gösterir */
+export function peekSave(): GameState | null {
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY) ?? 'null') as GameState | null;
+    return s?.version === 3 ? upgradeSave(s) : null;
+  } catch {
+    return null;
   }
 }
 
@@ -275,8 +288,9 @@ export const useGame = create<Store>((set, get) => ({
   newRecord: false,
   defterGain: 0,
   setMenu: (menu) => set({ menu, ff: menu ? false : get().ff }),
-  hubReq: null,
-  openHub: (t) => set({ hubReq: { t, n: (get().hubReq?.n ?? 0) + 1 } }),
+  panel: null,
+  openHub: (panel) => set({ panel }),
+  closeHub: () => set({ panel: null }),
   dolapReq: 0,
   openDolap: () => set({ dolapReq: get().dolapReq + 1 }),
   dispatch: (a) => {
@@ -328,14 +342,14 @@ export const useGame = create<Store>((set, get) => ({
     if (nm.length >= 2) s.sahaAdi = nm;
     const reh = loadReh();
     // ilk oyunda dayı turu; sonraki oyunlarda ilk günlerin lafları yeniden başlar (kapatılmadıysa)
-    set({ state: s, tab: 'saha', speed: 1, ff: false, toasts: [], tut: [], tutHidden: false, rehber: reh.tourDone && reh.tourV === TOUR_V ? null : 0, tipsSeen: [], tip: null });
+    set({ state: s, tab: 'saha', panel: null, speed: 1, ff: false, toasts: [], tut: [], tutHidden: false, rehber: reh.tourDone && reh.tourV === TOUR_V ? null : 0, tipsSeen: [], tip: null });
     saveReh({ ...reh, tipsSeen: [] });
     saveTut({ tut: [], tutHidden: false, seenHints: get().seenHints });
     save(s);
   },
   startDemo: () => {
     const s = demoState();
-    set({ state: s, tab: 'saha', speed: 1, ff: false, toasts: [], tutHidden: true });
+    set({ state: s, tab: 'saha', panel: null, speed: 1, ff: false, toasts: [], tutHidden: true });
     save(s);
   },
   hasSave: () => {
@@ -371,14 +385,14 @@ export const useGame = create<Store>((set, get) => ({
   },
   loadState: (s) => {
     upgradeSave(s);
-    set({ state: s, tab: 'saha', ff: false, menu: false, welcome: true });
+    set({ state: s, tab: 'saha', panel: null, ff: false, menu: false, welcome: true });
     save(s);
   },
   welcome: false,
   closeWelcome: () => set({ welcome: false }),
-  quit: () => set({ state: null, ff: false, menu: false, ask: null, careerOpen: false, lifeOpen: false, tezgahOpen: false, miniOpen: null, rankUp: null }),
+  quit: () => set({ state: null, panel: null, ff: false, menu: false, ask: null, careerOpen: false, lifeOpen: false, tezgahOpen: false, miniOpen: null, rankUp: null }),
   setTab: (tab) => {
-    set({ tab, newTabs: get().newTabs.filter((t) => t !== tab) });
+    set({ tab, panel: null, newTabs: get().newTabs.filter((t) => t !== tab) });
     if (tab === 'kasa' || tab === 'ekip' || tab === 'galeri') get().markTut(tab);
   },
   setSpeed: (speed) => set({ speed }),

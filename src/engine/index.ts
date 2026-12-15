@@ -1,7 +1,7 @@
 export * from './types';
 export * from './constants';
 export * from './format';
-export { newGame, SCENARIO_INTRO, upgradeSave } from './state';
+export { newGame, upgradeSave } from './state';
 export { step, type Action } from './reducer';
 export { getEventView, type EventView } from './events';
 export * as pitch from './systems/pitch';

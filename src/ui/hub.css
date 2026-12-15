@@ -4,27 +4,6 @@
    aynı renk değişkenlerini kullanır; açık temada da çalışır.
    ═══════════════════════════════════════════════════════════ */
 
-/* ─── alt sekmeler ─── */
-.hub-tabs {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
-  position: sticky; top: -10px; z-index: 3; padding: 6px 0 2px; margin-bottom: -2px;
-  background: linear-gradient(var(--phone) 78%, transparent);
-}
-.hub-tabs button {
-  position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-width: 0;
-  padding: 11px 4px; border-radius: 13px; border: 1px solid var(--card-line); background: var(--card-bg);
-  color: var(--muted); font: 800 13.5px var(--head-font); text-transform: uppercase; letter-spacing: .02em; cursor: pointer;
-  transition: background .15s, color .15s, transform .08s;
-}
-.hub-tabs button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hub-tabs button:active { transform: scale(.97); }
-.hub-tabs button.on { background: linear-gradient(180deg, var(--gold), var(--gold-2)); color: var(--gold-ink); border-color: transparent; box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--gold) 70%, transparent); }
-.hub-tabs button.locked:not(.on) { opacity: .6; }
-.hub-tabs .dot { position: absolute; top: 6px; right: 7px; width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 0 2px var(--card-bg); }
-.hub-tabs .dot.bad { background: var(--bad); }
-.hub-tabs .dot.gold { background: var(--gold); animation: hubPulse 1.4s ease-in-out infinite; }
-.hub-tabs button.on .dot { box-shadow: 0 0 0 2px var(--gold); }
-.hub-tabs button.on .dot.gold { background: var(--gold-ink); }
 @keyframes hubPulse { 50% { transform: scale(1.35); } }
 
 /* ─── ortak başlık ─── */
@@ -323,7 +302,7 @@
 
 .demo-btn { border-style: dashed !important; }
 
-@media (prefers-reduced-motion: reduce) { .hub-tabs .dot.gold { animation: none; } .ring-fg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ring-fg { transition: none; } }
 .squad.market li .buy2 { flex-direction: row; align-items: center; justify-content: space-between; }
 .squad.market li .buy2 > div { flex-direction: row; }
 .squad.market li .buy2 .btn { min-width: 74px; }
@@ -541,8 +520,6 @@ html.lite .sheet, html.lite .card { backdrop-filter: none !important; box-shadow
 .scene .k-dot { animation: kDot 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * -0.6s); }
 @keyframes kDot { 50% { transform: translate(4px, -2px); } }
 .lite .scene .k-dot { animation: none; }
-.scene.kx .scene-cap { left: 50%; transform: translateX(-50%); max-width: 64%; font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
-.scene.kx .scene-cap b { font-size: 12.5px; }
 
 /* ── Haftalık sandık şeridi ── */
 .week-chest { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 7px 10px; border-radius: 10px; background: var(--panel-2); color: var(--muted); }
@@ -560,7 +537,6 @@ html.lite .sheet, html.lite .card { backdrop-filter: none !important; box-shadow
   background: #0b130ecc; color: #d9e4dc; cursor: pointer; backdrop-filter: blur(3px); }
 .scene-paint.gift { background: linear-gradient(180deg, var(--gold), var(--gold-2)); color: var(--gold-ink); animation: hubPulse 1.4s ease-in-out infinite; }
 .scene-paint i { position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--bad); color: #fff; font: 800 10.5px/16px var(--body-font); font-style: normal; text-align: center; }
-.scene-biz { right: 48px; }
 .wc-open { margin-left: auto; border: 0; border-radius: 8px; padding: 4px 10px; background: var(--gold); color: var(--gold-ink); font: 800 12px var(--body-font); cursor: pointer; }
 .dolap { gap: 6px; }
 .dolap .sec { margin: 10px 0 4px; }
@@ -720,7 +696,6 @@ html.lite .sheet, html.lite .card { backdrop-filter: none !important; box-shadow
 .album .al-slot { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 8px 4px; border-radius: 10px; background: var(--panel-2); border: 1px dashed rgba(255,255,255,0.1); color: var(--muted); text-align: center; }
 .album .al-slot small { font-size: 10px; line-height: 1.2; }
 .album .al-slot.has { border-style: solid; border-color: rgba(245, 190, 80, 0.5); color: var(--gold); background: rgba(245, 190, 80, 0.08); }
-.hub-tabs.solo { display: none; }
 
 /* kasa akarken parlama, gün sonu sayacı */
 .stat.cash.flow-up b { color: var(--good); text-shadow: 0 0 10px color-mix(in srgb, var(--good) 55%, transparent); transition: color .15s; }

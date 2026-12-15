@@ -20,7 +20,7 @@ const INTROS: Intro[] = [
   {
     id: 'yeni_lig', icon: '🏆', title: 'Yeni: Mahalle takımları ve lig',
     when: (s) => s.day >= Math.max(LIG_MIN_DAY, 4), used: (s) => !!s.lig,
-    text: () => `Sahana gelen takımların çoğu artık tanıdık: her birinin kaptanı, huyu ve sadakati var. Saha sekmesindeki Lig bölümünden onları görebilir, ${money(LIG_COST)} ile Mahalle Ligi kurabilirsin: 6 takım 15 akşam boyunca senin sahanda oynar.`,
+    text: () => `Sahana gelen takımların çoğu artık tanıdık: her birinin kaptanı, huyu ve sadakati var. Sahanın altındaki Lig simgesinden onları görebilir, ${money(LIG_COST)} ile Mahalle Ligi kurabilirsin: 6 takım 15 akşam boyunca senin sahanda oynar.`,
   },
   {
     id: 'yeni_mevsim', icon: '☀️', title: 'Mevsim değişti',
@@ -30,17 +30,17 @@ const INTROS: Intro[] = [
   {
     id: 'yeni_kompleks', icon: '🏟️', title: 'Yeni: İkinci saha kurabilirsin',
     when: (s) => !kompleksLocked(s), used: (s) => (s.pitch.kompleks?.level ?? 0) > 0,
-    text: () => `Akşamları ana saha dolunca takımlar geri dönüyor. Saha sekmesindeki Kompleks bölümünden ${money(LEVELS[0].cost)} ile ikinci saha, sonra kapalı saha kurabilirsin. Ek sahalar taşan takımlarla dolar, gece kasana yazılır.`,
+    text: () => `Akşamları ana saha dolunca takımlar geri dönüyor. Sahanın altındaki Kompleks simgesinden ${money(LEVELS[0].cost)} ile ikinci saha, sonra kapalı saha kurabilirsin. Ek sahalar taşan takımlarla dolar, gece kasana yazılır.`,
   },
   {
     id: 'yeni_sube', icon: '🏙️', title: 'Yeni: Şube açabilirsin',
     when: (s) => !branchLocked(s), used: (s) => (s.branches?.length ?? 0) > 0,
-    text: () => 'Artık başka semtlerde şube açabilirsin. Şubeyi bir müdür işletir, gece cirosu kasana gelir; sen yalnızca büyük kararları verirsin. Saha sekmesinde, Kompleks bölümünde.',
+    text: () => 'Artık başka semtlerde şube açabilirsin. Şubeyi bir müdür işletir, gece cirosu kasana gelir; sen yalnızca büyük kararları verirsin. Sahanın altındaki Kompleks simgesinde.',
   },
   {
     id: 'yeni_kulup', icon: '🛡️', title: 'Yeni: Kendi takımını kur',
     when: (s) => !clubLocked(s), used: (s) => !!s.club,
-    text: () => 'Artık kendi amatör kulübünü kurabilirsin. Mahalle çocuklarıyla zayıf başlarsın; transferle güçlenip lig lig yükselirsin. Çarşamba ve pazar 15:00\'te maça çıkarsın. Saha sekmesindeki Kulüp bölümünde.',
+    text: () => 'Artık kendi amatör kulübünü kurabilirsin. Mahalle çocuklarıyla zayıf başlarsın; transferle güçlenip lig lig yükselirsin. Çarşamba ve pazar 15:00\'te maça çıkarsın. Sahanın altındaki Kulüp simgesinde.',
   },
   {
     id: 'yeni_sandik', icon: '🎁', title: 'Haftalık sandık kazandın',
@@ -50,7 +50,7 @@ const INTROS: Intro[] = [
   {
     id: 'yeni_sonsuz', icon: '♾️', title: 'Haftanın hedefleri',
     when: (s) => !!s.endless && s.day >= 3,
-    text: () => 'Her hafta üç hedef çıkar (Saha sekmesinin üstünde); her biri para ve puan verir, üçü birden sandık. Oyun 30. günde bitmez: bölümler hedeftir, her 30 günde mevsim döner, kira zamlanır ve yeni senetler gelir. Batana kadar ne kadar büyüyebilirsin?',
+    text: () => 'Her hafta üç hedef çıkar (sahanın altındaki Görevler simgesinde); her biri para ve puan verir, üçü birden sandık. Oyun 30. günde bitmez: bölümler hedeftir, her 30 günde mevsim döner, kira zamlanır ve yeni senetler gelir. Batana kadar ne kadar büyüyebilirsin?',
   },
 
 ];

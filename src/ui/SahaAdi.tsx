@@ -39,7 +39,7 @@ export function NameSheet({ onClose }: { onClose: () => void }) {
   );
 }
 
-/** Adı olmayan (eski) kayıtlarda Saha sekmesinde çıkan hatırlatma */
+/** Adı olmayan (eski) kayıtlarda sahnenin üstünde çıkan hatırlatma */
 export function NameCard() {
   const s = useS();
   const [open, setOpen] = useState(false);

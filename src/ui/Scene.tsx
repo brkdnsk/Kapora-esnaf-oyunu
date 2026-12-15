@@ -1,27 +1,30 @@
 import { AnlikLayer } from './Anlik';
-import { useEffect, useRef, useState } from 'react';
-import { gunduz, hourLabel, kulup, pitch, weekday, type ExtraKey, type GameState, sponsor } from '../engine';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { gallery, gunduz, hourLabel, kulup, mevsim, pitch, weekday, type ExtraKey, type GameState, sponsor } from '../engine';
 import { useGame, useS } from './store';
 import { sfx } from './sfx';
 import { Gift, Paintbrush } from 'lucide-react';
 import { Ico } from './icons';
 import { Banner, bannerText, DolapSheet, flagPath } from './Dolap';
 import { useStil } from './stil';
+import { mix, Sky, skyAt, Street, W, Weather, type Shop } from './World';
 
 /**
- * Ana sayfadaki canlı saha. Hafif yukarıdan bakış (yamuk saha), gündüz sahacı ve
- * çocuklar, akşam maç, gece projektör ışığı. Satın alınan her tesis sahnede görünür.
+ * Oyunun dünyası: mahalle sokağı, saha ve tesis binaları bulunduğu alanı doldurur.
+ * Hafif yukarıdan bakış (yamuk saha), gündüz sahacı ve çocuklar, akşam maç, gece
+ * projektör ışığı. Satın alınan her tesis ve açılan her dükkân sahnede görünür.
  */
 
-const W = 360, H = 250;
-// sahanın yamuk köşeleri
-const TOP = 62, BOT = 196, TL = 78, TR = 282, BL = 30, BR = 330;
-function P(u: number, v: number): [number, number] {
+// sahanın yamuk köşeleri; alt kenar (BOT) ekranın boyuna göre değişir
+const TOP = 62, TL = 78, TR = 282, BL = 30, BR = 330;
+const makeP = (BOT: number) => (u: number, v: number): [number, number] => {
   const y = TOP + v * (BOT - TOP);
   const xl = TL + (BL - TL) * v, xr = TR + (BR - TR) * v;
   return [xl + u * (xr - xl), y];
-}
-const depth = (v: number) => 1.05 + 0.4 * v;
+};
+/** Sahnenin altında kalan binaların yüksekliği ve sokağın üstünde görünmesi gereken pay */
+const FOOT = 56, HEAD = 112;
+const depth = (v: number) => 1.15 + 0.6 * v;
 
 const KITS = ['#f3c94b', '#ff6355', '#5fb3ff', '#f4f4f4', '#b18cff', '#44d27a', '#ff9f43', '#1f2a24'];
 function kitOf(name: string, salt = 0) {
@@ -34,8 +37,36 @@ export const ext = (s: GameState, k: ExtraKey) => s.pitch.extras?.[k]?.level ?? 
 
 interface Mover { u: number; v: number; tu: number; tv: number; side: 0 | 1; role: number }
 
-export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
-  const s = useS();
+interface SceneProps {
+  onPick?: (what: string) => void;
+  /** Açılış ekranı: kayıttaki ya da örnek oyunun sahası, düğmesiz ve sessiz */
+  preview?: GameState;
+  /** Alttaki düğmelerin kapladığı yükseklik (piksel) */
+  pad?: number;
+  /** Sahanın solundaki boş çimde duran küçük bilgiler */
+  side?: ReactNode;
+}
+
+export function PitchScene({ onPick, preview, pad = 0, side }: SceneProps) {
+  const game = useS();
+  const s = preview ?? game;
+  const bare = !!preview;
+  const box = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 375, h: 580 });
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const upd = () => { if (el.clientWidth && el.clientHeight) setSize({ w: el.clientWidth, h: el.clientHeight }); };
+    upd();
+    const ro = new ResizeObserver(upd);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const H = Math.round((size.h / size.w) * W);
+  const padU = Math.round((pad / size.w) * W);
+  const BOT = Math.max(152, Math.min(290, H - HEAD - FOOT - padU));
+  const y0 = BOT + FOOT + padU - H;
+  const P = useMemo(() => makeP(BOT), [BOT]);
   const st = useStil((x) => x.stil);
   const [dolap, setDolap] = useState(false);
   const dolapReq = useGame((x) => x.dolapReq);
@@ -62,11 +93,21 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
   const queue = live ? Math.min(7, 1 + kantinLv + (s.pitch.kantinBoostDays > 0 ? 2 : 0) + (e('tribun') ? 2 : 0)) : night ? Math.min(2, kantinLv) : 0;
   const cars = Math.min(8, (live ? 4 : night ? 2 : 1) + e('otopark') * 2);
   const crowd = live && e('tribun') ? 10 + e('tribun') * 8 : 0;
-  const grass = `hsl(${118 + q / 10}, ${28 + q / 3.2}%, ${night ? 20 + q / 12 : 26 + q / 9}%)`;
+  const { dark } = skyAt(s.minute);
+  const grass = `hsl(${118 + q / 10}, ${28 + q / 3.2}%, ${36 + q / 9 - dark * 14}%)`;
   const kLv = s.pitch.kompleks?.level ?? 0;
   const kBuild = s.pitch.kompleks?.building;
   const kBusy = !!live || (night && s.pitch.slots.some((x) => x.status === 'rezerve' || x.status === 'oynaniyor'));
-  const bizOwned = (['kahvehane', 'yikama', 'lastikci'] as const).filter((b) => (s.biz?.[b]?.level ?? 0) > 0);
+  const has = (b: 'kahvehane' | 'yikama' | 'lastikci') => (s.biz?.[b]?.level ?? 0) > 0;
+  const galeri = bare || gallery.galleryOpen(s);
+  const shops: Shop[] = [
+    { id: 'kahvehane', x: 10, w: 62, label: 'KAHVEHANE', color: '#a8562f', open: has('kahvehane') },
+    { id: 'galeri', x: 88, w: 112, label: 'OTO GALERİ', color: '#b8392e', open: galeri, cars: s.gallery.vehicles.filter((v) => v.status !== 'satildi').length },
+    { id: 'yikama', x: 214, w: 66, label: 'OTO YIKAMA', color: '#2f78b8', open: has('yikama') },
+    { id: 'lastikci', x: 290, w: 62, label: 'LASTİKÇİ', color: '#3f7f4a', open: has('lastikci') },
+  ];
+  const wet = s.pitch.rainTonight && s.minute >= 16 * 60;
+  const weather = wet ? (mevsim.mevsimOf(s) === 'kis' ? 'kar' : 'yagmur') : null;
 
   // --- hareket: oyuncular, top, gol ---
   const svg = useRef<SVGSVGElement>(null);
@@ -112,7 +153,7 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
           nextGoal = now + 9000 + Math.random() * 9000;
           nextPass = now + 1600;
           // ses: şut ve file (hızlı geçerken ya da arka planda susar)
-          const audible = mode === 'match' && !document.hidden && !useGame.getState().ff;
+          const audible = !bare && !document.hidden && !useGame.getState().ff;
           if (audible) sfx.kick();
           setTimeout(() => { setGoal({ k: now, side }); if (audible) sfx.net(); }, 450);
         } else if (now > nextPass) {
@@ -159,8 +200,10 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
     const vis = () => { if (!document.hidden) { last = performance.now(); raf = requestAnimationFrame(tick); } };
     document.addEventListener('visibilitychange', vis);
     return () => { cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', vis); };
-  }, [mode, live?.hour]);
+  }, [mode, live?.hour, P, bare]);
 
+  /** Sahne koordinatındaki yüksekliğin ekrandaki yeri */
+  const at = (y: number) => `${((y - y0) / H) * 100}%`;
   const pick = (w: string) => () => onPick?.(w);
   const n = mode === 'match' ? 10 : mode === 'school' ? 7 : 2;
   const corners: [number, number, number][] = [[TL - 14, TOP - 6, 0.8], [TR + 14, TOP - 6, 0.8], [BL - 16, BOT + 10, 1], [BR + 16, BOT + 10, 1]];
@@ -169,42 +212,38 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
   const [cx, cy] = P(0.5, 0.5);
 
   return (
-    <div className={`scene ${night ? 'night' : dusk ? 'dusk' : 'day'} ${live ? 'live' : ''} ${kLv ? 'kx' : ''}`}>
-      <svg ref={svg} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={live ? `${live.teamName} sahada` : 'Halı saha'}>
+    <div ref={box} className={`scene ${bare ? 'bare' : ''} ${night ? 'night' : dusk ? 'dusk' : 'day'} ${live ? 'live' : ''} ${kLv ? 'kx' : ''}`}>
+      <svg ref={svg} viewBox={`0 ${y0} ${W} ${H}`} preserveAspectRatio="xMidYMax slice" role="img" aria-label={live ? `${live.teamName} sahada` : 'Halı saha'}>
         <defs>
-          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={night ? '#07100b' : dusk ? '#2a2316' : '#16251b'} />
-            <stop offset="1" stopColor={night ? '#0d1a12' : '#1b2c20'} />
-          </linearGradient>
           <radialGradient id="beam" cx="0.5" cy="0.5" r="0.5">
             <stop offset="0" stopColor="#ffe9a8" stopOpacity={isik >= 2 ? 0.34 : 0.26} />
             <stop offset="1" stopColor="#ffe9a8" stopOpacity="0" />
           </radialGradient>
-          <pattern id="stripes" width="24" height="250" patternUnits="userSpaceOnUse">
-            <rect width="12" height="250" fill="#ffffff" opacity="0.045" />
+          <pattern id="stripes" width="24" height="420" patternUnits="userSpaceOnUse">
+            <rect width="12" height="420" fill="#ffffff" opacity="0.045" />
           </pattern>
           <clipPath id="fieldclip"><path d={fieldPath} /></clipPath>
         </defs>
-        <rect width={W} height={H} fill="url(#sky)" />
+        <Sky y0={y0} min={s.minute} />
+        <rect x="-40" y="0" width={W + 80} height={BOT + FOOT + padU + 10} fill="#6f8a58" />
+        {/* yürüyüş yolu ve otopark zemini */}
+        <path d={`M-40,${BOT + 12} H${W + 40} V${BOT + FOOT + padU + 10} H-40 Z`} fill="#a99f86" />
+        <path d={`M-40,${BOT + 12} H${W + 40}`} stroke="#fff" strokeOpacity="0.25" strokeWidth="1.5" />
+        {Array.from({ length: 16 }, (_, i) => <path key={i} d={`M${(i * 67 + 9) % 70 + (i % 2 ? 290 : -4)},${70 + ((i * 41) % Math.max(60, BOT - 80))} l2,-5 l2,5 l2,-4 l1.5,4 z`} fill="#4f7041" />)}
+        <rect x="-40" y="0" width={W + 80} height={BOT + FOOT + padU + 10} fill="#0a1226" opacity={dark * 0.86} />
+        <Street shops={shops} min={s.minute} onPick={onPick} />
 
-        {/* arka plan: şehir silueti ya da tribün */}
+        {/* tribün */}
         {e('tribun') ? (
           <g className="tribune" onClick={pick('tribun')}>
             {[0, 1, 2].map((r) => (
-              <rect key={r} x={TL - 20 + r * 4} y={14 + r * 12} width={TR - TL + 40 - r * 8} height={11} rx="2" fill={r % 2 ? '#2b3b30' : '#33463a'} />
+              <rect key={r} x={TL - 20 + r * 4} y={22 + r * 11} width={TR - TL + 40 - r * 8} height={11} rx="2" fill={r % 2 ? '#2b3b30' : '#33463a'} />
             ))}
             {Array.from({ length: crowd }).map((_, i) => (
-              <circle key={i} className="fan" cx={TL - 12 + ((i * 37) % (TR - TL + 24))} cy={20 + (i % 3) * 12} r="3.2" fill={KITS[i % 6]} style={{ ['--i' as string]: i % 7 }} />
+              <circle key={i} className="fan" cx={TL - 12 + ((i * 37) % (TR - TL + 24))} cy={27 + (i % 3) * 11} r="3.2" fill={KITS[i % 6]} style={{ ['--i' as string]: i % 7 }} />
             ))}
           </g>
-        ) : (
-          <g opacity="0.55">
-            {[[20, 28], [52, 18], [84, 34], [250, 22], [286, 30], [318, 16]].filter(([x]) => !(kLv >= 1 && x < 70) && !(kLv >= 2 && x > 290)).map(([x, h], i) => (
-              <rect key={i} x={x} y={52 - h} width="26" height={h} fill="#0a140e" />
-            ))}
-            {night && [[28, 34], [60, 26], [292, 38], [324, 24]].map(([x, y], i) => <rect key={i} x={x} y={y} width="4" height="4" fill="#f3c94b" opacity="0.6" />)}
-          </g>
-        )}
+        ) : null}
 
         {/* kompleks: ikinci açık saha (sol) ve balonlu kapalı saha (sağ) */}
         {kLv >= 1 && (
@@ -258,10 +297,10 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
         {/* saha */}
         <g onClick={pick('zemin')}>
           <path d={fieldPath} fill={grass} />
-          <g clipPath="url(#fieldclip)"><rect width={W} height={H} fill="url(#stripes)" /></g>
+          <g clipPath="url(#fieldclip)"><rect width={W} height={420} fill="url(#stripes)" /></g>
           <path d={fieldPath} fill="none" stroke="#fff" strokeOpacity="0.75" strokeWidth="1.6" />
           <line x1={(TL + TR) / 2} y1={TOP} x2={(BL + BR) / 2} y2={BOT} stroke="#fff" strokeOpacity="0.7" strokeWidth="1.4" />
-          <ellipse cx={cx} cy={cy} rx="24" ry="15" fill="none" stroke="#fff" strokeOpacity="0.7" strokeWidth="1.4" />
+          <ellipse cx={cx} cy={cy} rx="26" ry={(BOT - TOP) * 0.12} fill="none" stroke="#fff" strokeOpacity="0.7" strokeWidth="1.4" />
           {/* ceza sahaları */}
           {[0, 1].map((sd) => {
             const u0 = sd ? 0.86 : 0, u1 = sd ? 1 : 0.14;
@@ -283,6 +322,9 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
           {Array.from({ length: n }).map((_, i) => (
             <g key={`${mode}-${i}`} className="mv">
               <ellipse cx="0" cy="1" rx="4" ry="1.6" fill="#000" opacity="0.3" />
+              <g className="legs" style={{ ['--i' as string]: i }} stroke="#1d2420" strokeWidth="1.7" strokeLinecap="round">
+                <line x1="-1.2" y1="-2.5" x2="-1.4" y2="0.8" /><line x1="1.2" y1="-2.5" x2="1.4" y2="0.8" />
+              </g>
               {mode === 'idle' && i === 0 ? (
                 <>
                   <rect x="-2.5" y="-9" width="5" height="9" rx="2" fill="#5fb3ff" />
@@ -326,16 +368,22 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
         ))}
 
         {/* alt şerit: soyunma, kantin, ek binalar */}
-        <g className="buildings">
+        <g className="buildings" transform={`translate(0 ${-(BOT + 18) * 0.2}) scale(1.2)`}>
           <g onClick={pick('soyunma')}>
-            <rect x="6" y={BOT + 18} width="46" height="26" rx="3" fill="#24332a" stroke="#34473b" />
-            <text x="29" y={BOT + 34} textAnchor="middle" className="sc-lbl">Soyunma</text>
+            <rect x="6" y={BOT + 18} width="46" height="26" rx="2" fill={mix('#e4dac2', '#3c4152', dark)} />
+            <rect x="4.5" y={BOT + 16} width="49" height="4" rx="1" fill={mix('#7c8f9a', '#2a3346', dark)} />
+            <rect x="9" y={BOT + 22} width="40" height="9.5" rx="1.5" fill="#2f6f8f" />
+            <text x="29" y={BOT + 29.4} textAnchor="middle" className="sc-lbl b">Soyunma</text>
+            <rect x="13" y={BOT + 34} width="8" height="10" fill={night ? '#ffdf94' : '#6d8794'} /><rect x="37" y={BOT + 34} width="8" height="10" fill={night ? '#ffdf94' : '#6d8794'} />
             {e('dus') > 0 && (live || night) && [0, 1, 2].map((i) => <circle key={i} className="steam" cx={18 + i * 9} cy={BOT + 14} r="3" fill="#fff" style={{ ['--i' as string]: i }} />)}
           </g>
           <g onClick={pick('kantin')}>
-            <rect x="58" y={BOT + 18} width="50" height="26" rx="3" fill="#2d2a1c" stroke="#4a4426" />
-            <path d={`M56,${BOT + 18} h54 l-4,-6 h-46 z`} fill="#f3c94b" />
-            <text x="83" y={BOT + 36} textAnchor="middle" className="sc-lbl gold">Kantin</text>
+            <rect x="58" y={BOT + 18} width="50" height="26" rx="2" fill={mix('#f0dfb4', '#4d4636', dark)} />
+            <rect x="63" y={BOT + 31} width="40" height="8" fill={night ? '#ffdf94' : '#7a5b34'} />
+            <path d={`M55,${BOT + 22} l4,-8 h48 l4,8 z`} fill="#f3c94b" />
+            {[0, 1, 2, 3].map((i) => <path key={i} d={`M${62 + i * 12.5},${BOT + 22} l1.5,-8 h6 l1,8 z`} fill="#fff" opacity="0.75" />)}
+            <rect x="64" y={BOT + 21} width="38" height="9.5" rx="1.5" fill="#b8392e" />
+            <text x="83" y={BOT + 28.4} textAnchor="middle" className="sc-lbl b">Kantin</text>
             {Array.from({ length: queue }).map((_, i) => (
               <g key={i} className="queuer" style={{ ['--i' as string]: i }} transform={`translate(${116 + i * 9} ${BOT + 40})`}>
                 <rect x="-2.4" y="-8" width="4.8" height="7" rx="2" fill={KITS[(i + 2) % KITS.length]} />
@@ -345,8 +393,8 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
           </g>
           {e('fizyo') > 0 && (
             <g onClick={pick('fizyo')}>
-              <rect x={W - 150} y={BOT + 22} width="34" height="22" rx="3" fill="#1f2d36" stroke="#2f4552" />
-              <path d={`M${W - 135},${BOT + 27} h4 v4 h4 v4 h-4 v4 h-4 v-4 h-4 v-4 h4 z`} fill="#44d27a" />
+              <rect x={W - 138} y={BOT + 22} width="34" height="22" rx="3" fill="#1f2d36" stroke="#2f4552" />
+              <path d={`M${W - 123},${BOT + 27} h4 v4 h4 v4 h-4 v4 h-4 v-4 h-4 v-4 h4 z`} fill="#44d27a" />
             </g>
           )}
         </g>
@@ -377,21 +425,22 @@ export function PitchScene({ onPick }: { onPick?: (what: string) => void }) {
 
       </svg>
 
-      {bizOwned.length > 0 && (
-        <div className="scene-biz">
-          {bizOwned.map((b) => <button key={b} onClick={pick(b)}>{b === 'kahvehane' ? 'Kahvehane' : b === 'yikama' ? 'Oto yıkama' : 'Lastikçi'}</button>)}
-        </div>
-      )}
-      <button className={`scene-paint ${(s.chests ?? 0) > 0 ? 'gift' : ''}`} onClick={() => setDolap(true)} aria-label="Forma, bayrak, pankart">
+      <Weather kind={weather} />
+      {!bare && <>
+      <button className={`scene-paint ${(s.chests ?? 0) > 0 ? 'gift' : ''}`} style={{ top: at(70) }} onClick={() => setDolap(true)} aria-label="Forma, bayrak, pankart">
         <Ico icon={(s.chests ?? 0) > 0 ? Gift : Paintbrush} size={15} />
         {(s.chests ?? 0) > 0 && <i>{s.chests}</i>}
       </button>
       {dolap && <DolapSheet onClose={() => setDolap(false)} />}
-      <AnlikLayer />
+      <div className="anlik-zone" style={{ top: at(0), height: `${((BOT + FOOT) / H) * 100}%` }}><AnlikLayer /></div>
       {sponsor.activeOf(s, 'pankart') && <div className="scene-sponsor">{sponsor.activeOf(s, 'pankart')!.firm}</div>}
-      <div className="scene-cap">
-        {live ? <><b>{live.teamName}</b> sahada <span>{hourLabel(live.hour)}</span></> : school ? <>Futbol okulu antrenmanda</> : night ? <>Projektörler yandı, sıradaki maç bekleniyor</> : <>Sahacı zemini hazırlıyor · ilk maç {s.pitch.slots[0] ? hourLabel(s.pitch.slots[0].hour) : '19:00'}</>}
-      </div>
+      {(live || school) && (
+        <div className="scene-cap" style={{ top: at(70) }}>
+          {live ? <><b>{live.teamName}</b><span>{hourLabel(live.hour)}</span></> : <b>Futbol okulu antrenmanda</b>}
+        </div>
+      )}
+      {side && <div className="scene-side" style={{ top: at(70) }}>{side}</div>}
+      </>}
     </div>
   );
 }

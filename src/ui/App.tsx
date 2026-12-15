@@ -1,17 +1,15 @@
-import logoKoyu from './assets/logo.svg';
-import logoAcik from './assets/logo-acik.svg';
-import { NamePick, NameSheet } from './SahaAdi';
+import { NameSheet } from './SahaAdi';
+import { Intro } from './Intro';
 import { Signpost } from 'lucide-react';
 import { useTween } from './common';
 import { useEffect, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Award, BookOpen, Car, MoonStar, SunMedium, CarFront, Download, FastForward, Goal, HardHat, Home, Menu, MessageSquare, Moon, Pause, Play, Scale, Store, Volume2, VolumeX, Save, Upload, Wallet, FileText, Handshake, Smile } from 'lucide-react';
+import { Award, BookOpen, Car, MoonStar, SunMedium, CarFront, FastForward, Goal, HardHat, Home, Menu, MessageSquare, Moon, Pause, Play, Scale, Store, Volume2, VolumeX, Save, Wallet, FileText, Handshake, Smile } from 'lucide-react';
 import { clean, Ico } from './icons';
 import { CoinFlyers } from './Coins';
-import { biz, career, clock, DAY_END, DIFFICULTY, finance, gallery, mevsim, sonsuz, money, moneyShort, SCENARIO_INTRO, WEEKDAYS, weekday, type Difficulty, type GameState } from '../engine';
+import { biz, career, clock, DAY_END, DIFFICULTY, finance, gallery, mevsim, sonsuz, money, moneyShort, WEEKDAYS, weekday, type GameState } from '../engine';
 import { useGame, useS, type Tab } from './store';
 import { isMuted, setMuted } from './sfx';
-import { canPromptInstall, isIOS, isStandalone, onInstallChange, promptInstall } from './pwa';
 import { SahaView } from './views/Saha';
 import { GaleriView } from './views/Galeri';
 import { KasaView } from './views/Kasa';
@@ -22,10 +20,8 @@ import { NegotiationSheet } from './Negotiation';
 import { HelpSheet } from './Help';
 import { CareerSheet, RankStrip, RankUpSheet } from './Career';
 import { ActionDock, TezgahGame } from './Tezgah';
-import { HuzurPill, HuzurWhy, LifeSheet, PartnerPick } from './Life';
-import { loadRecords } from './records';
+import { HuzurPill, HuzurWhy, LifeSheet } from './Life';
 import { getTheme, setTheme } from './theme';
-import { DefterButton } from './Defter';
 import { LiveMatch, liveOpen } from './Live';
 import { SaveCodeSheet, SoundSheet, WelcomeBack } from './Settings';
 import { DayiTip, DayiTour } from './Rehber';
@@ -52,124 +48,7 @@ function useTicker() {
   }, [running, ff, speed, dispatch]);
 }
 
-function InstallHint() {
-  const [, force] = useState(0);
-  const [iosTip, setIosTip] = useState(false);
-  useEffect(() => {
-    const off = onInstallChange(() => force((x) => x + 1));
-    return () => {
-      off();
-    };
-  }, []);
-  if (isStandalone()) return null;
-  if (canPromptInstall())
-    return (
-      <button className="install" onClick={() => void promptInstall()}>
-        <Ico icon={Download} /> Telefona yükle <small>internetsiz oynanır</small>
-      </button>
-    );
-  if (isIOS())
-    return iosTip ? (
-      <p className="install-tip">Safari'de alttaki <b>Paylaş</b> düğmesine dokun, sonra <b>Ana Ekrana Ekle</b>. Oyun internetsiz çalışır.</p>
-    ) : (
-      <button className="install" onClick={() => setIosTip(true)}>
-        <Ico icon={Download} /> Ana ekrana ekle <small>nasıl?</small>
-      </button>
-    );
-  return null;
-}
-
-function Intro() {
-  const { newGame, loadSave, hasSave, startDemo, saveInfo } = useGame();
-  const demo = typeof location !== 'undefined' && new URLSearchParams(location.search).has('demo');
-  const info = saveInfo();
-  // kaybedilmiş oyuna "devam" denmez; kazanılmış sezon bir sonrakine geçebilir
-  const can = hasSave() && !(info?.over && !info.won);
-  const [pick, setPick] = useState(false);
-  const [d, setD] = useState<Difficulty>('normal');
-  const [help, setHelp] = useState(false);
-  const [partner, setPartner] = useState('Elif');
-  const [name, setName] = useState('');
-  const [codeOpen, setCodeOpen] = useState(false);
-  return (
-    <div className="intro">
-      <h1 className="intro-logo" aria-label="Esnaf: Galeri & Halı Saha">
-        <img className="koyu" src={logoKoyu} alt="" />
-        <img className="acik" src={logoAcik} alt="" />
-      </h1>
-      <p className="intro-sub">Nakit dar, senet yakın. Günü kurtar.</p>
-      <RecordsCard />
-      {!pick ? (
-        <div className="intro-story">
-          {SCENARIO_INTRO.map((p, i) => (
-            <p key={i}>{p}</p>
-          ))}
-        </div>
-      ) : (
-        <>
-        <NamePick value={name} onChange={setName} />
-        <div className="diffs">
-          {(Object.keys(DIFFICULTY) as Difficulty[]).map((k) => (
-            <button key={k} className={`diff ${d === k ? 'on' : ''}`} onClick={() => setD(k)}>
-              <b>{DIFFICULTY[k].label}</b>
-              <small>{DIFFICULTY[k].desc}</small>
-              <span>Kasa {money(DIFFICULTY[k].startCash)} · senetler %{Math.round(DIFFICULTY[k].debtMul * 100)}</span>
-            </button>
-          ))}
-        </div>
-        <PartnerPick value={partner} onChange={setPartner} />
-        </>
-      )}
-      <InstallHint />
-      <div className="intro-actions">
-        {!pick && can && (
-          <button className="btn primary big" onClick={() => loadSave()}>
-            {info?.over ? 'Sonraki sezona geç' : 'Kaldığın yerden devam'}
-          </button>
-        )}
-        {!pick ? (
-          <button className={`btn big ${can ? '' : 'primary'}`} onClick={() => setPick(true)}>
-            {can ? 'Yeni oyun (kayıt silinir)' : 'Kepengi aç'}
-          </button>
-        ) : (
-          <>
-            <button className="btn primary big" onClick={() => newGame(d, partner, undefined, name)}>
-              {DIFFICULTY[d].label} başla
-            </button>
-            <button className="btn ghost" onClick={() => setPick(false)}>Geri</button>
-          </>
-        )}
-        {!pick && demo && (
-          <button className="btn ghost demo-btn" onClick={() => startDemo()}>
-            Deneme kaydı: geç oyun (kayıt silinir)
-          </button>
-        )}
-        {!pick && <DefterButton />}
-        {!pick && <button className="btn ghost" onClick={() => setCodeOpen(true)}><Ico icon={Upload} size={16} /> Kayıt kodu yükle</button>}
-        {codeOpen && <SaveCodeSheet onClose={() => setCodeOpen(false)} />}
-        {!pick && <button className="btn ghost" onClick={() => setHelp(true)}><Ico icon={BookOpen} /> Nasıl oynanır?</button>}
-      </div>
-      {help && <HelpSheet onClose={() => setHelp(false)} />}
-    </div>
-  );
-}
-
 const FEEDBACK_URL = 'https://github.com/brkdnsk/Kapora-esnaf-oyunu/issues/new';
-
-function RecordsCard() {
-  const r = loadRecords();
-  if (!r.played) return null;
-  return (
-    <div className="records">
-      <div><small>Oyun</small><b>{r.played}</b></div>
-      {r.bestDays > 0 && <div><small>En uzun</small><b>{r.bestDays}. gün</b></div>}
-      {r.bestChapter > 1 && <div><small>En iyi bölüm</small><b>{r.bestChapter}</b></div>}
-      {(Object.keys(DIFFICULTY) as Difficulty[]).filter((k) => r.best[k] !== undefined).map((k) => (
-        <div key={k}><small>Rekor · {DIFFICULTY[k].label}</small><b className="good">{moneyShort(r.best[k]!)}</b></div>
-      ))}
-    </div>
-  );
-}
 
 function MenuSheet() {
   const { setMenu, quit, setCareer } = useGame();
@@ -420,14 +299,14 @@ function Game() {
   return (
     <>
       <TopBar />
-      <main className="content" key={tab}>
+      <main className={`content ${tab === 'saha' ? 'is-saha' : ''}`} key={tab}>
         {tab === 'saha' && <SahaView />}
         {tab === 'galeri' && <GaleriView />}
         {tab === 'kasa' && <KasaView />}
         {tab === 'yatirim' && <IslerView />}
         {tab === 'ekip' && <EkipView />}
       </main>
-      <ActionDock />
+      {tab !== 'saha' && <ActionDock />}
       <BottomNav />
       <Toasts />
       <MomentPop />

@@ -10,6 +10,7 @@ import '@fontsource/barlow-condensed/800.css';
 import './ui/styles.css';
 import './ui/tycoon.css';
 import './ui/hub.css';
+import './ui/oyun.css';
 import { initPWA } from './ui/pwa';
 import { applyTheme } from './ui/theme';
 import { applyLite } from './ui/perf';

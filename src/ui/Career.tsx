@@ -23,12 +23,11 @@ export function RankStrip() {
   );
 }
 
-/** Saha sekmesinin başında: günün 3 işi */
-export function JobsCard() {
+/** Yeni biten işi ve hepsinin bittiği anı yakalar: kısa kutlama. quiet: sesi başkası çalıyor */
+export function useJobCheer(quiet = false) {
   const s = useS();
   const c = s.career;
   const doneKey = c && c.jobsDay === s.day ? c.jobs.map((j) => (j.done ? 1 : 0)).join('') : '';
-  // Yeni biten işi ve hepsinin bittiği anı yakala: kısa kutlama
   const prev = useRef({ day: s.day, key: doneKey });
   const [fresh, setFresh] = useState<number[]>([]);
   const [cheer, setCheer] = useState(false);
@@ -40,10 +39,20 @@ export function JobsCard() {
     if (!newly.length) return;
     setFresh(newly);
     const all = !doneKey.includes('0');
-    if (all) { setCheer(true); sfx.win(); buzz([30, 40, 60]); } else sfx.coin();
-    const tm = setTimeout(() => { setFresh([]); setCheer(false); }, all ? 1800 : 1100);
+    if (all) setCheer(true);
+    if (!quiet) { if (all) { sfx.win(); buzz([30, 40, 60]); } else sfx.coin(); }
+    const tm = setTimeout(() => { setFresh([]); setCheer(false); }, all ? 2600 : 2000);
     return () => clearTimeout(tm);
-  }, [doneKey, s.day]);
+  }, [doneKey, s.day]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { fresh, cheer };
+}
+
+/** Görevler panelinde: günün 3 işi */
+export function JobsCard() {
+  const s = useS();
+  const c = s.career;
+  // sesi sahnedeki Görevler simgesi çalar, o hep ekranda
+  const { fresh, cheer } = useJobCheer(true);
   if (!c || c.jobsDay !== s.day || !c.jobs.length) return null;
   const done = c.jobs.filter((j) => j.done).length;
   const allDone = done === c.jobs.length;

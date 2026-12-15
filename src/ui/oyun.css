@@ -1,0 +1,146 @@
+/* ═══════════════════════════════════════════════════════════
+   OYUN EKRANI
+   Açılış ekranı ve sahnenin bütün alanı doldurduğu ana ekran.
+   Diğer css dosyalarının üstüne biner, aynı renkleri kullanır.
+   ═══════════════════════════════════════════════════════════ */
+
+/* ─── ana ekran ─── */
+.content.is-saha { padding: 0; overflow: hidden; position: relative; background: #0a1226; }
+.saha { position: absolute; inset: 0; }
+.saha > .scene, .ts-cam .scene { position: absolute; inset: 0; border: 0; border-radius: 0; background: #0a1226; }
+.saha > .scene > svg, .ts-cam .scene > svg { width: 100%; height: 100%; }
+.saha-top { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 4; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+.saha-top > * { pointer-events: auto; }
+.saha-top .ticker, .saha-top .tut-mini, .scene-side .name-card, .scene-side .ajanda .aj-chip, .scene-side .aj-detail {
+  background: color-mix(in srgb, var(--panel) 88%, transparent); box-shadow: 0 4px 14px #0004;
+}
+.saha-top .ticker { min-height: 34px; padding: 6px 10px; }
+.saha-top .tut-mini { padding: 8px 10px; }
+.scene-side .name-card { margin: 0; padding: 7px 12px; align-self: flex-start; width: auto; }
+.scene-side .name-card small { display: none; }
+.saha-top .tut-mini ~ .ticker { display: none; }
+.saha .scene-cap { left: 50%; transform: translateX(-50%); width: max-content; max-width: 46%; padding: 4px 10px; border: 1.5px solid var(--gold); z-index: 2; pointer-events: none; }
+.saha .scene-cap b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.saha .scene-paint { right: 8px; bottom: auto; width: 40px; height: 40px; border-radius: 50%; border: 1.5px solid #ffffff40; z-index: 3; }
+.saha .scene-sponsor { top: auto; bottom: calc(var(--hud, 150px) + 6px); }
+.scene-side { position: absolute; left: 6px; z-index: 3; }
+.scene-side .ajanda { margin: 0; }
+.scene-side .name-card { margin-bottom: 6px; font-size: 13px; }
+.scene-side .ajanda .aj-row { flex-direction: column; overflow: visible; align-items: flex-start; }
+.scene-side .ajanda .aj-chip { padding: 5px 9px 5px 7px; font-size: 11.5px; display: grid; grid-template-columns: auto auto; column-gap: 5px; border-radius: 12px; text-align: left; line-height: 1.15; }
+.scene-side .aj-chip svg { grid-row: 1 / 3; align-self: center; }
+.scene-side .aj-detail { position: absolute; left: 0; width: 270px; background: var(--panel); border: 1px solid var(--gold); }
+.anlik-zone { position: absolute; left: 0; right: 0; pointer-events: none; z-index: 3; }
+.anlik-zone > * { pointer-events: auto; }
+
+.saha-hud { position: absolute; left: 0; right: 0; bottom: 0; z-index: 4; padding: 6px 8px 8px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; background: linear-gradient(transparent, #060a08b0 60%); }
+.saha-hud > * { pointer-events: auto; }
+.saha-hud .card { padding: 9px 10px 10px; background: color-mix(in srgb, var(--card-bg) 94%, transparent); }
+.saha-hud .card-h { margin-bottom: 7px; }
+.saha-hud .card-h h3 { font-size: 17px; }
+.saha-hud .day-next { display: none; }
+.saha-hud .strip button { padding: 6px 2px 5px; }
+
+.places { display: flex; justify-content: center; gap: 6px; }
+.places button { flex: 1 1 0; max-width: 76px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; border: 0; background: none; padding: 0; cursor: pointer; color: #fff; }
+.places button > span { position: relative; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(180deg, #2b4434, #16241b); border: 2px solid var(--gold); box-shadow: 0 4px 0 #0007, 0 6px 14px #0006; color: var(--gold); transition: transform .08s, box-shadow .08s; }
+.places button:active > span { transform: translateY(3px); box-shadow: 0 1px 0 #0007; }
+.places button.locked > span { border-color: #7b8a80; color: #b5c0b8; }
+.places small { font: 700 11.5px var(--body-font); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-shadow: 0 1px 3px #000, 0 0 2px #000; padding-top: 2px; }
+.places .dot { position: absolute; top: 0; right: 0; width: 12px; height: 12px; border-radius: 50%; box-shadow: 0 0 0 2px #0d130f; }
+.places .dot.bad { background: var(--bad); } .places .dot.gold { background: var(--gold); animation: hubPulse 1.4s ease-in-out infinite; }
+.places .cnt { position: absolute; top: -4px; right: -9px; font: 800 12px/1 var(--head-font); font-style: normal; padding: 3px 5px; border-radius: 8px; background: #fff; color: #17211a; animation: cntPop .45s cubic-bezier(.2,1.6,.4,1); }
+.places .cnt.all { background: var(--good); color: #06210f; }
+.places button { position: relative; }
+.job-pop { position: absolute; left: 0; bottom: calc(100% + 10px); display: flex; align-items: center; gap: 6px; width: max-content; max-width: 300px; padding: 8px 12px; border-radius: 14px; background: var(--good); color: #06210f; font: 800 13.5px var(--body-font); font-style: normal; box-shadow: 0 8px 20px #0008; animation: cntPop .4s cubic-bezier(.2,1.6,.4,1); z-index: 5; }
+@keyframes cntPop { from { transform: scale(1.7); } }
+
+.saha > .dock { position: absolute; left: 0; right: 0; bottom: var(--hud, 150px); z-index: 4; background: none; }
+.content.is-saha ~ .dayi-tip { bottom: calc(var(--hud, 150px) + 84px); }
+
+/* ─── bölüm paneli ─── */
+.saha-panel { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; background: var(--phone); animation: panelUp .24s cubic-bezier(.2,.9,.3,1); }
+@keyframes panelUp { from { transform: translateY(40px); opacity: 0; } }
+.saha-panel > header { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-bottom: 1px solid var(--card-line); }
+.saha-panel h2 { font-size: 24px; color: var(--head); }
+.saha-panel > header .icon-btn { width: 40px; height: 36px; }
+.saha-panel-b { flex: 1; overflow-y: auto; padding: 12px; -webkit-overflow-scrolling: touch; }
+
+/* ─── dünya ─── */
+.sc-lbl { font-size: 8.5px; }
+.sc-lbl.b { font: 800 8.5px var(--head-font); letter-spacing: .04em; text-transform: uppercase; fill: #fff; }
+.w-sign { font: 800 10px var(--head-font); letter-spacing: .05em; }
+.scene .shop { cursor: pointer; }
+.scene .star { animation: twinkle 3s ease-in-out infinite; animation-delay: calc(var(--i) * -.37s); }
+@keyframes twinkle { 50% { opacity: .15; } }
+.scene .cloud { animation: drift 90s linear infinite; animation-delay: calc(var(--i) * -31s); }
+@keyframes drift { from { transform: translateX(-70px); } to { transform: translateX(400px); } }
+.scene .walker { animation: stroll 34s linear infinite; animation-delay: calc(var(--i) * -13s); }
+.scene .walker:nth-of-type(2n) { animation-direction: reverse; }
+@keyframes stroll { from { transform: translate(-20px, 2px); } to { transform: translate(380px, 2px); } }
+.scene .w-car { animation: drive 15s linear infinite; }
+@keyframes drive { 0% { transform: translateX(-60px); } 45%, 100% { transform: translateX(420px); } }
+.scene .tree { animation: sway 5s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -1.3s); transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes sway { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg); } }
+.scene.live .legs line { animation: run .34s ease-in-out infinite alternate; animation-delay: calc(var(--i) * -.07s); transform-box: fill-box; transform-origin: 50% 0; }
+.scene.live .legs line:last-child { animation-direction: alternate-reverse; }
+@keyframes run { from { transform: rotate(-32deg); } to { transform: rotate(32deg); } }
+.weather { position: absolute; inset: 0; pointer-events: none; }
+.weather.yagmur { background: repeating-linear-gradient(100deg, transparent 0 9px, #cfe3ff40 9px 10px); mask-image: repeating-linear-gradient(0deg, #000 0 14px, transparent 14px 30px); animation: rain .45s linear infinite; }
+@keyframes rain { to { mask-position: -5px 30px; } }
+.weather.kar { background-image: radial-gradient(#fff 1.4px, transparent 1.8px), radial-gradient(#fffc 1px, transparent 1.4px); background-size: 44px 52px, 30px 38px; animation: snow 7s linear infinite; }
+@keyframes snow { to { background-position: 44px 208px, -30px 190px; } }
+.lite .star, .lite .cloud, .lite .walker, .lite .w-car, .lite .tree, .lite .legs line, .lite .weather { animation: none !important; }
+
+/* ─── açılış ekranı ─── */
+.title-screen { position: absolute; inset: 0; overflow: hidden; background: #0a1226; color: #fff; }
+.ts-cam { position: absolute; inset: 0; transition: transform 1.4s cubic-bezier(.3,.7,.2,1); transform-origin: 50% 50%; }
+.ts-cam.cam-saha { transform: scale(1.22); transform-origin: 50% 62%; }
+.ts-cam.cam-sokak { transform: scale(1.75); transform-origin: 36% 36%; }
+.ts-cam .scene svg * { pointer-events: none; }
+.ts-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(#050a1499, transparent 34%, transparent 56%, #050a08e6 84%); }
+.s-hikaye .ts-shade { background: linear-gradient(transparent 60%, #050a08cc); }
+.s-kur .ts-shade { background: #050a08a6; }
+.ts-logo { position: absolute; left: 24px; right: 24px; top: max(44px, calc(env(safe-area-inset-top) + 24px)); animation: logoIn .7s cubic-bezier(.2,1.3,.4,1); filter: drop-shadow(0 6px 16px #000a); }
+.ts-logo img { display: block; width: 100%; max-width: 380px; margin: 0 auto; }
+@keyframes logoIn { from { transform: translateY(-30px) scale(.9); opacity: 0; } }
+.ts-bottom { position: absolute; left: 22px; right: 22px; bottom: max(20px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; animation: up .5s cubic-bezier(.2,.9,.3,1); }
+.ts-play { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 66px; width: 100%; border: 0; border-radius: 20px; cursor: pointer; color: var(--gold-ink); background: linear-gradient(180deg, #ffe07a, var(--gold) 45%, var(--gold-2)); box-shadow: 0 6px 0 #9c7312, 0 14px 30px #0009; transition: transform .08s, box-shadow .08s; }
+.ts-play:active { transform: translateY(5px); box-shadow: 0 1px 0 #9c7312; }
+.ts-play svg { fill: currentColor; flex: none; }
+.ts-play span { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }
+.ts-play b { font: 800 30px/1 var(--head-font); text-transform: uppercase; letter-spacing: .03em; }
+.ts-play small { font: 600 13px var(--body-font); opacity: .8; }
+.ts-second { min-height: 46px; border-radius: 16px; border: 1.5px solid #ffffff40; background: #0b130e99; color: #fff; font: 700 15px var(--body-font); cursor: pointer; }
+.ts-nav { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 2px; }
+.ts-nav button { flex: 1; min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; background: none; color: #dfe8e1; cursor: pointer; }
+.ts-nav button small { font: 600 12px var(--body-font); white-space: nowrap; }
+.ts-nav .glow { color: var(--gold); }
+.ts-tip { flex-basis: 100%; font-size: 13px; line-height: 1.45; text-align: center; }
+.ts-rec { display: flex; justify-content: center; gap: 16px; font-size: 13px; color: #dfe8e1; }
+.ts-rec b { color: var(--gold); }
+.ts-skip { position: absolute; right: 12px; top: max(14px, env(safe-area-inset-top)); min-height: 40px; padding: 0 16px; border-radius: 20px; border: 0; background: #0b130ea6; color: #fff; font: 700 14px var(--body-font); cursor: pointer; }
+.ts-talk { position: absolute; left: 12px; right: 12px; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; gap: 12px; align-items: flex-start; text-align: left; min-height: 140px; padding: 16px 14px 14px; border-radius: 22px; border: 2px solid var(--gold); background: #111a14f5; color: #f1f3ee; box-shadow: 0 14px 36px #000a; cursor: pointer; animation: up .35s cubic-bezier(.2,.9,.3,1.1); font-family: var(--body-font); }
+.ts-say { flex: 1; display: flex; flex-direction: column; gap: 5px; min-height: 106px; }
+.ts-say > b { font: 800 18px/1 var(--head-font); text-transform: uppercase; color: var(--gold); }
+.ts-say > span { font-size: 15.5px; line-height: 1.45; font-weight: 500; }
+.ts-say em { margin-top: auto; display: flex; align-items: center; justify-content: flex-end; gap: 3px; font-style: normal; font-weight: 700; font-size: 14px; color: var(--gold); }
+.ts-dots { display: flex; gap: 5px; margin-right: auto; }
+.ts-dots i { width: 7px; height: 7px; border-radius: 50%; background: #ffffff38; } .ts-dots i.on { background: var(--gold); }
+.ts-setup { position: absolute; left: 0; right: 0; bottom: 0; max-height: 94%; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding: 20px 18px max(18px, env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; background: var(--phone); color: var(--text); border-top: 2px solid var(--gold); animation: up .35s cubic-bezier(.2,.9,.3,1); }
+.ts-setup h2 { font-size: 27px; color: var(--head); }
+.ts-setup .name-pick, .ts-setup .partner-pick { margin: 0; }
+.ts-setup .ts-second { background: none; border-color: transparent; color: var(--muted); min-height: 40px; }
+.ts-diffs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ts-diffs button { min-height: 48px; border-radius: 14px; border: 1.5px solid var(--card-line); background: var(--panel); color: var(--text); font: 800 19px var(--head-font); text-transform: uppercase; cursor: pointer; }
+.ts-diffs button.on { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
+.ts-diff-d { font-size: 13.5px; line-height: 1.45; color: var(--text-2); margin: -2px 0 0; }
+@media (max-height: 700px) { .saha-top .ticker { display: none; } .ts-logo { top: 20px; left: 48px; right: 48px; } .ts-play { min-height: 58px; } .saha-hud .card-h { margin-bottom: 5px; } .places button > span { width: 42px; height: 42px; } }
+@media (prefers-reduced-motion: reduce) { .ts-cam { transition: none; } .ts-logo, .ts-bottom, .ts-talk, .ts-setup, .saha-panel, .places .cnt, .places .dot, .weather { animation: none !important; } }
+
+/* dar ekranda üst bar taşmasın */
+.tb-day { min-width: 0; flex: 1; }
+.tb-day span { overflow: hidden; text-overflow: ellipsis; }
+.stat.meter small { letter-spacing: -.025em; }
+/* sahnenin svg kuralı buradaki küçük simgeleri büyütmesin */
+.scene .scene-side svg { width: 16px; height: 16px; flex: none; }

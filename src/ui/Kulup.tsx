@@ -90,7 +90,7 @@ export function ClubCard() {
           {!hasTribun && (
             <li>
               <span>B</span>
-              <div><b>Ya da önce tribün kur</b><small>{tesis.lockedReason(s, 'tribun') ?? `Tesisler sekmesinden · ${money(tesis.EXTRAS.tribun.costs[0])}`}; kulüp ${money(kulup.FOUND_COST)}, kadro güçlü</small></div>
+              <div><b>Ya da önce tribün kur</b><small>{tesis.lockedReason(s, 'tribun') ?? `Tesisler bölümünden · ${money(tesis.EXTRAS.tribun.costs[0])}`}; kulüp ${money(kulup.FOUND_COST)}, kadro güçlü</small></div>
             </li>
           )}
         </ol>
