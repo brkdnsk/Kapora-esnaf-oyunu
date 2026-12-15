@@ -1,20 +1,86 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FastForward, SkipForward } from 'lucide-react';
-import { getEventView, type GameState, type LiveEvent } from '../engine';
+import { ArrowLeftRight, FastForward, SkipForward } from 'lucide-react';
+import { getEventView, kulup, type GameState, type LiveEvent, type Player } from '../engine';
 import { Crest } from './Crest';
 import { Ico } from './icons';
 import { buzz, crowdLoop, sfx } from './sfx';
 import { getLite } from './perf';
 import { useGame, useS } from './store';
 
-export const LIVE_CARDS = ['kulup_devre', 'kulup_penalti'];
+export const LIVE_CARDS = ['kulup_devre', 'kulup_penalti', 'kulup_olay'];
 /** Canlı maç ekranı açık mı (oyun saati durur) */
 export const liveOpen = (s: GameState | null) => {
   const L = s?.club?.live;
   return !!L && L.day === s!.day && !L.seen && (L.phase === 'bitti' || LIVE_CARDS.includes(s!.activeEvent?.defId ?? ''));
 };
 
-const ICON: Record<LiveEvent['kind'], string> = { gol: '⚽', kacti: '😩', kurtaris: '🧤', kart: '🟨', penalti: '🎯', devre: '⏸', bitis: '🏁', kenar: '📣' };
+const ICON: Record<LiveEvent['kind'], string> = { gol: '⚽', kacti: '😩', kurtaris: '🧤', kart: '🟨', penalti: '🎯', devre: '⏸', bitis: '🏁', kenar: '📣', kirmizi: '🟥', sakat: '🚑', degisiklik: '🔁' };
+
+const POS: Record<Player['pos'], string> = { K: 'KL', D: 'DF', O: 'OS', F: 'FV' };
+
+const Reds = ({ n }: { n: number }) => (n ? <span className="reds" aria-label={`${n} kırmızı kart`}>{Array.from({ length: n }, (_, i) => <i key={i} />)}</span> : null);
+
+/** Oyuncu değişikliği: önce çıkacak, sonra girecek oyuncuya dokun */
+function SubPanel({ s }: { s: GameState }) {
+  const dispatch = useGame((x) => x.dispatch);
+  const notify = useGame((x) => x.notify);
+  const c = s.club!, L = c.live!;
+  const hole = L.xi?.findIndex((x) => !x.id && !x.red) ?? -1;
+  const left = kulup.subsLeft(L);
+  const bench = kulup.liveBench(c, L);
+  const [open, setOpen] = useState(hole >= 0 && left > 0 && bench.length > 0);
+  const [out, setOut] = useState<string | null>(hole >= 0 ? `slot:${hole}` : null);
+  const half2 = (L.t ?? 0) >= 45;
+  const slotPos = out ? (out.startsWith('slot:') ? L.xi?.[+out.slice(5)]?.pos : L.xi?.find((x) => x.id === out)?.pos) : undefined;
+  const swap = (id: string) => {
+    if (!out) { notify('Önce sahadan çıkacak oyuncuya dokun', 'info'); return; }
+    const why = kulup.canSub(s, out, id);
+    if (why) { notify(why); return; }
+    dispatch({ type: 'CLUB_SUB', out, in: id });
+    buzz(15);
+    setOut(null);
+  };
+  return (
+    <div className={`subs ${open ? 'open' : ''}`}>
+      <button className="subs-h" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <Ico icon={ArrowLeftRight} size={15} /> <b>Oyuncu değişikliği</b><small>{left > 0 ? `${left} hak` : 'hak bitti'}</small>
+      </button>
+      {open && (
+        <div className="subs-b">
+          <div>
+            <small>Sahada{out ? '' : ' · çıkacak olan'}</small>
+            {L.xi?.map((x, i) => {
+              const p = c.players.find((q) => q.id === x.id);
+              const k = p?.id ?? `slot:${i}`;
+              if (!p) return <button key={i} disabled={x.red} className={`sx empty ${out === k ? 'on' : ''}`} onClick={() => setOut(k)}><i className={`pos pos-${x.pos}`}>{POS[x.pos]}</i><b>{x.red ? 'Eksik (kırmızı)' : 'Boş yer'}</b></button>;
+              return (
+                <button key={i} className={`sx ${out === k ? 'on' : ''}`} onClick={() => setOut(out === k ? null : k)}>
+                  <i className={`pos pos-${x.pos}`}>{POS[x.pos]}</i>
+                  <b>{p.name.split(' ').at(-1)}</b>
+                  {L.yellow?.includes(p.id) && <u className="yc" title="Sarı kartlı" />}
+                  {half2 && !x.fresh && p.age >= 30 && <u className="tired">yorgun</u>}
+                  <em className={x.pos !== p.pos ? 'bad' : ''}>{kulup.powerAt(p, x.pos)}</em>
+                </button>
+              );
+            })}
+          </div>
+          <div>
+            <small>Yedek{out ? ' · girecek olan' : ''}</small>
+            {bench.map((p) => (
+              <button key={p.id} className={`sx in ${out && left > 0 ? 'go' : ''}`} onClick={() => swap(p.id)}>
+                <i className={`pos pos-${p.pos}`}>{POS[p.pos]}</i>
+                <b>{p.name.split(' ').at(-1)}</b>
+                <em className={slotPos && slotPos !== p.pos ? 'bad' : ''}>{slotPos ? kulup.powerAt(p, slotPos) : p.power}</em>
+              </button>
+            ))}
+            {!bench.length && <p className="muted">Sağlam yedek yok.</p>}
+            <p className="note">İkinci yarıda giren taze bacak +%{Math.round((kulup.FRESH_LEGS - 1) * 100)} güç. 30 yaş üstü yorulur. Sarılı oyuncu bir daha sarı görürse atılır.</p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 /** Canlı maç: anlatım dakika dakika akar, devre arası ve penaltıda karar sende */
 export function LiveMatch() {
@@ -23,7 +89,7 @@ export function LiveMatch() {
   const c = s.club!;
   const L = c.live!;
   const defId = s.activeEvent?.defId;
-  const target = defId === 'kulup_devre' ? 45 : defId === 'kulup_penalti' ? L.pen!.min : 90;
+  const target = defId === 'kulup_devre' ? 45 : defId === 'kulup_penalti' ? L.pen!.min : defId === 'kulup_olay' ? L.olay?.min ?? 90 : 90;
   const [min, setMin] = useState(0);
   const [fast, setFast] = useState(false);
   const [kick, setKick] = useState<null | 'sol' | 'orta' | 'sag'>(null);
@@ -53,6 +119,8 @@ export function LiveMatch() {
     for (const e of shown.slice(lastLen.current)) {
       if (e.kind === 'devre') sfx.whistle(2);
       else if (e.kind === 'bitis') sfx.whistle(3);
+      else if (e.kind === 'kirmizi') { sfx.whistle(1); if (e.me) buzz([80, 40, 80]); }
+      else if (e.kind === 'degisiklik') sfx.tick();
       else if ((e.kind === 'kacti' || e.kind === 'kurtaris') && e.me) sfx.crowd(false);
     }
     lastLen.current = shown.length;
@@ -68,6 +136,7 @@ export function LiveMatch() {
 
   const view = defId && LIVE_CARDS.includes(defId) ? getEventView(s) : null;
   const atStop = min >= target;
+  const reds = (mine: boolean) => shown.filter((e) => e.kind === 'kirmizi' && e.me === mine).length;
   const me = { name: c.name, color: c.color };
   const opp = { name: L.opp, color: undefined };
   const [left, right] = L.home ? [me, opp] : [opp, me];
@@ -90,12 +159,12 @@ export function LiveMatch() {
     <div className="overlay live-wrap">
       <div className="sheet live">
         <div className="live-board">
-          <div className="lb-team"><Crest name={left.name} color={left.color} size={40} /><b>{left.name}</b></div>
+          <div className="lb-team"><Crest name={left.name} color={left.color} size={40} /><b>{left.name}</b><Reds n={reds(L.home)} /></div>
           <div className="lb-score">
             <strong>{ls}<i>–</i>{rs}</strong>
             <span className={min >= 90 ? 'ft' : 'on'}>{min >= 90 ? 'MS' : min === 45 && atStop ? 'İY' : `${min}'`}</span>
           </div>
-          <div className="lb-team"><Crest name={right.name} color={right.color} size={40} /><b>{right.name}</b></div>
+          <div className="lb-team"><Crest name={right.name} color={right.color} size={40} /><b>{right.name}</b><Reds n={reds(!L.home)} /></div>
         </div>
         <div className="live-bar"><i style={{ width: `${(min / 90) * 100}%` }} /></div>
         <div className="live-feed" ref={feed}>
@@ -108,11 +177,12 @@ export function LiveMatch() {
           ))}
         </div>
 
-        {view && atStop && defId === 'kulup_devre' && (
-          <div className="live-dec">
+        {view && atStop && (defId === 'kulup_devre' || defId === 'kulup_olay') && (
+          <div className="live-dec" key={defId + L.t}>
             <h3>{view.title}</h3>
             <p>{view.text}</p>
-            <div className="ht-grid">
+            <SubPanel s={s} />
+            <div className={`ht-grid ${view.choices.length === 3 ? 'three' : ''}`}>
               {view.choices.map((ch, i) => (
                 <button key={i} className="choice" onClick={() => dispatch({ type: 'RESOLVE', choice: i })}>
                   <b>{ch.label}</b>

@@ -81,6 +81,8 @@ export interface Player { id: string; name: string; pos: 'K' | 'D' | 'O' | 'F'; 
   no?: number;
   /** Ulaşabileceği en yüksek güç; biriken gelişim (1 olunca güç artar); son özel antrenman günü */
   pot?: number; xp?: number; trained?: number;
+  /** Kart cezası: kaçıracağı maç; sezonda gördüğü sarı */
+  ban?: number; yellow?: number;
   /** Transferle geldiği gün ve ödenen bonservis */
   since?: number; paid?: Money }
 export type KitPattern = 'duz' | 'dikey' | 'kusak' | 'yarim' | 'capraz' | 'omuz' | 'damali' | 'yildiz';
@@ -141,7 +143,7 @@ export interface Club {
   /** Süren transfer pazarlığı */
   neg?: TransferNeg;
 }
-export interface LiveEvent { min: number; kind: 'gol' | 'kacti' | 'kurtaris' | 'kart' | 'penalti' | 'devre' | 'bitis' | 'kenar'; me: boolean; text: string }
+export interface LiveEvent { min: number; kind: 'gol' | 'kacti' | 'kurtaris' | 'kart' | 'penalti' | 'devre' | 'bitis' | 'kenar' | 'kirmizi' | 'sakat' | 'degisiklik'; me: boolean; text: string; /** Golü atan, kartı gören */ who?: string }
 export interface LiveMatch {
   day: number;
   opp: string;
@@ -149,7 +151,30 @@ export interface LiveMatch {
   gf: number;
   ga: number;
   events: LiveEvent[];
-  phase: 'ilk' | 'devre' | 'penalti' | 'bitti';
+  phase: 'ilk' | 'devre' | 'penalti' | 'olay' | 'bitti';
+  /** Oynanan dakika (eski kayıtta yok: maç baştan sona oynanmıştı) */
+  t?: number;
+  /** Sahadakiler, yuva sırasıyla; red: atıldı, yeri boş kalır; fresh: ikinci yarıda girdi */
+  xi?: { id: string | null; pos: Player['pos']; red?: boolean; fresh?: boolean }[];
+  /** Maça kaç kişi çıktık */
+  start?: number;
+  subs?: number;
+  /** Oyundan çıkanlar, sarı görenler, atılanlar (ceza maçıyla), sakatlananlar */
+  out?: string[];
+  yellow?: string[];
+  red?: { id: string; ban: number }[];
+  hurt?: string[];
+  oppRed?: number;
+  /** Rakip gücü (lig tablosunda olmayan rakip için) */
+  pow?: number;
+  /** Kararların etkisi */
+  adj?: { att: number; def: number; pow: number };
+  /** 2. yarıda gelecek penaltı */
+  penMin?: number;
+  /** Maçı durduran olay */
+  olay?: { kind: 'kirmizi' | 'sakat'; name: string; min: number };
+  /** Hazırlık maçı: puan yok */
+  friendly?: { lvl: 'kolay' | 'denk' | 'zor' };
   /** 2. yarıda penaltı dakikası ve kalan yarının ayarı */
   pen?: { min: number; taker: string };
   ht?: 'devam' | 'hucum' | 'kapan' | 'moral';

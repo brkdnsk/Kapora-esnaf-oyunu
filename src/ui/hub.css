@@ -1161,3 +1161,24 @@ button.pc.empty { cursor: pointer; }
 .kr-fan { animation: krFan .7s ease-in-out infinite alternate; } .kr-fan.f1 { animation-delay: .2s; } .kr-fan.f2 { animation-delay: .4s; } @keyframes krFan { to { transform: translateY(-6px); } }
 .kr-coin { animation: krCoin 1.8s ease-in infinite; } .kr-coin.c1 { animation-delay: .6s; } .kr-coin.c2 { animation-delay: 1.2s; } @keyframes krCoin { 0% { transform: translateY(26px); opacity: 0; } 20% { opacity: 1; } 85% { transform: translateY(96px); opacity: 1; } 100% { transform: translateY(102px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .kr-page, .kr-page li, .kr-art * { animation: none !important; } .kr-run { transform: translate(250px, 142px); } .kr-shot { transform: translate(284px, 84px); } .kr-finger, .kr-g2 { opacity: 0; } .kr-coin { transform: translateY(60px); } }
+
+/* maç içi değişiklik ve kartlar */
+.lf.kirmizi.me, .lf.sakat { box-shadow: inset 3px 0 0 var(--bad); } .lf.kirmizi.opp { box-shadow: inset 3px 0 0 var(--good); } .lf.degisiklik { box-shadow: inset 3px 0 0 var(--info); }
+.reds { display: flex; gap: 3px; } .reds i { width: 8px; height: 11px; border-radius: 2px; background: #e5352b; }
+.subs { border-radius: 12px; border: 1px solid var(--line); background: var(--panel-2); overflow: hidden; }
+.subs-h { width: 100%; display: flex; align-items: center; gap: 7px; padding: 10px 12px; border: 0; background: none; color: var(--text); text-align: left; }
+.subs-h b { flex: 1; font: 800 15px var(--head-font); } .subs-h small { color: var(--gold); font-weight: 700; }
+.subs-b { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 8px 8px; max-height: 36dvh; overflow-y: auto; }
+.subs-b > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; } .subs-b > div > small { color: var(--muted); font-size: 11.5px; font-weight: 700; padding: 2px; }
+.subs-b .note { font-size: 11.5px; margin: 4px 2px 0; }
+.sx { display: flex; align-items: center; gap: 5px; min-height: 34px; padding: 4px 7px; border-radius: 9px; border: 2px solid transparent; background: var(--panel); color: var(--text); text-align: left; min-width: 0; }
+.sx b { flex: 1; min-width: 0; font: 700 13px var(--body-font); text-transform: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sx .pos { font: 800 10px var(--head-font); font-style: normal; color: #fff; padding: 1px 5px; border-radius: 5px; }
+.sx em { font: 800 15px var(--head-font); font-style: normal; } .sx em.bad { color: var(--bad); }
+.sx.on { border-color: var(--bad); } .sx.in.go { border-color: color-mix(in srgb, var(--good) 55%, transparent); }
+.sx.empty { border-style: dashed; border-color: var(--line); color: var(--muted); } .sx.empty.on { border-color: var(--accent); color: var(--text); }
+.sx .yc { width: 8px; height: 11px; border-radius: 2px; background: #f5c518; } .sx .tired { font-size: 9.5px; color: var(--warn); text-decoration: none; }
+.ht-grid.three { grid-template-columns: repeat(3, 1fr); } .ht-grid.three .choice small { font-size: 11px; }
+.sheet.live:has(.subs.open) .live-feed { max-height: 13dvh; min-height: 74px; } .sheet.live:has(.subs.open) .ht-grid .choice { min-height: 48px; } .sheet.live:has(.subs.open) .ht-grid .choice small { display: none; }
+.pc-ban { position: absolute; right: -2px; top: -2px; width: 13px; height: 17px; border-radius: 3px; background: #e5352b; color: #fff; font: 800 10px/17px var(--head-font); font-style: normal; text-align: center; box-shadow: 0 0 0 2px #fff; }
+.chip .yc { display: inline-block; width: 7px; height: 10px; border-radius: 2px; background: #f5c518; margin-right: 4px; }

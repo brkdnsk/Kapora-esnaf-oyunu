@@ -29,7 +29,7 @@ export function queueEvent(s: GameState, defId: string, ctx: Record<string, any>
 }
 
 /** Bekletilmeden açılan kartlar: oyunun gidişini hemen değiştirenler */
-const URGENT = new Set(['senet_odenemedi']);
+const URGENT = new Set(['senet_odenemedi', 'kulup_devre', 'kulup_penalti', 'kulup_olay']);
 /** Bir kart kapandıktan sonra sıradaki için bekleme (oyun dakikası) */
 export const CARD_REST = 30;
 

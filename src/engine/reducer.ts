@@ -91,6 +91,7 @@ export type Action =
   | { type: 'CLUB_FORMATION'; formation: Formation }
   | { type: 'CLUB_XI_SWAP'; a: string; b: string }
   | { type: 'CLUB_XI_AUTO' }
+  | { type: 'CLUB_SUB'; out: string; in: string }
   | { type: 'CLUB_GUIDE_SEEN' }
   | { type: 'CLUB_TRAIN'; id: string }
   | { type: 'CLUB_CAPTAIN'; id: string }
@@ -205,6 +206,12 @@ function stepInner(prev: GameState, action: Action): GameState {
     pullQueue(s, chained);
     if (minutes > 0) advance(s, minutes);
     maybeFinalize(s);
+    return s;
+  }
+  // Devre arası ve maç içi kararlarda, karttan önce oyuncu değişikliği yapılabilir
+  if (action.type === 'CLUB_SUB') {
+    if (!kulup.LIVE_SUB_CARDS.includes(s.activeEvent?.defId ?? '') || kulup.canSub(s, action.out, action.in)) return prev;
+    kulup.substitute(s, action.out, action.in);
     return s;
   }
   // Karar bekleyen olay varken başka iş yapılamaz.

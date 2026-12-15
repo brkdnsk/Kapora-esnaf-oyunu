@@ -5,7 +5,7 @@ import { weekday, addCash, adjSat, adjTrust, clamp, log } from '../helpers';
 import { chance } from '../rng';
 import { planTournament, TOURNAMENT_COST } from '../systems/gunduz';
 import { lv } from '../systems/tesis';
-import { acceptOffer, halftime, sellFee, shootPenalty, toggleList } from '../systems/kulup';
+import { acceptOffer, halftime, resumeOlay, sellFee, shootPenalty, toggleList } from '../systems/kulup';
 import { branchById } from '../systems/sube';
 
 /** Saha büyümesi kartları: gündüz işleri, şube, takım, yan işler */
@@ -48,6 +48,18 @@ export const GROWTH_EVENTS: EventDef[] = [
       { label: 'Hücuma kalk', hint: 'Daha çok gol atarsın ama arkada boşluk kalır.', apply: (s) => { halftime(s, 'hucum'); } },
       { label: 'Geriye yaslan', hint: 'Skoru korur, gol atmak zorlaşır.', apply: (s) => { halftime(s, 'kapan'); } },
       { label: 'Moral konuşması yap', hint: 'Takım biraz güçlenir, moral artar.', apply: (s) => { halftime(s, 'moral'); } },
+    ],
+  },
+  {
+    id: 'kulup_olay',
+    tag: 'saha',
+    icon: '🟥',
+    title: (c) => (c.kind === 'sakat' ? `${c.min}. dakika: ${c.name} sakatlandı` : `${c.min}. dakika: ${c.name} atıldı`),
+    text: (c, s) => `Skor ${s.club?.live?.gf ?? 0}-${s.club?.live?.ga ?? 0}. ${c.kind === 'sakat' ? 'Yerine kimi sokalım? Sen seçmezsen hoca en uygun yedeği sokar.' : 'On kişi kaldık. Değişiklikle düzeni toparlayabilirsin; kalan dakikaları nasıl oynayalım?'}`,
+    choices: () => [
+      { label: 'Aynen devam', hint: 'Plan değişmesin.', apply: (s) => { resumeOlay(s, 'devam'); } },
+      { label: 'Geriye yaslan', hint: 'Gol yemek zorlaşır, atmak da.', apply: (s) => { resumeOlay(s, 'kapan'); } },
+      { label: 'Hücuma kalk', hint: 'Riskli ama gol lazımsa.', apply: (s) => { resumeOlay(s, 'hucum'); } },
     ],
   },
   {

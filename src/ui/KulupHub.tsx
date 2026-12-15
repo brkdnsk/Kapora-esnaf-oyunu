@@ -91,7 +91,7 @@ function PCard({ p, c, i, at, bench, sel, target, ghost }: { p: Player; c: Club;
       <span className="pc-name">{surname(p.name)}</span>
       {wrong && <i className="pc-out">{POS_SHORT[pos]} değil</i>}
       {c.captain === p.id && <i className="pc-c">C</i>}
-      {(low || why) && <i className="pc-warn">{why ? '+' : '!'}</i>}
+      {p.injured <= 0 && p.ban ? <i className="pc-ban">{p.ban}</i> : (low || why) && <i className="pc-warn">{why ? '+' : '!'}</i>}
       {p.loanUntil && <i className="pc-loan">K</i>}
     </button>
   );
@@ -375,8 +375,9 @@ function PlayerSheet({ id, onClose }: { id: string; onClose: () => void }) {
           <b>{p.name}</b>
           <small>{POS_LONG[p.pos]} · {p.age} yaş · {money(p.wage)}/gün</small>
           <div className="chips">
-            <span className={`chip ${xi ? 'good' : ''}`}>{p.injured > 0 ? `Sakat ${p.injured} gün` : xi ? 'İlk 11' : 'Yedek'}</span>
+            <span className={`chip ${xi ? 'good' : ''}`}>{p.injured > 0 ? `Sakat ${p.injured} gün` : p.ban ? `Cezalı ${p.ban} maç` : xi ? 'İlk 11' : 'Yedek'}</span>
             {slot && slot.pos !== p.pos && <span className="chip warn">{POS_LONG[slot.pos]} oynuyor: güç {kulup.powerAt(p, slot.pos)}</span>}
+            {!!p.yellow && <span className={`chip ${p.yellow >= kulup.YELLOW_BAN - 1 ? 'warn' : ''}`}><i className="yc" />{p.yellow}/{kulup.YELLOW_BAN} sarı</span>}
             {c.captain === p.id && <span className="chip gold">Kaptan</span>}
             {p.loanUntil && <span className="chip info">Kiralık · {Math.max(0, p.loanUntil - s.day)} gün</span>}
             {p.listed && <span className="chip warn">Transfer listesinde</span>}

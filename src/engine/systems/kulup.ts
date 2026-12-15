@@ -6,12 +6,14 @@
 import { money } from '../format';
 import { addCash, adjTrust, clamp, log, queueEvent, uid, weekday } from '../helpers';
 import { pick, rand, randInt, randRange } from '../rng';
-import type { Club, ClubKit, ClubMatch, Formation, GameState, LeagueTeam, LiveEvent, Player } from '../types';
+import type { Club, ClubKit, ClubMatch, GameState, LeagueTeam, LiveMatch, Player } from '../types';
 import { CAPTAIN_BONUS, contrib, FORMATIONS, lineup, lineupSlots, powerAt } from './kadro';
 import { POWER_MAX, potOf, potRoom, wageFor } from './antrenman';
+import { kickoff, playedIds, poisson, scoreRow } from './mac';
 import { lv } from './tesis';
 export * from './kadro';
 export * from './antrenman';
+export * from './mac';
 import { ek } from '../tr';
 
 export const TIERS = ['Mahalle Ligi', 'İlçe Ligi', 'Amatör Süper Lig', 'Bölgesel Amatör Lig', '3. Lig'];
@@ -260,30 +262,18 @@ export function teamPower(s: GameState, c: Club) {
   return avg * (xi.length < 11 ? 0.85 : 1) + lv(s, 'fizyo') * 0.6 + capt;
 }
 
-function goals(s: GameState, lambda: number) {
-  // Poisson
-  const L = Math.exp(-Math.max(0.1, lambda));
-  let k = 0, p = 1;
-  do { k++; p *= rand(s); } while (p > L && k < 9);
-  return k - 1;
-}
-
-function play(s: GameState, home: LeagueTeam, away: LeagueTeam, hp: number, ap: number, tactic?: { me: 'home' | 'away'; t: Club['tactic'] }) {
-  let lh = 1.35 * Math.pow(hp / ap, 1.6) + 0.15;
-  let la = 1.15 * Math.pow(ap / hp, 1.6);
-  if (tactic) {
-    const [att, def] = tactic.t === 'hucum' ? [0.35, 0.3] : tactic.t === 'savunma' ? [-0.3, -0.35] : [0, 0];
-    if (tactic.me === 'home') { lh += att; la += def; } else { la += att; lh += def; }
-  }
-  const hg = goals(s, lh), ag = goals(s, la);
-  for (const [t, f, a] of [[home, hg, ag], [away, ag, hg]] as const) {
-    t.played++; t.gf += f; t.ga += a;
-    t.pts += f > a ? 3 : f === a ? 1 : 0;
-  }
+/** Rakiplerin kendi aralarındaki maçı: anında biter */
+function play(s: GameState, home: LeagueTeam, away: LeagueTeam) {
+  const hg = poisson(s, 1.35 * Math.pow(home.power / away.power, 1.6) + 0.15);
+  const ag = poisson(s, 1.15 * Math.pow(away.power / home.power, 1.6));
+  scoreRow(home, hg, ag);
+  scoreRow(away, ag, hg);
   return [hg, ag] as const;
 }
 
 export const sortedTable = (c: Club) => [...c.table].sort((a, b) => b.pts - a.pts || b.gf - b.ga - (a.gf - a.ga) || b.gf - a.gf);
+/** Sezonun hafta sayısı (eski kayıtlarda tek devre) */
+export const weeksOf = (c: Club) => c.fixtures.reduce((a, f) => Math.max(a, f.week), 0);
 export const nextMatch = (c: Club) => c.fixtures.find((f) => f.week === c.week && (f.home === c.name || f.away === c.name));
 export const isMatchDay = (s: GameState) => !!s.club && MATCH_DAYS.includes(weekday(s.day)) && !!nextMatch(s.club);
 
@@ -295,146 +285,23 @@ export function clubHourly(s: GameState, H: number) {
   for (const f of week) {
     const h = c.table.find((t) => t.name === f.home)!, a = c.table.find((t) => t.name === f.away)!;
     if (h.me || a.me) continue;
-    const [hg, ag] = play(s, h, a, h.power, a.power);
+    const [hg, ag] = play(s, h, a);
     f.hg = hg; f.ag = ag;
   }
-  kickoff(s, c);
+  const m = nextMatch(c)!;
+  const home = m.home === c.name;
+  kickoff(s, c, { opp: home ? m.away : m.home, home });
 }
 
-// ── canlı maç ──
-const pickName = (s: GameState, xs: Player[], pos?: Player['pos'][]) => {
-  const pool = pos ? xs.filter((p) => pos.includes(p.pos)) : xs;
-  const w = pool.length ? pool : xs;
-  return w[Math.floor(rand(s) * w.length)]?.name.split(' ')[0] ?? 'Bizimki';
-};
-const OPP_NAMES = ['onların forveti', 'rakibin 10 numarası', 'rakip kaptan', 'onların sağ açığı', 'rakibin golcüsü'];
-
-function lambdas(s: GameState, c: Club, home: boolean, opp: LeagueTeam, adj = { att: 0, def: 0, pow: 1 }) {
-  const me = teamPower(s, c) * adj.pow;
-  let lf = (home ? 1.35 : 1.15) * Math.pow(me / opp.power, 1.6) + (home ? 0.15 + (c.lider ? LIDER_HOME : 0) : 0);
-  let la = (home ? 1.15 : 1.35) * Math.pow(opp.power / me, 1.6) + (home ? 0 : 0.15);
-  const [att, def] = c.tactic === 'hucum' ? [0.35, 0.3] : c.tactic === 'savunma' ? [-0.3, -0.35] : [0, 0];
-  const F = FORMATIONS[c.formation ?? '4-4-2'];
-  lf += att + adj.att + F.att; la += def + adj.def + F.def;
-  return [Math.max(0.1, lf), Math.max(0.1, la)] as const;
-}
-
-/** Bir yarıyı dakika dakika üretir */
-function simHalf(s: GameState, c: Club, from: number, to: number, lf: number, la: number, skipPenalty = false) {
-  const xi = lineup(c);
-  const ev: LiveEvent[] = [];
-  const gf = goals(s, lf / 2), ga = goals(s, la / 2);
-  const mins = (n: number) => Array.from({ length: n }, () => randInt(s, from + 1, to));
-  for (const m of mins(gf)) {
-    const who = pickName(s, xi, ['F', 'O']);
-    ev.push({ min: m, kind: 'gol', me: true, text: pick(s, [`GOOOL! ${who} köşeye bıraktı!`, `${who} kafayla vurdu, top ağlarda!`, `${who} ceza sahası dışından füze gibi! GOL!`, `Karambol, son dokunuş ${who}: GOL!`]) });
-  }
-  for (const m of mins(ga)) {
-    ev.push({ min: m, kind: 'gol', me: false, text: pick(s, [`Gol yedik. ${pick(s, OPP_NAMES)} boş kaldı.`, `Savunma uyudu, ${pick(s, OPP_NAMES)} affetmedi.`, `Kalecimiz topu elinden kaçırdı, gol.`]) });
-  }
-  const filler = randInt(s, 2, 4);
-  const kinds = ['kacti', 'kurtaris', 'kart', 'kenar', 'kacti_opp'];
-  const start = randInt(s, 0, kinds.length - 1);
-  mins(filler).forEach((m, i) => {
-    const k = kinds[(start + i) % kinds.length];
-    if (k === 'kacti') ev.push({ min: m, kind: 'kacti', me: true, text: pick(s, [`${pickName(s, xi, ['F'])} kaleciyle karşı karşıya, dışarı! Tribün ellerini başına koydu.`, `${pickName(s, xi, ['O'])} uzaktan denedi, top üst direği yaladı.`, `${pickName(s, xi, ['F'])} boş kaleye vuramadı, inanılır gibi değil!`]) });
-    else if (k === 'kurtaris') ev.push({ min: m, kind: 'kurtaris', me: true, text: pick(s, [`${pickName(s, xi, ['K'])} uçtu, gol çizgisinden çıkardı!`, `${pickName(s, xi, ['K'])} birebirde kapattı, tribün ayakta.`]) });
-    else if (k === 'kart') ev.push({ min: m, kind: 'kart', me: true, text: pick(s, [`${pickName(s, xi, ['D', 'O'])} sert girdi, sarı kart.`, `${pickName(s, xi, ['D'])} hakeme itiraz etti, sarıyı gördü.`]) });
-    else if (k === 'kacti_opp') ev.push({ min: m, kind: 'kurtaris', me: false, text: pick(s, ['Rakip direğe nişanladı, top auta çıktı. Ucuz kurtulduk.', 'Rakibin golü ofsayt sayıldı, oh be!']) });
-    else ev.push({ min: m, kind: 'kenar', me: true, text: pick(s, ['Tribünden çaycıya "abi iki çay" sesleri.', 'Hakem düdüğü yuttu, iki taraf da itiraz ediyor.', 'Kenardan bizim hoca bağırıyor: "Basın, basın!"', 'Mahalleden gelen davulcu tempoyu artırdı.']) });
-  });
-  let pen: { min: number; taker: string } | undefined;
-  if (!skipPenalty && rand(s) < 0.22) {
-    pen = { min: randInt(s, from + 5, to - 3), taker: pickName(s, xi, ['F', 'O']) };
-  }
-  ev.sort((a, b) => a.min - b.min);
-  return { ev, gf, ga, pen };
-}
-
-function kickoff(s: GameState, c: Club) {
-  const f = nextMatch(c)!;
-  const home = f.home === c.name;
-  const opp = c.table.find((t) => t.name === (home ? f.away : f.home))!;
-  const [lf, la] = lambdas(s, c, home, opp);
-  const h1 = simHalf(s, c, 0, 45, lf, la, true);
-  c.live = {
-    day: s.day, opp: opp.name, home, gf: h1.gf, ga: h1.ga, phase: 'devre',
-    events: [{ min: 0, kind: 'kenar', me: true, text: `Hakem düdüğü çaldı! ${c.name} - ${opp.name}${home ? ', bizim sahamızda' : ', deplasmanda'}.` }, ...h1.ev,
-      { min: 45, kind: 'devre', me: true, text: `İlk yarı bitti: ${h1.gf}-${h1.ga}. Soyunma odasına giriyoruz.` }],
-  };
-  queueEvent(s, 'kulup_devre', {});
-}
-
-/** Devre arası kararı: 2. yarıyı oynatır, penaltı çıkarsa kart açar */
-export function halftime(s: GameState, choice: 'devam' | 'hucum' | 'kapan' | 'moral') {
-  const c = s.club!, L = c.live!;
-  L.ht = choice;
-  const opp = c.table.find((t) => t.name === L.opp)!;
-  const adj = choice === 'hucum' ? { att: 0.4, def: 0.35, pow: 1 } : choice === 'kapan' ? { att: -0.35, def: -0.4, pow: 1 } : choice === 'moral' ? { att: 0, def: 0, pow: 1.05 } : { att: 0, def: 0, pow: 1 };
-  if (choice === 'moral') for (const p of c.players) p.mood = clamp(p.mood + 4, 10, 100);
-  const [lf, la] = lambdas(s, c, L.home, opp, adj);
-  const h2 = simHalf(s, c, 45, 90, lf, la);
-  L.events.push({ min: 46, kind: 'kenar', me: true, text: { devam: 'İkinci yarı başladı, aynı düzen.', hucum: 'İkinci yarı: hücuma kalktık, bekler öne çıktı!', kapan: 'İkinci yarı: geriye yaslandık, skoru koruyacağız.', moral: 'Soyunma odasındaki konuşma işe yaradı, çocuklar ateşli çıktı!' }[choice] });
-  L.gf += h2.gf; L.ga += h2.ga;
-  L.events.push(...h2.ev);
-  if (h2.pen) {
-    L.pen = h2.pen;
-    L.phase = 'penalti';
-    L.events.push({ min: h2.pen.min, kind: 'penalti', me: true, text: `PENALTI! ${h2.pen.taker} topu beyaz noktaya koydu...` });
-    L.events.sort((a, b) => a.min - b.min);
-    queueEvent(s, 'kulup_penalti', { taker: h2.pen.taker });
-    return;
-  }
-  finishLive(s, c);
-}
-
-/** Penaltı: yön seçilir, kaleci rastgele atlar */
-export function shootPenalty(s: GameState, dir: 'sol' | 'orta' | 'sag') {
-  const c = s.club!, L = c.live!;
-  const keeper = pick(s, ['sol', 'sol', 'orta', 'sag', 'sag'] as const);
-  const taker = L.pen!.taker;
-  const miss = dir !== 'orta' && rand(s) < 0.1;
-  let text: string, goal = false;
-  if (miss) text = `${taker} vurdu... direk! Top dışarı çıktı.`;
-  else if (keeper === dir) text = `${taker} ${dir === 'orta' ? 'ortaya' : dir === 'sol' ? 'sola' : 'sağa'} vurdu, kaleci doğru köşede: KURTARDI!`;
-  else { goal = true; text = `${taker} ${dir === 'orta' ? 'ortaya aşırttı, kaleci yere yattı' : `${dir === 'sol' ? 'sola' : 'sağa'} vurdu, kaleci ters köşe`}: GOOOL!`; }
-  if (goal) L.gf += 1;
-  L.events.push({ min: L.pen!.min, kind: goal ? 'gol' : 'kacti', me: true, text });
-  L.events.sort((a, b) => a.min - b.min || (a.kind === 'penalti' ? -1 : b.kind === 'penalti' ? 1 : 0));
-  finishLive(s, c);
-  return { goal, keeper };
-}
-
-function finishLive(s: GameState, c: Club) {
-  const L = c.live!;
-  L.phase = 'bitti';
-  L.events.push({ min: 90, kind: 'bitis', me: true, text: `Maç bitti: ${c.name} ${L.gf}-${L.ga} ${L.opp}.` });
-  const f = nextMatch(c)!;
-  const h = c.table.find((t) => t.name === f.home)!, a = c.table.find((t) => t.name === f.away)!;
-  f.hg = L.home ? L.gf : L.ga; f.ag = L.home ? L.ga : L.gf;
-  for (const [t, gf, ga] of [[h, f.hg, f.ag], [a, f.ag, f.hg]] as const) {
-    t.played++; t.gf += gf; t.ga += ga;
-    t.pts += gf > ga ? 3 : gf === ga ? 1 : 0;
-  }
-  afterMyMatch(s, c, f, L.home, L.events.filter((e) => e.kind === 'gol' && e.me).map((e) => e.text));
-  c.week++;
-  if (c.week > 7) endLeagueSeason(s, c);
-}
-
-function afterMyMatch(s: GameState, c: Club, f: ClubMatch, home: boolean, goalTexts?: string[]) {
-  const gf = home ? f.hg! : f.ag!, ga = home ? f.ag! : f.hg!;
-  const opp = home ? f.away : f.home;
-  const xi = lineup(c);
-  const firstNames = xi.map((p) => p.name.split(' ')[0]);
-  const scorers = goalTexts ? goalTexts.map((g) => firstNames.find((n) => g.includes(n)) ?? '?') : Array.from({ length: gf }, () => pickName(s, xi, ['F', 'O']));
+/** Lig maçı sonrası: moral, sakatlık, gişe, tribün */
+export function afterMyMatch(s: GameState, c: Club, L: LiveMatch) {
+  const { gf, ga, home, opp } = L;
+  const scorers = L.events.filter((e) => e.kind === 'gol' && e.me).map((e) => e.who ?? c.players.map((p) => p.name.split(' ')[0]).find((n) => e.text.includes(n)) ?? '?');
   c.lastResult = { opp, gf, ga, week: c.week, goals: scorers };
   const d = gf > ga ? 6 : gf === ga ? 0 : -6;
-  for (const p of c.players) p.mood = clamp(p.mood + d + (xi.includes(p) ? 2 : -3), 10, 100);
-  // sakatlık
-  if (rand(s) < 0.22) {
-    const p = xi[Math.floor(rand(s) * xi.length)];
-    if (p) { p.injured = Math.max(1, Math.round(randInt(s, 3, 10) * (1 - lv(s, 'fizyo') * 0.22))); log(s, `${p.name} sakatlandı, ${p.injured} gün yok.`, 'warn'); }
-  }
+  const played = playedIds(L);
+  for (const p of c.players) p.mood = clamp(p.mood + d + (played.has(p.id) ? 2 : -3), 10, 100);
+  applyInjuries(s, c, L);
   if (home) {
     const fans = Math.round((60 + c.tier * 70) * (hasTribun(s) ? 1 + lv(s, 'tribun') * 0.5 : NO_TRIBUN_FANS) * (gf >= ga ? 1.1 : 0.9) * (c.lider ? LIDER_FANS : 1));
     const ticket = 40 + c.tier * 25;
@@ -455,7 +322,16 @@ function afterMyMatch(s: GameState, c: Club, f: ClubMatch, home: boolean, goalTe
   log(s, `${c.name} ${gf}-${ga} ${opp} karşısında ${res}.${scorers.length ? ` Goller: ${scorers.join(', ')}.` : ''}`, gf > ga ? 'good' : gf === ga ? 'info' : 'bad');
 }
 
-function endLeagueSeason(s: GameState, c: Club) {
+export function applyInjuries(s: GameState, c: Club, L: LiveMatch) {
+  for (const id of L.hurt ?? []) {
+    const p = c.players.find((x) => x.id === id);
+    if (!p) continue;
+    p.injured = Math.max(1, Math.round(randInt(s, 3, 10) * (1 - lv(s, 'fizyo') * 0.22)));
+    log(s, `${p.name} sakatlandı, ${p.injured} gün yok.`, 'warn');
+  }
+}
+
+export function endLeagueSeason(s: GameState, c: Club) {
   const tab = sortedTable(c);
   const pos = tab.findIndex((t) => t.me) + 1;
   c.history.push({ season: c.history.length + 1, tier: c.tier, pos });
@@ -469,6 +345,7 @@ function endLeagueSeason(s: GameState, c: Club) {
     c.tier--;
     log(s, `${c.name} son sırada bitirdi, ${TIERS[c.tier - 1]}'ne düştü.`, 'bad');
   } else log(s, `${c.name} ligi ${pos}. sırada bitirdi.`, pos <= 4 ? 'good' : 'info');
+  for (const p of c.players) p.yellow = undefined;
   newLeague(s, c);
   refreshMarket(s);
 }

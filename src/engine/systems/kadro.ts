@@ -37,7 +37,7 @@ export const moodMul = (p: Player) => 0.85 + p.mood / 650;
 export const contrib = (p: Player, at: Pos) => p.power * posFit(p.pos, at) * moodMul(p);
 
 /** Oynamaya hazır mı: neden oynayamaz */
-export const unfitReason = (p: Player): string | null => (p.injured > 0 ? `Sakat, ${p.injured} gün yok` : null);
+export const unfitReason = (p: Player): string | null => (p.injured > 0 ? `Sakat, ${p.injured} gün yok` : p.ban ? `Cezalı, ${p.ban} maç yok` : null);
 export const isFit = (p: Player) => !unfitReason(p);
 
 /**
