@@ -1,3 +1,5 @@
+import logoKoyu from './assets/logo.svg';
+import logoAcik from './assets/logo-acik.svg';
 import { NamePick, NameSheet } from './SahaAdi';
 import { Signpost } from 'lucide-react';
 import { useTween } from './common';
@@ -91,8 +93,10 @@ function Intro() {
   const [codeOpen, setCodeOpen] = useState(false);
   return (
     <div className="intro">
-      <div className="intro-badge">ESNAF</div>
-      <h1>Galeri & Halı Saha</h1>
+      <h1 className="intro-logo" aria-label="Esnaf: Galeri & Halı Saha">
+        <img className="koyu" src={logoKoyu} alt="" />
+        <img className="acik" src={logoAcik} alt="" />
+      </h1>
       <p className="intro-sub">Nakit dar, senet yakın. Günü kurtar.</p>
       <RecordsCard />
       {!pick ? (
