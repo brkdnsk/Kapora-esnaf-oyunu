@@ -59,7 +59,7 @@ export const GROWTH_EVENTS: EventDef[] = [
     choices: (c, s) => {
       const p = s.club?.players.find((x) => x.id === c.id);
       return [
-        { label: `Sat (${money(c.fee)})`, hint: p ? `Hemen sat derdin ${money(sellFee(p))} olurdu.` : undefined, disabled: !p ? 'Oyuncu artık kadroda değil' : null, apply: (st) => acceptOffer(st, c.id, c.fee) },
+        { label: `Sat (${money(c.fee)})`, hint: p ? `Hemen sat derdin ${money(sellFee(s, p))} olurdu.` : undefined, disabled: !p ? 'Oyuncu artık kadroda değil' : null, apply: (st) => acceptOffer(st, c.id, c.fee) },
         { label: 'Az, listede kalsın', apply: () => {} },
         { label: 'Listeden çıkar, satmıyorum', disabled: !p ? 'Oyuncu artık kadroda değil' : null, apply: (st) => toggleList(st, c.id) },
       ];

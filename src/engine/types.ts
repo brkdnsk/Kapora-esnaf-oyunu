@@ -78,7 +78,11 @@ export interface Player { id: string; name: string; pos: 'K' | 'D' | 'O' | 'F'; 
   /** Transfer listesinde: teklif beklenir */
   listed?: boolean;
   /** Forma numarası */
-  no?: number }
+  no?: number;
+  /** Ulaşabileceği en yüksek güç; biriken gelişim (1 olunca güç artar); son özel antrenman günü */
+  pot?: number; xp?: number; trained?: number;
+  /** Transferle geldiği gün ve ödenen bonservis */
+  since?: number; paid?: Money }
 export type KitPattern = 'duz' | 'dikey' | 'kusak' | 'yarim' | 'capraz' | 'omuz' | 'damali' | 'yildiz';
 export type CrestShape = 'kalkan' | 'yuvarlak' | 'eski';
 export type CrestSymbol = 'harf' | 'yildiz' | 'simsek' | 'top' | 'tac' | 'dalga' | 'kartal';
@@ -128,6 +132,8 @@ export interface Club {
   formation?: Formation;
   /** Elle seçilmiş ilk 11: diziliş yuvası sırasıyla oyuncu id'si (yoksa otomatik) */
   xi?: (string | null)[];
+  /** Bugünkü özel antrenman sayısı */
+  train?: { day: number; n: number };
   /** Kaptan oyuncunun id'si */
   captain?: string;
   /** Süren transfer pazarlığı */

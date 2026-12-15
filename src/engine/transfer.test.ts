@@ -48,7 +48,7 @@ describe('transfer pazarlığı', () => {
     s = step(s, { type: 'CLUB_KIT', kit: { pattern: 'dikey', symbol: 'yildiz' } });
     expect(kulup.kitOf(s.club!).pattern).toBe('dikey');
     s = step(s, { type: 'CLUB_FORMATION', formation: '4-3-3' });
-    expect(kulup.lineup(s.club!).filter((p) => p.pos === 'F').length).toBe(3);
+    expect(kulup.lineupSlots(s.club!).filter((x) => x.pos === 'F' && x.p).length).toBe(3);
     const p0 = s.club!.players[0];
     const p1 = s.club!.players[1];
     s = step(s, { type: 'PLAYER_EDIT', id: p0.id, name: 'Cemil Usta', no: p1.no });

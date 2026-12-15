@@ -91,6 +91,7 @@ export type Action =
   | { type: 'CLUB_FORMATION'; formation: Formation }
   | { type: 'CLUB_XI_SWAP'; a: string; b: string }
   | { type: 'CLUB_XI_AUTO' }
+  | { type: 'CLUB_TRAIN'; id: string }
   | { type: 'CLUB_CAPTAIN'; id: string }
   | { type: 'PLAYER_EDIT'; id: string; name?: string; no?: number }
   | { type: 'TRF_SCOUT' }
@@ -327,6 +328,10 @@ function stepInner(prev: GameState, action: Action): GameState {
     case 'CLUB_XI_AUTO':
       if (!s.club) return prev;
       kulup.autoXi(s.club);
+      break;
+    case 'CLUB_TRAIN':
+      if (kulup.canTrain(s, action.id)) return prev;
+      kulup.train(s, action.id);
       break;
     case 'CLUB_CAPTAIN':
       if (!s.club) return prev;

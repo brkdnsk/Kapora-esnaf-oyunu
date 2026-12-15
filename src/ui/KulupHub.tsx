@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeftRight, BadgeCheck, ChevronRight, Crown, Gift, HandCoins, LayoutGrid, ListOrdered, Pencil, Search, Shield, Sparkles, Trophy, UserRound, Wand2, X } from 'lucide-react';
-import { kulup, money, transfer, type Club, type GameState, type Player } from '../engine';
+import { ArrowLeftRight, BadgeCheck, ChevronRight, Crown, Dumbbell, Gift, HandCoins, LayoutGrid, ListOrdered, Pencil, Search, Shield, Sparkles, Trophy, UserRound, Wand2, X } from 'lucide-react';
+import { kulup, money, tesis, transfer, type Club, type GameState, type Player } from '../engine';
 import type { ClubKit, CrestSymbol, Formation, KitPattern } from '../engine/types';
 import { Btn, Overlay, useTween } from './common';
 import { Crest } from './Crest';
@@ -201,6 +201,7 @@ function KadroPane({ onPlayer }: { onPlayer: (id: string) => void }) {
   const notify = useGame((x) => x.notify);
   const [pick, setPick] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
+  const [train, setTrain] = useState(false);
   const f = c.formation ?? '4-4-2';
   const slots = kulup.lineupSlots(c);
   const xi = slots.flatMap((x) => (x.p ? [x.p] : []));
@@ -238,6 +239,7 @@ function KadroPane({ onPlayer }: { onPlayer: (id: string) => void }) {
         <button className={pick ? 'on' : ''} onClick={() => setPick(!pick)}><small>Diziliş</small><b>{f}</b></button>
         <button onClick={() => { dispatch({ type: 'CLUB_TACTIC', tactic: tactics[(tactics.indexOf(c.tactic) + 1) % 3] }); sfx.tick(); }}><small>Taktik</small><b>{TL[c.tactic]}</b></button>
         <button className={capt ? '' : 'gold'} onClick={() => capt ? onPlayer(capt.id) : onPlayer(xi[0]?.id)}><small>Kaptan</small><b>{capt ? surname(capt.name) : 'Seç'}</b></button>
+        <button onClick={() => setTrain(true)}><small>Antrenman</small><b>{kulup.trainLeft(s)}/{kulup.trainSlots(s)} hak</b></button>
       </div>
       {pick && (
         <div className="ch-forms">
@@ -288,11 +290,60 @@ function KadroPane({ onPlayer }: { onPlayer: (id: string) => void }) {
         </div>
         <p className="note">Kartı basılı tutup sürükle ya da iki karta sırayla dokun: yerleri değişir. Aynı karta iki kez dokununca oyuncu kartı açılır: ad, numara, kaptanlık, satış.</p>
       </div>
+      {train && <TrainSheet onClose={() => setTrain(false)} onPlayer={onPlayer} />}
       {held && drag && phone && createPortal(
         <div className="kd-ghost" style={{ left: drag.x - phone.getBoundingClientRect().left, top: drag.y - phone.getBoundingClientRect().top }}><PCard p={held} c={c} i={0} ghost /></div>,
         phone,
       )}
     </div>
+  );
+}
+
+/** Güç → potansiyel çubuğu */
+function PotBar({ p }: { p: Player }) {
+  const pot = kulup.potOf(p);
+  return (
+    <div className="pot">
+      <small>Potansiyel</small>
+      <i><u style={{ width: `${pot}%` }} /><b style={{ width: `${p.power}%` }} /></i>
+      <em>{p.power}{pot > p.power ? <span> → {pot}</span> : <span> tavanda</span>}</em>
+    </div>
+  );
+}
+
+function TrainBtn({ p, small }: { p: Player; small?: boolean }) {
+  const s = useS();
+  const dispatch = useGame((x) => x.dispatch);
+  return (
+    <Btn kind={small ? 'sm' : 'sm primary'} disabled={kulup.canTrain(s, p.id)} onClick={() => { dispatch({ type: 'CLUB_TRAIN', id: p.id }); sfx.card(); }}>
+      <Ico icon={Dumbbell} size={13} /> {small ? '' : 'Antrenman · '}{money(kulup.trainCost(p))}
+    </Btn>
+  );
+}
+
+/** Antrenman listesi: önü en açık oyuncular üstte */
+function TrainSheet({ onClose, onPlayer }: { onClose: () => void; onPlayer: (id: string) => void }) {
+  const s = useS();
+  const c = s.club!;
+  const list = c.players.filter((p) => !p.loanUntil && kulup.potOf(p) > p.power).sort((a, b) => kulup.potOf(b) - b.power - (kulup.potOf(a) - a.power) || b.power - a.power);
+  const left = kulup.trainLeft(s), all = kulup.trainSlots(s);
+  return (
+    <Overlay onClose={onClose} className="tn">
+      <div className="hub-head"><div><small>Antrenman</small><b>Bugünkü hak {left}/{all}</b></div><span className="tn-dots">{Array.from({ length: all }, (_, i) => <i key={i} className={i < left ? 'on' : ''} />)}</span></div>
+      <p className="note">Her çalışma gücü potansiyele doğru artırır; genç daha hızlı öğrenir. Güç artınca maaş da biraz artar.{tesis.lv(s, 'fizyo') > 0 ? '' : ' Fizyoterapi odası kurarsan günde bir hak daha gelir.'}</p>
+      <div className="tn-list">
+        {list.map((p) => (
+          <div key={p.id} className="tn-row">
+            <button className="tn-who" onClick={() => onPlayer(p.id)}>
+              <span><i className={`pos pos-${p.pos}`}>{POS_SHORT[p.pos]}</i> <b>{p.name}</b> <small>{p.age} yaş</small></span>
+              <PotBar p={p} />
+            </button>
+            <TrainBtn p={p} small />
+          </div>
+        ))}
+        {!list.length && <p className="muted">Kadrodaki herkes potansiyeline ulaştı. Transferden önü açık bir genç al.</p>}
+      </div>
+    </Overlay>
   );
 }
 
@@ -327,20 +378,22 @@ function PlayerSheet({ id, onClose }: { id: string; onClose: () => void }) {
         </div>
       </div>
       <div className="ps-mood"><small>Moral</small><i><b style={{ width: `${p.mood}%` }} className={p.mood < 35 ? 'bad' : p.mood < 60 ? 'warn' : ''} /></i><em>{Math.round(p.mood)}</em></div>
+      <PotBar p={p} />
       <div className="ps-edit">
         <label className="field"><span><Ico icon={Pencil} size={12} /> Ad</span><input value={name} maxLength={22} onChange={(e) => setName(e.target.value)} onBlur={saveName} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} /></label>
         <label className="field no"><span>No</span><input inputMode="numeric" value={no} maxLength={2} onChange={(e) => setNo(e.target.value.replace(/\D/g, ''))} onBlur={saveNo} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} /></label>
       </div>
       <div className="ps-acts">
+        {!p.loanUntil && kulup.potOf(p) > p.power && <TrainBtn p={p} />}
         <Btn kind="sm" disabled={c.captain === p.id ? 'Zaten kaptan' : p.loanUntil ? 'Kiralık oyuncu' : null} onClick={() => { dispatch({ type: 'CLUB_CAPTAIN', id: p.id }); sfx.ding(); }}><Ico icon={Crown} size={13} /> Kaptan yap</Btn>
         {!p.loanUntil && <Btn kind="sm ghost" onClick={() => dispatch({ type: 'CLUB_LIST', id: p.id })}>{p.listed ? 'Listeden çek' : 'Transfer listesine koy'}</Btn>}
         {!p.loanUntil && (
-          <Btn kind="sm ghost" disabled={kulup.canSell(s, p.id)} onClick={() => ask({ title: `${p.name} satılsın mı?`, text: `${POS_LONG[p.pos]}, güç ${p.power}. Bonservis olarak ${money(kulup.sellFee(p))} kasaya girer. Listeye koyarsan birkaç gün içinde daha iyi teklif gelebilir.`, ok: `Sat · ${money(kulup.sellFee(p))}`, danger: true, onOk: () => { dispatch({ type: 'CLUB_SELL', id: p.id }); onClose(); } })}>
-            Hemen sat · {money(kulup.sellFee(p))}
+          <Btn kind="sm ghost" disabled={kulup.canSell(s, p.id)} onClick={() => ask({ title: `${p.name} satılsın mı?`, text: `${POS_LONG[p.pos]}, güç ${p.power}. Bonservis olarak ${money(kulup.sellFee(s, p))} kasaya girer. Listeye koyarsan birkaç gün içinde daha iyi teklif gelebilir.`, ok: `Sat · ${money(kulup.sellFee(s, p))}`, danger: true, onOk: () => { dispatch({ type: 'CLUB_SELL', id: p.id }); onClose(); } })}>
+            Hemen sat · {money(kulup.sellFee(s, p))}
           </Btn>
         )}
       </div>
-      <p className="note">Kaptan ilk 11'de oynarsa takıma +{kulup.CAPTAIN_BONUS} güç verir. Numara başka oyuncudaysa ikisi yer değiştirir.</p>
+      <p className="note">Kaptan ilk 11'de oynarsa takıma +{kulup.CAPTAIN_BONUS} güç verir. Yeni alınan oyuncu ilk {kulup.FRESH_DAYS} gün ödediğinden pahalıya satılamaz.</p>
     </Overlay>
   );
 }
@@ -426,6 +479,7 @@ function TransferPane() {
                 <b>{p.name}</b>
                 <span className="tr-meta"><i className={`pos pos-${p.pos}`}>{POS_SHORT[p.pos]}</i> {p.age} yaş · <span className={`int ${intCls(it)}`}>{transfer.interestLabel(it)}</span></span>
                 {up > 0 && <small className="good">↑ İlk 11'i güçlendirir · +{up}</small>}
+                {!p.loanFee && kulup.potOf(p) > p.power && <small className={`pt ${kulup.potOf(p) - p.power >= 8 ? 'hi' : ''}`}>Potansiyel {kulup.potOf(p)}</small>}
               </span>
               <span className="tr-fee">{money(p.loanFee ?? kulup.transferFee(p))}{p.loanFee ? <small>{kulup.LOAN_DAYS} gün</small> : null}</span>
             </button>
@@ -464,6 +518,7 @@ function TransferSheet({ id, onClose }: { id: string; onClose: () => void }) {
           </div>
         </div>
       </div>
+      <PotBar p={p} />
       {rival?.p && (
         <div className="cmp">
           <div><small>{p.name.split(' ')[0]}</small><i><b style={{ width: `${p.power}%` }} /></i><em>{p.power}</em></div>

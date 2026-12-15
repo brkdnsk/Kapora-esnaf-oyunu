@@ -8,8 +8,10 @@ import { addCash, adjTrust, clamp, log, queueEvent, uid, weekday } from '../help
 import { pick, rand, randInt, randRange } from '../rng';
 import type { Club, ClubKit, ClubMatch, Formation, GameState, LeagueTeam, LiveEvent, Player } from '../types';
 import { CAPTAIN_BONUS, contrib, FORMATIONS, lineup, lineupSlots, powerAt } from './kadro';
+import { POWER_MAX, potOf, potRoom, wageFor } from './antrenman';
 import { lv } from './tesis';
 export * from './kadro';
+export * from './antrenman';
 import { ek } from '../tr';
 
 export const TIERS = ['Mahalle Ligi', 'İlçe Ligi', 'Amatör Süper Lig', 'Bölgesel Amatör Lig', '3. Lig'];
@@ -140,18 +142,21 @@ export const club = (s: GameState) => s.club;
 
 function mkPlayer(s: GameState, tier: number, pos: Player['pos'], boost = 0): Player {
   const power = Math.round(clamp(tierBase(tier) + randRange(s, -9, 8) + boost, 20, 95));
+  const age = randInt(s, 18, 33);
   return {
     id: uid(s, 'pl'),
     name: `${pick(s, FIRST)} ${pick(s, LAST)}`,
     pos,
-    age: randInt(s, 18, 33),
+    age,
     power,
-    wage: Math.round((60 + power * power * 0.12) / 10) * 10,
+    pot: Math.round(Math.min(POWER_MAX, power + potRoom(age, rand(s)))),
+    wage: wageFor(power),
     mood: 70,
     injured: 0,
   };
 }
-export const transferFee = (p: Player) => Math.round((p.power * p.power * 9 * (p.age < 24 ? 1.3 : p.age > 30 ? 0.7 : 1)) / 500) * 500;
+/** Bonservis: güç ve yaş; önü açık oyuncu biraz daha pahalı */
+export const transferFee = (p: Player) => Math.round((p.power * p.power * 9 * (p.age < 24 ? 1.3 : p.age > 30 ? 0.7 : 1) * (1 + (potOf(p) - p.power) * 0.006)) / 500) * 500;
 
 function rivals(s: GameState, tier: number, myName: string): LeagueTeam[] {
   const used = new Set<string>([myName.split(' ')[0]]);
@@ -490,7 +495,8 @@ export function clubDailyClose(s: GameState) {
   const listed = c.players.filter((p) => p.listed);
   if (listed.length && c.players.length > SQUAD_MIN && rand(s) < 0.35 + listed.length * 0.1) {
     const p = pick(s, listed);
-    queueEvent(s, 'kulup_teklif', { id: p.id, name: p.name, fee: Math.round((transferFee(p) * randRange(s, 0.75, 1.15)) / 500) * 500, club: `${pick(s, RIVAL_A)} ${pick(s, RIVAL_B)}` });
+    const fee = freshCap(s, p, transferFee(p) * randRange(s, 0.75, 1.15), 1);
+    queueEvent(s, 'kulup_teklif', { id: p.id, name: p.name, fee, club: `${pick(s, RIVAL_A)} ${pick(s, RIVAL_B)}` });
   }
   if (s.day - c.marketDay >= 3) refreshMarket(s);
 }
@@ -527,12 +533,17 @@ export function buyPlayer(s: GameState, id: string, haggle: boolean) {
   }
   addCash(s, -fee, 'kulup', `Transfer: ${p.name}`);
   p.mood = 80;
+  p.since = s.day; p.paid = fee;
   c.players.push(p);
   ensureNumbers(c);
   log(s, `${p.name} (${p.pos}, güç ${p.power}) ${money(fee)} bonservisle ${ek(c.name, 'e')} imza attı.`, 'good');
 }
+/** Yeni alınan oyuncu 10 gün boyunca ödenenden pahalıya satılmaz: al-sat döngüsüyle para basılmasın */
+export const FRESH_DAYS = 10;
+const freshCap = (s: GameState, p: Player, fee: number, k: number) =>
+  Math.round(Math.min(fee, p.paid !== undefined && s.day - (p.since ?? 0) < FRESH_DAYS ? p.paid * k : Infinity) / 500) * 500;
 /** Satışta alınan bonservis: piyasa değerinin %75'i */
-export const sellFee = (p: Player) => Math.round((transferFee(p) * 0.75) / 500) * 500;
+export const sellFee = (s: GameState, p: Player) => freshCap(s, p, transferFee(p) * 0.75, 0.9);
 export function canSell(s: GameState, id: string): string | null {
   const c = s.club;
   if (!c || !c.players.some((p) => p.id === id)) return 'Oyuncu yok';
@@ -561,7 +572,7 @@ export function acceptOffer(s: GameState, id: string, fee: number) {
 export function sellPlayer(s: GameState, id: string) {
   const c = s.club!;
   const p = c.players.find((x) => x.id === id)!;
-  const fee = sellFee(p);
+  const fee = sellFee(s, p);
   c.players = c.players.filter((x) => x.id !== id);
   if (c.captain === id) c.captain = undefined;
   addCash(s, fee, 'kulup', `Satış: ${p.name}`);

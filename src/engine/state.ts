@@ -1,5 +1,5 @@
 import { rollJobs } from './systems/career';
-import { ensureNumbers } from './systems/kulup';
+import { ensureNumbers, ensurePot } from './systems/kulup';
 import { DAY_START, MATCH_HOURS } from './constants';
 import { applyPerks } from './systems/defter';
 import { rollWeek } from './systems/sonsuz';
@@ -147,7 +147,7 @@ export function newGame(seed = Math.floor(Math.random() * 1e9), difficulty: Diff
 export function upgradeSave(s: GameState): GameState {
   ensureTeams(s);
   // eski kulüplerde forma numarası yok
-  if (s.club) ensureNumbers(s.club);
+  if (s.club) { ensureNumbers(s.club); ensurePot(s.club); }
   // eski yapıdaki oyun: devam eden sezon artık bölüm hedefi, 30. günde bitmez
   if (!s.endless && s.phase !== 'over') {
     s.endless = true;

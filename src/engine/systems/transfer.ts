@@ -77,6 +77,8 @@ function sign(s: GameState, n: TransferNeg, fee: number) {
   addCash(s, -fee, 'kulup', `Transfer: ${p.name}`);
   c.market = c.market.filter((x) => x.id !== p.id);
   p.mood = n.promised ? 90 : 80;
+  p.since = s.day;
+  p.paid = fee;
   c.players.push(p);
   ensureNumbers(c);
   n.done = 'imza';
