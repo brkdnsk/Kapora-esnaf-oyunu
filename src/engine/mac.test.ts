@@ -148,3 +148,33 @@ describe('maç içi', () => {
     }
   });
 });
+
+describe('çift devreli lig', () => {
+  it('14 hafta; herkes herkesle bir evde bir deplasmanda oynar', () => {
+    const c = withClub().club!;
+    expect(kulup.weeksOf(c)).toBe(14);
+    const pairs = new Set(c.fixtures.map((f) => `${f.home}|${f.away}`));
+    expect(pairs.size).toBe(56);
+    for (const t of c.table) {
+      expect(c.fixtures.filter((f) => f.home === t.name).length).toBe(7);
+      for (let w = 1; w <= 14; w++) expect(c.fixtures.filter((f) => f.week === w && (f.home === t.name || f.away === t.name)).length).toBe(1);
+    }
+  });
+  it('eski tek devreli sezon 7. haftada biter, yenisi 14 hafta olur', () => {
+    let s = withClub(4);
+    s.club!.fixtures = s.club!.fixtures.filter((f) => f.week <= 7);
+    s = upgradeSave(s);
+    for (let w = 1; w <= 7; w++) {
+      expect(kulup.weeksOf(s.club!)).toBe(7);
+      expect(s.club!.history.length).toBe(0);
+      for (const p of s.club!.players) { p.injured = 0; p.ban = undefined; }
+      s = finish(toHalf(s));
+      if (w < 7) expect(kulup.form(s.club!, 9).length).toBe(w);
+    }
+    expect(s.club!.history.length).toBe(1);
+    expect(s.club!.week).toBe(1);
+    expect(kulup.weeksOf(s.club!)).toBe(14);
+    expect(s.club!.table.every((t) => t.played === 0)).toBe(true);
+    expect(s.club!.players.every((p) => !p.yellow)).toBe(true);
+  });
+});

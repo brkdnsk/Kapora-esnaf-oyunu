@@ -1,6 +1,6 @@
 /**
  * Kendi futbol takımın: tribün kurulunca kulüp açılır, Mahalle Ligi'nden başlanır.
- * Lig 8 takım, tek devre (7 hafta); maçlar çarşamba ve pazar 15:00'te. İlk iki üst lige çıkar.
+ * Lig 8 takım, çift devre (14 hafta); maçlar çarşamba ve pazar 15:00'te. Eski kayıttaki tek devreli sezon 7 haftada biter, sonraki çift devreli olur. İlk iki üst lige çıkar.
  * Kadro, maaş, moral, sakatlık, transfer pazarı ve taktik var.
  */
 import { money } from '../format';
@@ -163,7 +163,7 @@ export const transferFee = (p: Player) => Math.round((p.power * p.power * 9 * (p
 function rivals(s: GameState, tier: number, myName: string): LeagueTeam[] {
   const used = new Set<string>([myName.split(' ')[0]]);
   const out: LeagueTeam[] = [];
-  while (out.length < 7) {
+  while (out.length < LEAGUE_TEAMS - 1) {
     const first = pick(s, RIVAL_A);
     if (used.has(first)) continue;
     used.add(first);
@@ -173,7 +173,11 @@ function rivals(s: GameState, tier: number, myName: string): LeagueTeam[] {
   return out;
 }
 
-/** Tek devre fikstür (çember yöntemi) */
+/** Takım sayısı, tek devrenin hafta sayısı */
+export const LEAGUE_TEAMS = 8;
+export const HALF_WEEKS = LEAGUE_TEAMS - 1;
+
+/** Çift devre fikstür (çember yöntemi): ikinci devrede ev sahipleri değişir */
 function fixtures(names: string[]): ClubMatch[] {
   const t = [...names];
   const out: ClubMatch[] = [];
@@ -184,7 +188,8 @@ function fixtures(names: string[]): ClubMatch[] {
     }
     t.splice(1, 0, t.pop()!);
   }
-  return out;
+  const w1 = names.length - 1;
+  return [...out, ...out.map((f) => ({ week: f.week + w1, home: f.away, away: f.home }))];
 }
 
 function newLeague(s: GameState, c: Club) {
@@ -275,6 +280,12 @@ export const sortedTable = (c: Club) => [...c.table].sort((a, b) => b.pts - a.pt
 /** Sezonun hafta sayısı (eski kayıtlarda tek devre) */
 export const weeksOf = (c: Club) => c.fixtures.reduce((a, f) => Math.max(a, f.week), 0);
 export const nextMatch = (c: Club) => c.fixtures.find((f) => f.week === c.week && (f.home === c.name || f.away === c.name));
+/** Son maçlarımız, eskiden yeniye: G, B, M */
+export const form = (c: Club, n = 5) =>
+  c.fixtures
+    .filter((f) => f.hg !== undefined && (f.home === c.name || f.away === c.name))
+    .slice(-n)
+    .map((f) => { const d = (f.hg! - f.ag!) * (f.home === c.name ? 1 : -1); return d > 0 ? 'G' : d === 0 ? 'B' : 'M'; });
 export const isMatchDay = (s: GameState) => !!s.club && MATCH_DAYS.includes(weekday(s.day)) && !!nextMatch(s.club);
 
 /** Saatlik: maç günü 15:00'te başlama düdüğü. Diğer maçlar anında biter, bizimki canlı oynanır. */
@@ -335,13 +346,14 @@ export function endLeagueSeason(s: GameState, c: Club) {
   const tab = sortedTable(c);
   const pos = tab.findIndex((t) => t.me) + 1;
   c.history.push({ season: c.history.length + 1, tier: c.tier, pos });
-  const prize = Math.round((8 - pos) * 2500 * c.tier);
+  // ödül sezonun uzunluğuyla orantılı: hafta başına kazanç değişmez
+  const prize = Math.round((c.table.length - pos) * 2500 * c.tier * (weeksOf(c) / HALF_WEEKS));
   if (prize > 0) addCash(s, prize, 'kulup', `${TIERS[c.tier - 1]} sezon sonu ödülü (${pos}.)`);
   if (pos <= 2 && c.tier < TIERS.length) {
     c.tier++;
     adjTrust(s, 5);
     log(s, `${c.name} ${pos}. bitirdi ve ${TIERS[c.tier - 1]}'ne yükseldi!`, 'good');
-  } else if (pos >= 8 && c.tier > 1) {
+  } else if (pos >= c.table.length && c.tier > 1) {
     c.tier--;
     log(s, `${c.name} son sırada bitirdi, ${TIERS[c.tier - 1]}'ne düştü.`, 'bad');
   } else log(s, `${c.name} ligi ${pos}. sırada bitirdi.`, pos <= 4 ? 'good' : 'info');

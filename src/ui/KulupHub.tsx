@@ -409,12 +409,18 @@ function PlayerSheet({ id, onClose }: { id: string; onClose: () => void }) {
 function LigPane() {
   const s = useS();
   const c = s.club!;
+  const weeks = kulup.weeksOf(c), form = kulup.form(c);
   const next = c.tier < kulup.TIERS.length ? kulup.TIERS[c.tier] : null;
   return (
     <>
       <VsCard s={s} c={c} />
       <div className="ch-tiers">
         {kulup.TIERS.map((t, i) => <span key={t} className={i + 1 === c.tier ? 'on' : i + 1 < c.tier ? 'done' : ''}>{TIER_SHORT[i]}</span>)}
+      </div>
+      <div className="lg-week">
+        <span><b>{Math.min(weeks, c.week)}. hafta</b><small>{weeks > kulup.HALF_WEEKS ? `${c.week > kulup.HALF_WEEKS ? 'İkinci' : 'İlk'} devre · ${weeks} hafta` : `${weeks} haftalık sezon`}</small></span>
+        <i><b style={{ width: `${Math.min(100, ((c.week - 1) / weeks) * 100)}%` }} />{weeks > kulup.HALF_WEEKS && <u />}</i>
+        <span className="lg-form" aria-label="Son maçlar">{form.length ? form.map((r, i) => <em key={i} className={r}>{r}</em>) : <small>Henüz maç yok</small>}</span>
       </div>
       <table className="league ch-table">
         <thead><tr><th>#</th><th>Takım</th><th>Güç</th><th>O</th><th>AV</th><th>P</th></tr></thead>

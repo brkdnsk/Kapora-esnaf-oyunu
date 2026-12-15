@@ -120,7 +120,7 @@ export function ClubCard() {
       <VsCard s={s} c={c} />
       <div className="club-sum">
         <div><small>Puan</small><b>{tab[pos - 1].pts}</b></div>
-        <div><small>Hafta</small><b>{Math.min(7, c.week)}/7</b></div>
+        <div><small>Hafta</small><b>{Math.min(kulup.weeksOf(c), c.week)}/{kulup.weeksOf(c)}</b></div>
         <div><small>Son maç</small><b className={r ? (r.gf > r.ga ? 'good' : r.gf < r.ga ? 'bad' : '') : ''}>{r ? `${r.gf}-${r.ga}` : '–'}</b></div>
         <div><small>Sponsor/gün</small><b>{money(c.sponsor).replace(' ₺', '')}</b></div>
       </div>
@@ -146,7 +146,7 @@ function FoundSheet({ onClose, disabled }: { onClose: () => void; disabled: stri
       </div>
       <label className="field"><span>Kulüp adı</span><input value={name} maxLength={24} onChange={(e) => setName(e.target.value)} /></label>
       <div className="colors">{kulup.COLORS.map((c) => <button key={c} aria-label={c} className={c === color ? 'on' : ''} style={{ background: c }} onClick={() => setColor(c)} />)}</div>
-      <p className="note">Federasyon tescili, forma ve 14 kişilik kadro. Lig maçları çarşamba ve pazar 15:00'te; ilk iki takım üst lige çıkar.</p>
+      <p className="note">Federasyon tescili, forma ve 14 kişilik kadro. Lig maçları çarşamba ve pazar 15:00'te; çift devre, 14 hafta; ilk iki takım üst lige çıkar.</p>
       <Btn kind="primary big" onClick={() => { dispatch({ type: 'CLUB_FOUND', name, color }); onClose(); }} disabled={disabled}>Kur · {money(kulup.foundCost(s))}</Btn>
       <Btn kind="ghost" onClick={onClose}>Vazgeç</Btn>
     </Overlay>

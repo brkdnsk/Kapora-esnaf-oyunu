@@ -27,10 +27,10 @@ describe('kulüp ve lig', () => {
     s = step(s, { type: 'CLUB_FOUND', name: 'Dayıspor', color: '#f3c94b' });
     expect(s.club!.players.length).toBe(14);
     expect(s.club!.table.length).toBe(8);
-    expect(s.club!.fixtures.length).toBe(28);
+    expect(s.club!.fixtures.length).toBe(56);
   });
 
-  it('maç günleri oynanır, 7 hafta sonunda lig yenilenir; transfer çalışır', () => {
+  it('maç günleri oynanır, 14 hafta sonunda lig yenilenir; transfer çalışır', () => {
     let s = newGame(12);
     s.cash = 5_000_000;
     s.pitch.extras = { tribun: { level: 2, condition: 100 } };
@@ -38,7 +38,7 @@ describe('kulüp ve lig', () => {
     const target = s.club!.market[0];
     s = step(s, { type: 'CLUB_BUY', id: target.id, haggle: false });
     expect(s.club!.players.some((p) => p.id === target.id)).toBe(true);
-    for (let d = 0; d < 26 && s.phase !== 'over'; d++) { s.cash = Math.max(s.cash, 1_000_000); s = day(s); }
+    for (let d = 0; d < 54 && s.phase !== 'over'; d++) { s.cash = Math.max(s.cash, 1_000_000); s = day(s); }
     expect(s.club!.history.length).toBeGreaterThanOrEqual(1);
     expect(s.ledger.tx.some((t) => t.category === 'kulup')).toBe(true);
   });
