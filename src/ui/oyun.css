@@ -179,3 +179,35 @@ html.eco .scene *, html.eco .gs * { filter: none !important; }
 .scene .tut-mini svg { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; }
 /* maç varken takım adı görünsün; tabela hatırlatması gündüz yine çıkar */
 .scene.live .scene-side .name-card { display: none; }
+
+/* ─── ekran taraması düzeltmeleri ─── */
+.menu-item { text-align: left; }
+.cand-eff small { font-size: 12px; line-height: 1.4; }
+.kt .kt-a { margin-top: 8px; }
+.lider .btn { margin-top: 8px; }
+.br .deal-h span { white-space: nowrap; }
+.br .deal-h small { text-align: right; }
+.linkish { padding: 10px 12px 6px 0; }
+.ticker button { padding: 8px 6px; margin-top: -8px; margin-bottom: -8px; }
+.kh-opts, .ch-tiers, .tr-filter, .ch-bench-row { scrollbar-width: none; }
+.kh-opts::-webkit-scrollbar, .ch-tiers::-webkit-scrollbar, .tr-filter::-webkit-scrollbar, .ch-bench-row::-webkit-scrollbar { display: none; }
+/* dar telefonlarda (360–389) borç kutusu taşmasın */
+@media (max-width: 389px) {
+  .tb-stats { gap: 4px; grid-template-columns: 1.25fr 1.3fr .95fr 1.05fr; }
+  .stat.cash b, .stat.due > b { font-size: 15.5px; letter-spacing: -.02em; }
+  .stat.cash b.long, .stat.due > b.long { font-size: 14px; }
+  .stat small { letter-spacing: -.03em; }
+}
+
+/* altın yazı: koyu temada altın, açık temada okunur koyu altın (tycoon.css) */
+:root:not([data-theme='light']) { --gold-text: var(--gold); }
+:root[data-theme='light'] .mv-ilkbahar { color: #2f7d2a; }
+:root[data-theme='light'] .goal-line { color: var(--gold-text); }
+:root[data-theme='light'] .int.i2 { color: #2c7a55; }
+.tr-tag.loan { background: #1f6fc4; }
+:root[data-theme='light'] .mv-yaz { color: #8a6100; }
+:root[data-theme='light'] .mv-sonbahar { color: #a0541a; }
+:root[data-theme='light'] .mv-kis { color: #2b6ca3; }
+/* iki temada da koyu zeminde duran yazılar parlak altın kalır */
+.club-pow, .ff-note, .coin-label, .sk-n { --gold-text: var(--gold); }
+:root[data-theme='light'] :is(.job-list li.done small, .places .cnt.all, .steps li.done > span, .tr-filter button.up.on) { color: #fff; }

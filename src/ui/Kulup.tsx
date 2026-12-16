@@ -123,7 +123,7 @@ export function ClubCard() {
         <div><small>Puan</small><b>{tab[pos - 1].pts}</b></div>
         <div><small>Hafta</small><b>{Math.min(kulup.weeksOf(c), c.week)}/{kulup.weeksOf(c)}</b></div>
         <div><small>Son maç</small><b className={r ? (r.gf > r.ga ? 'good' : r.gf < r.ga ? 'bad' : '') : ''}>{r ? `${r.gf}-${r.ga}` : '–'}</b></div>
-        <div><small>Sponsor/gün</small><b>{money(c.sponsor).replace(' ₺', '')}</b></div>
+        <div><small>Sponsor/gün</small><b>{money(c.sponsor).replace(/\s₺/, '')}</b></div>
       </div>
       <Btn kind="primary" onClick={() => setOpen(true)}>
         Kulübe git <Ico icon={ChevronRight} size={16} />

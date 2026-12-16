@@ -67,10 +67,10 @@ function Tile({ s, k, onOpen, hideLock }: { s: GameState; k: FacilityKey | Extra
       ) : st.locked ? (
         <small>{hideLock ? 'Kilitli' : st.locked.replace(' rütbesinde açılır', '')}</small>
       ) : (
-        <small className="price">{money(tesis.nextCost(s, k as ExtraKey)).replace(' ₺', '')}</small>
+        <small className="price">{money(tesis.nextCost(s, k as ExtraKey)).replace(/\s₺/, '')}</small>
       )}
       {st.level > 0 && <i className="t-bar"><b style={{ width: `${st.cond}%` }} className={st.cond < 40 ? 'bad' : st.cond < 65 ? 'warn' : ''} /></i>}
-      {isCore(k) && <em className={`t-step ${!gelistir.canStep(s, k) ? 'can' : ''}`}>+{gelistir.stepOf(s, k)}</em>}
+      {isCore(k) && (gelistir.stepOf(s, k) > 0 || !gelistir.canStep(s, k)) && <em className={`t-step ${!gelistir.canStep(s, k) ? 'can' : ''}`}>+{gelistir.stepOf(s, k) || ''}</em>}
     </button>
   );
 }
@@ -135,7 +135,7 @@ function LevelSteps({ k, level }: { k: FacilityKey | ExtraKey; level: number }) 
       {[1, 2, 3].map((i) => (
         <li key={i} className={i <= level ? 'done' : i === level + 1 ? 'next' : ''}>
           <span>{i <= level ? <Ico icon={Star} size={13} /> : i}</span>
-          <small>{costs ? money(costs[i - 1]).replace(' ₺', '') : `Sv.${i}`}</small>
+          <small>{costs ? money(costs[i - 1]).replace(/\s₺/, '') : `Sv.${i}`}</small>
         </li>
       ))}
     </ol>

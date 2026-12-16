@@ -1,13 +1,13 @@
 const nf = new Intl.NumberFormat('tr-TR');
 const df = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 1 });
 
-export const money = (n: number) => `${nf.format(Math.round(n))} ₺`;
+export const money = (n: number) => `${nf.format(Math.round(n))}\u00a0₺`;
 /** Kısa para: 131 bin ₺, 3,1 milyon ₺ (B/Mn kısaltmaları milyar sanılıyordu) */
 export function moneyShort(n: number) {
   const a = Math.abs(n), sg = n < 0 ? '-' : '';
-  if (a >= 1e9) return `${sg}${df.format(a / 1e9)} milyar ₺`;
-  if (a >= 1e6) return `${sg}${df.format(a / 1e6)} milyon ₺`;
-  if (a >= 100000) return `${sg}${nf.format(Math.round(a / 1000))} bin ₺`;
+  if (a >= 1e9) return `${sg}${df.format(a / 1e9)} milyar\u00a0₺`;
+  if (a >= 1e6) return `${sg}${df.format(a / 1e6)} milyon\u00a0₺`;
+  if (a >= 100000) return `${sg}${nf.format(Math.round(a / 1000))} bin\u00a0₺`;
   return money(n);
 }
 export const signedMoney = (n: number) => (n > 0 ? '+' : n < 0 ? '−' : '') + money(Math.abs(n));

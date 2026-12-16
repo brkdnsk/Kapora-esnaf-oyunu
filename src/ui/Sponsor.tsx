@@ -79,7 +79,7 @@ function Offer({ o }: { o: SponsorDeal }) {
         <span className="kt-ico"><Ico icon={o.slot === 'pankart' ? Megaphone : Shirt} size={18} /></span>
         <div>
           <b>{o.firm}</b>
-          <small>Günde {money(o.daily)} · {o.days} gün · toplam {money(o.daily * o.days)}</small>
+          <small>Günde {money(o.daily)} · {o.days} gün · toplam&nbsp;{money(o.daily * o.days)}</small>
         </div>
         <small className="kt-tag">{(o.offerUntil ?? s.day) > s.day ? 'Yarına kadar' : 'Bugün son'}</small>
       </div>

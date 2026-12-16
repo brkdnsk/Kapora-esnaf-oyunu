@@ -16,7 +16,7 @@ export function KasaView() {
       <Card title="Durum">
         <div className="kpis">
           <div><small>Kasa</small><b>{money(s.cash)}</b></div>
-          <div><small>Toplam borç</small><b className="bad">{money(finance.totalDebt(s))}</b></div>
+          <div><small>Toplam borç</small><b className={finance.totalDebt(s) > 0 ? 'bad' : 'good'}>{money(finance.totalDebt(s))}</b></div>
           <div><small>Alacak</small><b className="good">{money(finance.totalReceivable(s))}</b></div>
           <div><small>Net durum</small><b className={nw >= 0 ? 'good' : 'bad'}>{money(nw)}</b></div>
         </div>

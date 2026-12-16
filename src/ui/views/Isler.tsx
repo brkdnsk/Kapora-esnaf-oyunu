@@ -197,7 +197,7 @@ function SeasonGoal() {
         </div>
         <div>
           <small>Hedef</small>
-          <b>{target > 0 ? money(target) : n === 1 ? `30. gün ≥ 0 ₺${s.day < 30 ? ` · ${30 - s.day} gün` : ''}` : 'Batmamak (≥ 0 ₺)'}</b>
+          <b>{target > 0 ? money(target) : n === 1 ? '30. günde artıda ol' : 'Artıda kal'}</b>
         </div>
       </div>
       {target > 0 && <i className="job-bar goal-bar"><b style={{ width: `${pct * 100}%` }} /></i>}

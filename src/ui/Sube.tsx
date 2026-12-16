@@ -45,7 +45,7 @@ export function KompleksCard() {
       {k.level > 0 && (
         <div className="br-kpi">
           <div><small>Dün ek maç</small><b>{k.lastMatches}/{kompleks.SLOTS * k.level}</b></div>
-          <div><small>Dün net</small><b className={k.lastNet >= 0 ? 'good' : 'bad'}>{k.lastNet >= 0 ? '+' : ''}{money(k.lastNet).replace(' ₺', '')}</b></div>
+          <div><small>Dün net</small><b className={k.lastNet >= 0 ? 'good' : 'bad'}>{k.lastNet >= 0 ? '+' : ''}{money(k.lastNet).replace(/\s₺/, '')}</b></div>
           <div><small>Durum</small><b className={cond < 40 ? 'bad' : cond < 65 ? 'warn' : ''}>%{cond}</b><i className="t-bar static"><b style={{ width: `${cond}%` }} className={cond < 40 ? 'bad' : cond < 65 ? 'warn' : ''} /></i></div>
         </div>
       )}
@@ -138,7 +138,7 @@ function DealPicker({ b }: { b: Branch }) {
     <div className="deal">
       <button className="deal-h" onClick={() => setShow(!show)}>
         <span>Sözleşme: <b>{sube.DEALS[cur].short}</b></span>
-        <small>Tahmini günlük {signedMoney(sube.expectedNet(b.semt, b.manager, b.level, cur))} · {show ? 'kapat' : 'değiştir'}</small>
+        <small>Günde ≈ {signedMoney(sube.expectedNet(b.semt, b.manager, b.level, cur))} · {show ? 'kapat' : 'değiştir'}</small>
       </button>
       {show && (
         <div className="deal-opts">
@@ -177,7 +177,7 @@ function BranchRow({ b }: { b: Branch }) {
       </div>
       <div className="br-kpi">
         <div><small>Dün maç</small><b>{b.lastMatches}/{sube.branchSlots(b.level)}</b></div>
-        <div><small>Dün net</small><b className={b.lastNet >= 0 ? 'good' : 'bad'}>{b.lastNet >= 0 ? '+' : ''}{money(b.lastNet).replace(' ₺', '')}</b></div>
+        <div><small>Dün net</small><b className={b.lastNet >= 0 ? 'good' : 'bad'}>{b.lastNet >= 0 ? '+' : ''}{money(b.lastNet).replace(/\s₺/, '')}</b></div>
         <div><small>Durum</small><b className={cond < 40 ? 'bad' : cond < 65 ? 'warn' : ''}>%{cond}</b><i className="t-bar static"><b style={{ width: `${cond}%` }} className={cond < 40 ? 'bad' : cond < 65 ? 'warn' : ''} /></i></div>
       </div>
       <DealPicker b={b} />
