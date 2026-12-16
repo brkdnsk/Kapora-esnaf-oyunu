@@ -143,13 +143,13 @@ function TopBar() {
         <div className={`stat cash ${s.cash < 0 ? 'bad' : ''} ${moving ? `flow-${moving}` : ''}`}>
           <span className="res-ico coin" aria-hidden>₺</span>
           <small>Kasa</small>
-          <b>{moneyShort(Math.round(cashShown))}</b>
+          <b className={moneyShort(s.cash).length > 8 ? 'long' : ''}>{moneyShort(Math.round(cashShown))}</b>
           <CashDelta cash={s.cash} />
         </div>
         <button className={`stat due ${dueIn !== null && dueIn <= 1 ? 'warn' : ''} ${next && s.cash < nextAmt ? 'short' : ''}`} onClick={() => setTab('kasa')} aria-label="Sıradaki borç senedi">
           <span className="res-ico doc" aria-hidden><Ico icon={FileText} size={13} /></span>
           <small>{next ? (dueIn === 0 ? 'Borç bu gece!' : dueIn === 1 ? 'Borç yarın' : `Borç · ${dueIn} gün`) : 'Borç yok'}</small>
-          <b>{next ? moneyShort(nextAmt) : '—'}</b>
+          <b className={next && moneyShort(nextAmt).length > 8 ? 'long' : ''}>{next ? moneyShort(nextAmt) : '—'}</b>
           {/* kasan bu borcu ne kadar karşılıyor */}
           {next && <i className="due-bar" title={s.cash >= nextAmt ? 'Kasan yetiyor' : `${moneyShort(nextAmt - s.cash)} eksik`}><b style={{ width: `${Math.max(4, Math.min(100, (s.cash / nextAmt) * 100))}%` }} /></i>}
         </button>

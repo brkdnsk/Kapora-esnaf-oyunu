@@ -1,5 +1,5 @@
 import { GaleriScene } from '../GaleriScene';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BriefcaseBusiness, CarFront, CircleCheck, Handshake, KeyRound, Search, Wrench } from 'lucide-react';
 import { Ico } from '../icons';
 import { BAL, gallery, koleksiyon, kontrat, money, negotiation, pct, round, SELLER_LABEL, staff, type CarOffer, type Vehicle } from '../../engine';
@@ -57,11 +57,18 @@ function DefectList({ v, repair }: { v: Vehicle; repair?: boolean }) {
   );
 }
 
-function StockCar({ v }: { v: Vehicle }) {
+function StockCar({ v, pick }: { v: Vehicle; pick: { id: string; n: number } | null }) {
   const s = useS();
   const dispatch = useGame((x) => x.dispatch);
   const visible = gallery.carVisibleValue(v);
   const [open, setOpen] = useState(false);
+  // vitrindeki arabaya dokununca kartı açılır ve görünür yere gelir
+  useEffect(() => {
+    if (pick?.id !== v.id) return;
+    setOpen(true);
+    const t = setTimeout(() => document.getElementById(`car-${v.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+    return () => clearTimeout(t);
+  }, [pick, v.id]);
   const [price, setPrice] = useState(v.listPrice ?? round(visible * 1.03, 1000));
   const [confirmQuick, setConfirmQuick] = useState(false);
   const st = STATUS[v.status];
@@ -213,30 +220,6 @@ function OfferCard({ o }: { o: CarOffer }) {
   );
 }
 
-const PAINT: Record<string, string> = { Beyaz: '#f4f1ea', Siyah: '#2b2b2e', 'Gümüş gri': '#b9bcc2', Füme: '#5d6168', Lacivert: '#24365e', Kırmızı: '#c0392b', Bej: '#d8c6a3', Mavi: '#3d7cc9' };
-const LOT_TAG: Record<Vehicle['status'], string> = { stokta: '', tamirde: 'Sanayide', kaporali: 'Kaparolu', satildi: '' };
-
-/** Galerinin üstten görünüşü: her araç renginde bir kart, boş yerler kesik çizgi */
-function CarLot({ vehicles, capacity }: { vehicles: Vehicle[]; capacity: number }) {
-  const slots = Math.max(capacity, vehicles.length);
-  return (
-    <div className="lot" aria-label="Galeri alanı">
-      {Array.from({ length: slots }).map((_, i) => {
-        const v = vehicles[i];
-        if (!v) return <span key={i} className="lot-slot empty" />;
-        const tag = LOT_TAG[v.status] || (v.listPrice ? 'İlanda' : 'Fiyat yok');
-        return (
-          <button key={v.id} onClick={() => document.getElementById(`car-${v.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })} className={`lot-slot car ${v.status} ${v.listPrice ? 'listed' : ''}`} style={{ ['--paint' as string]: PAINT[v.color] ?? '#999' }}>
-            <span className="lot-car"><i className="w f" /><i className="w b" /></span>
-            <small>{v.title.split(' ').slice(0, 2).join(' ')}</small>
-            <em>{tag}</em>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
 export function GaleriView() {
   const s = useS();
   return gallery.galleryOpen(s) ? <GaleriMain /> : <GaleriLocked />;
@@ -249,6 +232,7 @@ function GaleriLocked() {
   const car = s.gallery.vehicles.find((v) => v.status !== 'satildi');
   return (
     <div className="stack">
+      <GaleriScene vehicles={car ? [car] : []} capacity={s.gallery.capacity} closed />
       <section className="card gl-lock">
         <span className="gl-key"><Ico icon={KeyRound} size={30} /></span>
         <b>Galeri {left === 1 ? 'yarın' : `${left} gün sonra`} senin</b>
@@ -263,6 +247,7 @@ function GaleriLocked() {
 function GaleriMain() {
   const s = useS();
   const [sub, setSub] = useState<'stok' | 'pazar'>('stok');
+  const [pick, setPick] = useState<{ id: string; n: number } | null>(null);
   const [sort, setSort] = useState<OfferSort>('yeni');
   const markTut = useGame((x) => x.markTut);
   const g = s.gallery;
@@ -271,8 +256,11 @@ function GaleriMain() {
   const idxChg = g.indexHistory.length > 1 ? g.index / g.indexHistory[g.indexHistory.length - 2] - 1 : 0;
   const full = inStock.length >= g.capacity;
 
+  const goPazar = () => { setSub('pazar'); markTut('pazar'); };
+
   return (
     <div className="stack">
+      <GaleriScene vehicles={inStock} capacity={g.capacity} onEmpty={goPazar} onCar={(id) => { setSub('stok'); setPick({ id, n: Date.now() }); }} />
       <Card className="gal-head">
         <div className="gal-h">
           <div>
@@ -284,19 +272,18 @@ function GaleriMain() {
         </div>
         <div className="seg">
           <button className={sub === 'stok' ? 'on' : ''} onClick={() => setSub('stok')}>Stoğum {inStock.length}/{g.capacity}</button>
-          <button className={sub === 'pazar' ? 'on' : ''} onClick={() => { setSub('pazar'); markTut('pazar'); }}>Oto pazarı ({g.offers.length})</button>
+          <button className={sub === 'pazar' ? 'on' : ''} onClick={goPazar}>Oto pazarı ({g.offers.length})</button>
         </div>
       </Card>
 
       {sub === 'stok' && (
         <>
-          <GaleriScene vehicles={inStock} capacity={g.capacity} />
           {inStock.length === 0 && (
             <Card>
               <p className="note">Galeri boş. Oto pazarından araç bul; acil satılıklar ucuzdur ama ekspertizsiz alma.</p>
             </Card>
           )}
-          {inStock.map((v) => <StockCar key={v.id} v={v} />)}
+          {inStock.map((v) => <StockCar key={v.id} v={v} pick={pick} />)}
           <AlbumCard />
           {sold.length > 0 && (
             <Card title="Satılanlar">

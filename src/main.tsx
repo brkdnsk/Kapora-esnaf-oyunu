@@ -13,11 +13,12 @@ import './ui/hub.css';
 import './ui/oyun.css';
 import { initPWA } from './ui/pwa';
 import { applyTheme } from './ui/theme';
-import { applyLite } from './ui/perf';
+import { applyLite, watchFps } from './ui/perf';
 import { initMusic } from './ui/music';
 
 applyTheme();
 applyLite();
+watchFps();
 initMusic();
 initPWA();
 

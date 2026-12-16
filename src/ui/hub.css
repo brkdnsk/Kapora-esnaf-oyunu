@@ -761,7 +761,7 @@ html.lite .sheet, html.lite .card { backdrop-filter: none !important; box-shadow
 
 /* galeri vitrin sahnesi */
 .gs { position: relative; border-radius: 16px; overflow: hidden; border: 1px solid var(--card-line, var(--line)); background: #0d1a12; }
-.gs svg { display: block; width: 100%; height: auto; aspect-ratio: 360 / 200; }
+.gs svg { display: block; width: 100%; height: auto; aspect-ratio: 360 / 224; }
 .gs-car { cursor: pointer; }
 .gs-car.stokta .wheel { transition: none; }
 .gs-car:hover { filter: brightness(1.12); }
@@ -980,8 +980,8 @@ html.lite .sheet, html.lite .card { backdrop-filter: none !important; box-shadow
 /* pazarlık masası */
 .sheet.neg { max-height: 94%; gap: 10px; background: radial-gradient(120% 50% at 50% 0%, #2a2214, var(--panel) 60%); }
 .neg-top { display: flex; align-items: center; gap: 10px; }
-.neg-who { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 56px; }
-.neg-who small { color: var(--muted); font-size: 11px; }
+.neg-top .neg-who { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 56px; }
+.neg-top .neg-who small { color: var(--muted); font-size: 11px; }
 .neg-agent { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(180deg, #3a3020, #1f1a12); border: 2px solid #c9a24a; color: #e9d7a6; }
 .neg-vs { flex: 1; min-width: 0; text-align: center; display: flex; flex-direction: column; gap: 2px; }
 .neg-vs b { font: 800 19px var(--head-font); }

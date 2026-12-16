@@ -7,6 +7,7 @@ import { Gift, Paintbrush } from 'lucide-react';
 import { Ico } from './icons';
 import { Banner, bannerText, DolapSheet, flagPath } from './Dolap';
 import { useStil } from './stil';
+import { isEco } from './perf';
 import { mix, Sky, skyAt, Street, W, Weather, type Shop } from './World';
 
 /**
@@ -142,6 +143,11 @@ export function PitchScene({ onPick, preview, pad = 0, side }: SceneProps) {
       }
     };
     const tick = (now: number) => {
+      // üstünde panel açıkken çizme; akıcı modda saniyede 30 kare yeter
+      if ((!bare && useGame.getState().panel) || (isEco() && now - last < 30)) {
+        if (!document.hidden) raf = requestAnimationFrame(tick);
+        return;
+      }
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       if (mode === 'match') {

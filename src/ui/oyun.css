@@ -141,6 +141,30 @@
 /* dar ekranda üst bar taşmasın */
 .tb-day { min-width: 0; flex: 1; }
 .tb-day span { overflow: hidden; text-overflow: ellipsis; }
+.tb-stats { gap: 5px; grid-template-columns: 1.3fr 1.2fr .95fr 1.05fr; }
+.stat.meter { padding-right: 5px; padding-left: 28px; }
 .stat.meter small { letter-spacing: -.025em; }
+.stat b.long { font-size: 14.5px; letter-spacing: -.02em; }
 /* sahnenin svg kuralı buradaki küçük simgeleri büyütmesin */
 .scene .scene-side svg { width: 16px; height: 16px; flex: none; }
+
+/* panel sahneyi kapatınca arkadaki animasyonlar da dursun (pil) */
+.saha:has(> .saha-panel) > .scene { visibility: hidden; transition: visibility 0s .3s; }
+/* akıcı mod: telefon yetişemiyorsa süsler durur, oyun sürer (perf.ts) */
+html.eco .star, html.eco .cloud, html.eco .tree, html.eco .legs line, html.eco .walker, html.eco .flag, html.eco .fan, html.eco .k-dot, html.eco .weather, html.eco .lamp { animation: none !important; }
+html.eco * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html.eco .scene *, html.eco .gs * { filter: none !important; }
+
+/* ─── galeri vitrini ─── */
+.gs .star { animation: twinkle 3s ease-in-out infinite; animation-delay: calc(var(--i) * -.37s); }
+.gs .cloud { animation: drift 90s linear infinite; animation-delay: calc(var(--i) * -31s); }
+.gs-car .gs-body { transition: transform .12s; transform-box: fill-box; transform-origin: 50% 100%; }
+.gs-car:active .gs-body { transform: scale(1.05, .95); }
+.gs-come { animation: gsCome 1.9s cubic-bezier(.15, .7, .3, 1); }
+@keyframes gsCome { from { transform: translateX(420px); } }
+.gs-empty { cursor: pointer; }
+.gs-empty:active { opacity: .6; }
+.gs-think { animation: gsThink .35s ease-out 3.1s backwards; }
+@keyframes gsThink { from { opacity: 0; } }
+.car[id] { scroll-margin-top: 10px; }
+@media (prefers-reduced-motion: reduce) { .gs-come, .gs-think, .gs .star, .gs .cloud { animation: none; } }
