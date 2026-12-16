@@ -1,4 +1,6 @@
 /** Dosyasız, çevrimdışı ses efektleri (WebAudio ile sentez) */
+import { isNative, nativeBuzz } from './native';
+
 let ctx: AudioContext | null = null;
 let muted = (() => {
   try {
@@ -40,7 +42,7 @@ function ac() {
   if (muted) return null;
   try {
     ctx ??= new AudioContext();
-    if (ctx.state === 'suspended') void ctx.resume();
+    if (ctx.state !== 'running') void ctx.resume();
     return ctx;
   } catch {
     return null;
@@ -191,7 +193,8 @@ export function crowdLoop(): () => void {
 
 export const buzz = (ms: number | number[]) => {
   try {
-    if (!muted) navigator.vibrate?.(ms);
+    if (muted) return;
+    if (isNative) nativeBuzz(ms); else navigator.vibrate?.(ms);
   } catch {
     /* desteklenmiyor */
   }

@@ -57,7 +57,7 @@ function start() {
   if (timer !== null || vol <= 0) return;
   try {
     ctx ??= new AudioContext();
-    if (ctx.state === 'suspended') void ctx.resume();
+    if (ctx.state !== 'running') void ctx.resume();
     master ??= ctx.createGain();
     master.connect(ctx.destination);
     master.gain.value = vol;

@@ -9,9 +9,21 @@
     "preview": "vite preview",
     "test": "vitest run --exclude 'src/engine/sim/**'",
     "sim": "SIM_DIFF=kolay,normal,zor vitest run src/engine/sim/balance.test.ts",
+    "ios": "npm run build && cap sync ios",
+    "ios:open": "cap open ios",
     "deploy": "bash scripts/deploy.sh"
   },
   "dependencies": {
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/filesystem": "^8.1.6",
+    "@capacitor/haptics": "^8.0.2",
+    "@capacitor/ios": "^8.7.1",
+    "@capacitor/keyboard": "^8.0.6",
+    "@capacitor/preferences": "^8.0.1",
+    "@capacitor/share": "^8.0.3",
+    "@capacitor/splash-screen": "^8.0.2",
+    "@capacitor/status-bar": "^8.0.4",
     "@fontsource/barlow": "^5.3.1",
     "@fontsource/barlow-condensed": "^5.3.1",
     "lucide-react": "^0.460.0",
@@ -20,6 +32,7 @@
     "zustand": "4.5.5"
   },
   "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
     "@types/react": "18.3.12",
     "@types/react-dom": "18.3.1",
     "@vitejs/plugin-react": "4.3.4",
