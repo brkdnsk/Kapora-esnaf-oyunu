@@ -16,6 +16,14 @@
 }
 .saha-top .ticker { min-height: 34px; padding: 6px 10px; }
 .saha-top .tut-mini { padding: 8px 10px; }
+.saha > .dock > * { pointer-events: auto; }
+.tut-mini.compact { width: max-content; max-width: 290px; margin-bottom: 6px; padding: 6px 9px; gap: 7px; background: color-mix(in srgb, var(--panel) 92%, transparent); }
+.tut-mini.compact.open { align-items: flex-start; width: 290px; background: var(--panel); position: relative; z-index: 2; }
+/* galeride bildirim vitrinin üst kenarında çıkar: araba kartları ve vitrindeki arabalar açık kalır */
+.phone:not(:has(.overlay)) .content.is-galeri ~ .toasts { bottom: auto; top: calc(var(--tb, 150px) + 18px); left: 20px; right: 20px; }
+.tb-day span { display: flex; align-items: center; gap: 4px; }
+.tb-day .tb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tb-day .mv { flex: none; display: inline-flex; }
 .scene-side .name-card { margin: 0; padding: 7px 12px; align-self: flex-start; width: auto; }
 .scene-side .name-card small { display: none; }
 .saha-top .tut-mini ~ .ticker { display: none; }
@@ -55,7 +63,7 @@
 .job-pop { position: absolute; left: 0; bottom: calc(100% + 10px); display: flex; align-items: center; gap: 6px; width: max-content; max-width: 300px; padding: 8px 12px; border-radius: 14px; background: var(--good); color: #06210f; font: 800 13.5px var(--body-font); font-style: normal; box-shadow: 0 8px 20px #0008; animation: cntPop .4s cubic-bezier(.2,1.6,.4,1); z-index: 5; }
 @keyframes cntPop { from { transform: scale(1.7); } }
 
-.saha > .dock { position: absolute; left: 0; right: 0; bottom: var(--hud, 150px); z-index: 4; background: none; }
+.saha > .dock { position: absolute; left: 0; right: 0; bottom: calc(var(--hud, 150px) + var(--foot, 52px)); z-index: 4; background: none; pointer-events: none; }
 .content.is-saha ~ .dayi-tip { bottom: calc(var(--hud, 150px) + 84px); }
 
 /* ─── bölüm paneli ─── */
@@ -168,3 +176,6 @@ html.eco .scene *, html.eco .gs * { filter: none !important; }
 @keyframes gsThink { from { opacity: 0; } }
 .car[id] { scroll-margin-top: 10px; }
 @media (prefers-reduced-motion: reduce) { .gs-come, .gs-think, .gs .star, .gs .cloud { animation: none; } }
+.scene .tut-mini svg { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; }
+/* maç varken takım adı görünsün; tabela hatırlatması gündüz yine çıkar */
+.scene.live .scene-side .name-card { display: none; }

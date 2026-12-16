@@ -14,7 +14,7 @@ export const TUT_STEPS: { id: string; title: string; tip: string; tab?: string }
   { id: 'pazar', title: 'Oto pazarındaki ilanları incele', tip: 'Acil satılık ve ucuz emektarlar kâr kapısı. Önce ekspertiz (kusur çıkarsa fiyat düşer), sonra pazarlık.', tab: 'galeri' },
 ];
 
-export function TutorialCard() {
+export function TutorialCard({ compact }: { compact?: boolean }) {
   const s = useS();
   const { tut, tutHidden, hideTut, setTab } = useGame();
   const [open, setOpen] = useState(false);
@@ -25,16 +25,22 @@ export function TutorialCard() {
   const left = TUT_STEPS.filter((x) => !done.has(x.id) && (x.tab !== 'galeri' || gallery.galleryOpen(s)));
   if (!left.length) return null;
   const cur = left[0];
+  // küçük hâlde ilk dokunuş açıklamayı açar, ikincisi ilgili ekrana götürür
+  const tap = () => {
+    const go = compact ? open && cur.tab !== 'saha' : !open;
+    if (go && cur.tab) setTab(cur.tab as never);
+    setOpen(!open);
+  };
   // sayaç gizli galeri adımlarını yapılmış saymasın: yalnızca gerçekten biten adımlar
   const doneN = TUT_STEPS.filter((x) => done.has(x.id)).length;
   return (
-    <section className="tut-mini">
+    <section className={`tut-mini ${compact ? 'compact' : ''} ${open ? 'open' : ''}`}>
       <span className="tut-n">{doneN + 1}/{TUT_STEPS.length}</span>
-      <button className="go" onClick={() => (open || !cur.tab ? setOpen(!open) : (setOpen(true), setTab(cur.tab as never)))}>
-        <Ico icon={NotebookPen} size={14} /> {cur.title}
+      <button className="go" onClick={tap}>
+        <Ico icon={NotebookPen} size={14} /> {compact && !open ? 'İlk adımlar' : cur.title}
         {open && <small>{cur.tip}</small>}
       </button>
-      <button className="tut-x" onClick={hideTut} aria-label="Defteri kapat"><Ico icon={X} size={16} /></button>
+      {(!compact || open) && <button className="tut-x" onClick={hideTut} aria-label="Defteri kapat"><Ico icon={X} size={16} /></button>}
     </section>
   );
 }

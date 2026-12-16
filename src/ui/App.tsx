@@ -4,10 +4,10 @@ import { Signpost } from 'lucide-react';
 import { useTween } from './common';
 import { useEffect, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Award, BookOpen, Car, MoonStar, SunMedium, CarFront, FastForward, Goal, HardHat, Home, Menu, MessageSquare, Moon, Pause, Play, Scale, Store, Volume2, VolumeX, Save, Wallet, FileText, Handshake, Smile } from 'lucide-react';
+import { Award, BookOpen, Flower2, Leaf, Snowflake, Sun, Car, MoonStar, SunMedium, CarFront, FastForward, Goal, HardHat, Home, Menu, MessageSquare, Moon, Pause, Play, Scale, Store, Volume2, VolumeX, Save, Wallet, FileText, Handshake, Smile } from 'lucide-react';
 import { clean, Ico } from './icons';
 import { CoinFlyers } from './Coins';
-import { biz, career, clock, DAY_END, DIFFICULTY, finance, gallery, mevsim, sonsuz, money, moneyShort, WEEKDAYS, weekday, type GameState } from '../engine';
+import { biz, career, clock, DAY_END, DIFFICULTY, finance, gallery, mevsim, sonsuz, money, moneyShort, weekday, type GameState } from '../engine';
 import { useGame, useS, type Tab } from './store';
 import { isMuted, setMuted } from './sfx';
 import { SahaView } from './views/Saha';
@@ -104,8 +104,14 @@ function AskSheet() {
   );
 }
 
+const WEEKDAYS_SHORT = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+const MEVSIM_ICON = { ilkbahar: Flower2, yaz: Sun, sonbahar: Leaf, kis: Snowflake };
+
 function TopBar() {
   const s = useS();
+  // sahanın adı varken yer dar: mevsim yazı yerine simgeyle gösterilir
+  const mev = mevsim.mevsimOf(s);
+  const mevLabel = mevsim.MEVSIM[mev].label;
   const { speed, setSpeed, setMenu, setTab } = useGame();
   const next = finance.openNotes(s, 'borc')[0];
   const dueIn = next ? next.dueDay - s.day : null;
@@ -119,7 +125,7 @@ function TopBar() {
       <div className="tb-row">
         <button className="tb-day" onClick={() => setMenu(true)}>
           <b>Gün {s.day}<small>{s.endless ? ` · ${sonsuz.weekNo(s)}. hf` : `/${finance.seasonEnd(s)}`}</small></b>
-          <span>{s.sahaAdi ? <em className="tb-name">{s.sahaAdi}</em> : DIFFICULTY[s.difficulty ?? 'normal'].label} · {WEEKDAYS[weekday(s.day)]} · <em className={`mv mv-${mevsim.mevsimOf(s)}`}>{mevsim.MEVSIM[mevsim.mevsimOf(s)].label}</em></span>
+          <span>{s.sahaAdi ? <em className="tb-name">{s.sahaAdi}</em> : DIFFICULTY[s.difficulty ?? 'normal'].label} · {WEEKDAYS_SHORT[weekday(s.day)]} · <em className={`mv mv-${mev}`} title={mevLabel} aria-label={mevLabel}>{s.sahaAdi ? <Ico icon={MEVSIM_ICON[mev]} size={13} /> : mevLabel}</em></span>
         </button>
         <div className="tb-clock">{clock(s.minute)}</div>
         <button className="tb-menu" onClick={() => setMenu(true)} aria-label="Menü"><Ico icon={Menu} size={18} /></button>
@@ -190,7 +196,7 @@ function Toasts() {
   }, [t0, blocked, dropToast]);
   if (!t0 || blocked) return null;
   return (
-    <div className="toasts" aria-live="polite">
+    <div className="toasts" aria-live="polite" style={{ ['--tb' as string]: `${document.querySelector<HTMLElement>('.topbar')?.offsetHeight ?? 150}px` }}>
       <button key={t0.id} className={`toast ${t0.tone}`} onClick={() => dropToast(t0.id)}>
         {clean(t0.text)}
         {toasts.length > 1 && <small className="toast-more">+{toasts.length - 1}</small>}
@@ -299,7 +305,7 @@ function Game() {
   return (
     <>
       <TopBar />
-      <main className={`content ${tab === 'saha' ? 'is-saha' : ''}`} key={tab}>
+      <main className={`content is-${tab}`} key={tab}>
         {tab === 'saha' && <SahaView />}
         {tab === 'galeri' && <GaleriView />}
         {tab === 'kasa' && <KasaView />}

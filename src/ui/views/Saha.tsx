@@ -235,6 +235,8 @@ function EventsCard() {
   return <Card title="Son olaylar"><LogFeed entries={s.log} limit={8} /></Card>;
 }
 
+const SHORT = '(max-height: 700px)';
+
 /** Ana ekran: saha bütün alanı doldurur, bilgiler üstünde yüzer */
 export function SahaView() {
   const [open, setOpen] = useState<string | null>(null);
@@ -251,11 +253,21 @@ export function SahaView() {
       setPad(el.offsetHeight);
       // yüzen düğmeler ve dayının ipuçları da bu yüksekliğin üstünde dursun
       el.closest<HTMLElement>('.phone')?.style.setProperty('--hud', `${el.offsetHeight}px`);
+      // binaların yüksekliği: akşam düğmeleri onların üstünden başlar
+      el.closest<HTMLElement>('.phone')?.style.setProperty('--foot', `${Math.round((el.offsetWidth / 360) * 50)}px`);
     };
     upd();
     const ro = new ResizeObserver(upd);
     ro.observe(el);
     return () => ro.disconnect();
+  }, []);
+  // kısa ekranda görev şeridi dükkânları kapatmasın: sahanın yanında küçük bir etiket olur
+  const [short, setShort] = useState(() => matchMedia(SHORT).matches);
+  useEffect(() => {
+    const m = matchMedia(SHORT);
+    const on = () => setShort(m.matches);
+    m.addEventListener('change', on);
+    return () => m.removeEventListener('change', on);
   }, []);
   const onPick = (w: string) => {
     if (isTesis(w)) setOpen(w);
@@ -265,9 +277,9 @@ export function SahaView() {
   };
   return (
     <div className="saha">
-      <PitchScene onPick={onPick} pad={pad} side={<><NameCard /><AjandaStrip /></>} />
+      <PitchScene onPick={onPick} pad={pad} side={<>{short && <TutorialCard compact />}<NameCard /><AjandaStrip /></>} />
       <div className="saha-top">
-        <TutorialCard />
+        {!short && <TutorialCard />}
         <Ticker />
       </div>
       <div className="saha-hud" ref={hud}>
