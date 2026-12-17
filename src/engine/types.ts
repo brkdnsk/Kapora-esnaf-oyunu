@@ -204,6 +204,10 @@ export interface Team {
   run?: number;
   /** Küsüp gittiği gün: bir süre sonra geri dönebilir */
   leftDay?: number;
+  /** Abonelik: kaçıncı maçta abonelik isteyecek, abone olduğu gün, üst üste kaçırılan saat */
+  askAt?: number;
+  since?: number;
+  missed?: number;
 }
 export type TraitId = 'sadik' | 'cimri' | 'gurme' | 'asabi' | 'veresiye' | 'titiz';
 
@@ -226,6 +230,8 @@ export interface PitchSlot {
   tezgah?: boolean | 'k';
   /** Mahalle ligi maçıysa fikstür sırası */
   lig?: number;
+  /** Bu maçta sahaya dokunup coşturma sayısı */
+  cheer?: number;
 }
 
 export interface Kompleks { level: number; condition: number; invested: Money; lastMatches: number; lastNet: Money; /** Süren inşaat */ building?: { lv: number; done: number; days: number } }

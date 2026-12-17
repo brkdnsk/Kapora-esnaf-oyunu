@@ -16,6 +16,7 @@ import { useGame, useS, type SahaPanel } from '../store';
 import { ActionDock } from '../Tezgah';
 import { TutorialCard } from '../Tutorial';
 import { JobsCard, useJobCheer, WeeklyCard } from '../Career';
+import { AboneChip, AboneSheet } from '../Abone';
 
 
 function Ticker() {
@@ -57,15 +58,16 @@ function Slots() {
   const s = useS();
   const [sel, setSel] = useState<number | null>(null);
   const [settings, setSettings] = useState(false);
+  const [subs, setSubs] = useState(false);
   const filled = s.pitch.slots.filter((x) => x.status !== 'bos' && x.status !== 'iptal').length;
   const cur = s.pitch.slots.find((x) => x.hour === sel);
   const day = s.pitch.slots.some((x) => x.hour < 19);
   const nextH = pitch.nextDayHour(s);
   return (
-    <Card title={day ? 'Bugünkü maçlar' : 'Bu akşam'} right={<><span className="chip">{filled}/{s.pitch.slots.length} dolu</span><button className="icon-btn" onClick={() => setSettings(true)} aria-label="Saha ayarları"><Ico icon={Settings2} size={16} /></button></>}>
+    <Card title={day ? 'Bugünkü maçlar' : 'Bu akşam'} right={<><AboneChip onOpen={() => setSubs(true)} /><span className="chip">{filled}/{s.pitch.slots.length} dolu</span><button className="icon-btn" onClick={() => setSettings(true)} aria-label="Saha ayarları"><Ico icon={Settings2} size={16} /></button></>}>
       <div className="strip" style={{ gridTemplateColumns: `repeat(${s.pitch.slots.length}, 1fr)` }}>
         {s.pitch.slots.map((sl) => (
-          <button key={sl.hour} className={sl.status} onClick={() => setSel(sel === sl.hour ? null : sl.hour)}>
+          <button key={sl.hour} className={`${sl.status}${sl.regular ? ' abone' : ''}`} onClick={() => setSel(sel === sl.hour ? null : sl.hour)}>
             <time>{hourLabel(sl.hour).slice(0, 2)}</time>
             <small>{sl.status === 'bos' ? (sl.callPending ? 'Telefon' : 'Boş') : sl.status === 'oynaniyor' ? 'Sahada' : sl.status === 'oynandi' ? '✓ ' + money(sl.price).replace(/\s₺/, '') : sl.status === 'iptal' ? 'İptal' : sl.status === 'gelmedi' ? 'Gelmedi' : sl.teamName.split(' ')[0]}</small>
           </button>
@@ -76,9 +78,10 @@ function Slots() {
       {cur && (
         <div className="strip-detail">
           <b>{hourLabel(cur.hour)} · {cur.teamName || 'Boş saat'}</b>
-          <span>{cur.status === 'bos' ? `Talep ${pitch.demand(s, cur.hour) > 1.1 ? 'yüksek' : pitch.demand(s, cur.hour) > 0.7 ? 'orta' : 'düşük'}, fiyat ${money(s.pitch.basePrice)}` : `${money(cur.price)}${cur.regular ? ', sabit takım' : ''}${cur.deposit > 0 ? ', kaporalı' : ''}${cur.captain ? `, kaptan ${cur.captain}` : ''}`}</span>
+          <span>{cur.status === 'bos' ? `Talep ${pitch.demand(s, cur.hour) > 1.1 ? 'yüksek' : pitch.demand(s, cur.hour) > 0.7 ? 'orta' : 'düşük'}, fiyat ${money(s.pitch.basePrice)}` : `${money(cur.price)}${cur.regular ? ', abone takım (sabit fiyat)' : ''}${cur.deposit > 0 ? ', kaporalı' : ''}${cur.captain ? `, kaptan ${cur.captain}` : ''}`}</span>
         </div>
       )}
+      {subs && <AboneSheet onClose={() => setSubs(false)} />}
       {settings && (
         <Overlay onClose={() => setSettings(false)}>
             <PriceControl />

@@ -1174,3 +1174,14 @@ button.pc.empty { cursor: pointer; }
 .fr-row > span { flex: 1; display: flex; flex-direction: column; } .fr-row b { font: 800 15px var(--head-font); } .fr-row small { color: var(--muted); font-size: 11.5px; }
 .fr-tag { align-self: center; font: 800 12px var(--head-font); color: var(--info); }
 .fr-end { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 6px; } .fr-end span { display: flex; flex-direction: column; padding: 7px 9px; border-radius: 10px; background: var(--panel-2); } .fr-end small { color: var(--muted); font-size: 11px; } .fr-end b { font: 800 15px var(--head-font); } .fr-end b.good { color: var(--good); }
+
+/* ── abone takımlar ── */
+.abone-chip { border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; }
+.abone-chip.good { background: var(--good-bg, color-mix(in srgb, var(--good) 16%, transparent)); color: var(--good); }
+.strip button.abone { position: relative; }
+.strip button.abone::after { content: ''; position: absolute; top: 4px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--good); }
+.abone-list li.today { outline: 1px solid color-mix(in srgb, var(--good) 45%, transparent); }
+.abone-list .btn { padding: 6px 10px; font-size: 12px; }
+.abone-near { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.abone-near li { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 6px 10px; border-radius: 10px; background: var(--panel-2); }
+.abone-near small { color: var(--muted); }

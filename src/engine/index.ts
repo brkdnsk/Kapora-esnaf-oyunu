@@ -28,6 +28,7 @@ export * as kantin from './systems/kantin';
 export * as carsi from './systems/carsi';
 export * as lig from './systems/lig';
 export * as takim from './systems/takim';
+export * as abone from './systems/abone';
 export * as mevsim from './systems/mevsim';
 export * as kompleks from './systems/kompleks';
 export * as sonsuz from './systems/sonsuz';

@@ -16,6 +16,7 @@ import { ek } from '../tr';
 import { menuDailyClose, menuMatchSales } from './kantin';
 import * as takim from './takim';
 import * as mevsim from './mevsim';
+import * as abone from './abone';
 import { LIG_KANTIN_MUL, ligDemandMul, ligMorning, ligPlayed } from './lig';
 
 const TEAM_A = ['Sanayi', 'Çarşı', 'Mahalle', 'Esnaf', 'Kuyumcular', 'Muhtarlık', 'Belediye', 'Öğretmenler', 'Yazılımcılar', 'Kasaplar', 'Pazarcılar', 'Emlakçılar', 'Lise 2009', 'Hastane', 'Sigortacılar', 'Kargocular', 'Berberler', 'Çaycılar'];
@@ -124,6 +125,7 @@ export function generateSlots(s: GameState) {
     }
   }
   ligMorning(s);
+  abone.morningCheck(s);
 }
 
 export function lightCost(s: GameState) {
@@ -183,6 +185,8 @@ function endMatch(s: GameState, slot: PitchSlot) {
   if (team) {
     takim.afterMatch(s, team, (q - 55) / 12 - Math.max(0, overprice) / 10);
     if (slot.lig === undefined) takim.afterScore(s, team, macSkor(s, slot));
+    abone.played(team);
+    abone.afterMatch(s, team, slot);
     if (team.satisfaction < 25 && team.active) {
       team.active = false;
       log(s, overprice > 8 ? `${team.name} "bu paraya bu saha olmaz" deyip başka sahaya geçti.` : `${team.name} "saha bakımsız" diyip başka sahaya geçti.`, 'bad');

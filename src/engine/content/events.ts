@@ -13,6 +13,7 @@ import { startSell, type SellCtx } from '../systems/negotiation';
 import { borrow as dayiBorrow, canBorrow as dayiCan, isDayi, loanAmount as dayiAmount } from '../systems/dayi';
 import { bookSlot, demand, freeSlot, randomTeam, slotAt, teamOf } from '../systems/pitch';
 import { priceMul, TRAITS } from '../systems/takim';
+import { dropped } from '../systems/abone';
 import { ek } from '../tr';
 
 const H = (h: number) => h * 60;
@@ -330,6 +331,7 @@ export const EVENT_DEFS: EventDef[] = [
               if (sl.deposit) addCash(s, -sl.deposit, 'saha', 'Kapora iadesi');
               const team = teamOf(s, sl);
               if (team) team.satisfaction = clamp(team.satisfaction - 10, 0, 100);
+              dropped(s, sl, '23:00 komşu yüzünden iptal');
               sl.status = 'iptal';
               adjSat(s, -2);
             }
