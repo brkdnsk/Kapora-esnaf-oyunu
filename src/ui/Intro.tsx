@@ -10,11 +10,13 @@ import { PartnerPick } from './Life';
 import { canPromptInstall, isIOS, isStandalone, onInstallChange, promptInstall } from './pwa';
 import { loadRecords } from './records';
 import { DayiFace } from './Rehber';
+import { nativeStatusBar } from './native';
 import { NamePick } from './SahaAdi';
 import { PitchScene } from './Scene';
 import { SaveCodeSheet } from './Settings';
 import { sfx } from './sfx';
 import { peekSave, useGame } from './store';
+import { getTheme } from './theme';
 
 /** Dayının devir teslim konuşması: her sahnede saat ilerler, kamera anlattığı yere döner */
 const STORY: { min: number; cam: string; text: string; live?: boolean }[] = [
@@ -56,6 +58,11 @@ export function Intro() {
     () => (step === 'hikaye' ? pose(fresh, b.min, !!b.live) : pose(step === 'ana' && can ? saved! : fresh, 20 * 60 + 15, true)),
     [step, b, can, saved, fresh],
   );
+  // açılışın göğü iki temada da gece: saat ve pil beyaz kalsın
+  useEffect(() => {
+    nativeStatusBar(false);
+    return () => nativeStatusBar(getTheme() === 'light');
+  }, []);
   const start = () => { sfx.tap(); setBeat(0); setStep('hikaye'); };
   const next = () => { sfx.tap(); if (beat + 1 < STORY.length) setBeat(beat + 1); else setStep('kur'); };
 

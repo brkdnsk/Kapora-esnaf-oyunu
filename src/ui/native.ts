@@ -3,6 +3,7 @@ import { App as NativeApp } from '@capacitor/app';
 import { Capacitor } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
+import { Keyboard, KeyboardStyle } from '@capacitor/keyboard';
 import { Preferences } from '@capacitor/preferences';
 import { Share } from '@capacitor/share';
 import { SplashScreen } from '@capacitor/splash-screen';
@@ -47,12 +48,20 @@ export function initNative() {
   void backup();
   setInterval(() => void backup(), 15000);
   document.addEventListener('visibilitychange', () => { if (document.hidden) void backup(); });
+  // tek satırlık kutularda klavyenin "bitti" tuşu klavyeyi kapatır
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target instanceof HTMLInputElement) e.target.blur(); });
   void NativeApp.addListener('pause', () => void backup());
   requestAnimationFrame(() => requestAnimationFrame(() => void SplashScreen.hide().catch(() => {})));
 }
 
+/** Saat ve pil yazısı: açık zeminde siyah, koyu zeminde beyaz */
 export function nativeStatusBar(light: boolean) {
   if (isNative) void StatusBar.setStyle({ style: light ? Style.Light : Style.Dark }).catch(() => {});
+}
+
+export function nativeKeyboard(light: boolean) {
+  if (!isNative) return;
+  void Keyboard.setStyle({ style: light ? KeyboardStyle.Light : KeyboardStyle.Dark }).catch(() => {});
 }
 
 /** Titreşim süresini iPhone'un dokunuş hissine çevirir */
@@ -63,8 +72,8 @@ export function nativeBuzz(ms: number | number[]) {
   void go.catch(() => {});
 }
 
-/** Resmi telefonun paylaşma penceresiyle paylaşır */
-export async function nativeShareImage(blob: Blob, name: string, text: string) {
+/** Dosyayı (resim, kayıt) telefonun paylaşma penceresine verir: gönderilebilir ya da Dosyalar'a kaydedilebilir */
+export async function nativeShareFile(blob: Blob, name: string, text?: string) {
   const data = await new Promise<string>((ok, no) => {
     const r = new FileReader();
     r.onload = () => ok(String(r.result).split(',')[1]);

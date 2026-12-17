@@ -211,3 +211,8 @@ html.eco .scene *, html.eco .gs * { filter: none !important; }
 /* iki temada da koyu zeminde duran yazılar parlak altın kalır */
 .club-pow, .ff-note, .coin-label, .sk-n { --gold-text: var(--gold); }
 :root[data-theme='light'] :is(.job-list li.done small, .places .cnt.all, .steps li.done > span, .tr-filter button.up.on) { color: #fff; }
+
+/* telefonda çerçeve hep tam genişlik: klavye açılınca yükseklik azalır, yanlar daralmasın */
+@media (max-width: 599px) { .phone { width: 100%; } }
+.ts-setup { max-height: min(94%, calc(100% - env(safe-area-inset-top) - 6px)); }
+.phone input:not([type='range']):focus, .phone textarea:focus { outline: 2px solid var(--gold); outline-offset: 0; }

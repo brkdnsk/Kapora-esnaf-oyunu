@@ -48,6 +48,9 @@ interface SceneProps {
   side?: ReactNode;
 }
 
+/** Çim çizgileri tek yol: <pattern> kalıbını iPhone, çizim süreci yenilenince siyaha boyuyor */
+const STRIPES = Array.from({ length: Math.ceil(W / 24) }, (_, i) => `M${i * 24} 0h12v420h-12z`).join('');
+
 export function PitchScene({ onPick, preview, pad = 0, side }: SceneProps) {
   const game = useS();
   const s = preview ?? game;
@@ -225,9 +228,6 @@ export function PitchScene({ onPick, preview, pad = 0, side }: SceneProps) {
             <stop offset="0" stopColor="#ffe9a8" stopOpacity={isik >= 2 ? 0.34 : 0.26} />
             <stop offset="1" stopColor="#ffe9a8" stopOpacity="0" />
           </radialGradient>
-          <pattern id="stripes" width="24" height="420" patternUnits="userSpaceOnUse">
-            <rect width="12" height="420" fill="#ffffff" opacity="0.045" />
-          </pattern>
           <clipPath id="fieldclip"><path d={fieldPath} /></clipPath>
         </defs>
         <Sky y0={y0} min={s.minute} />
@@ -303,7 +303,7 @@ export function PitchScene({ onPick, preview, pad = 0, side }: SceneProps) {
         {/* saha */}
         <g onClick={pick('zemin')}>
           <path d={fieldPath} fill={grass} />
-          <g clipPath="url(#fieldclip)"><rect width={W} height={420} fill="url(#stripes)" /></g>
+          <g clipPath="url(#fieldclip)"><path d={STRIPES} fill="#fff" opacity="0.045" /></g>
           <path d={fieldPath} fill="none" stroke="#fff" strokeOpacity="0.75" strokeWidth="1.6" />
           <line x1={(TL + TR) / 2} y1={TOP} x2={(BL + BR) / 2} y2={BOT} stroke="#fff" strokeOpacity="0.7" strokeWidth="1.4" />
           <ellipse cx={cx} cy={cy} rx="26" ry={(BOT - TOP) * 0.12} fill="none" stroke="#fff" strokeOpacity="0.7" strokeWidth="1.4" />

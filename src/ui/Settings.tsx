@@ -1,5 +1,6 @@
+import { isNative, nativeShareFile } from './native';
 import { useState } from 'react';
-import { Copy, Download, Gauge, Music2, Save, Upload, Volume2, X } from 'lucide-react';
+import { Check, Copy, Download, Gauge, Music2, Save, Upload, Volume2, X } from 'lucide-react';
 import type { GameState } from '../engine';
 import { Ico } from './icons';
 import { getMusicVol, setMusicVol } from './music';
@@ -45,6 +46,7 @@ export function SaveCodeSheet({ onClose, state }: { onClose: () => void; state?:
   const loadState = useGame((x) => x.loadState);
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
+  const [copied, setCopied] = useState<'' | 'ok' | 'no'>('');
   const [err, setErr] = useState('');
   const make = async () => {
     if (!state) return;
@@ -52,12 +54,17 @@ export function SaveCodeSheet({ onClose, state }: { onClose: () => void; state?:
     try { setCode(await exportCode(state)); } finally { setBusy(false); }
   };
   const copy = async () => {
-    try { await navigator.clipboard.writeText(code); notify('Kayıt kodu panoya kopyalandı', 'good'); } catch { notify('Kopyalanamadı; kodu elle seç', 'warn'); }
+    // sonuç düğmenin üstünde söylenir: bildirimler bu pencerenin arkasında kalıyor
+    try { await navigator.clipboard.writeText(code); setCopied('ok'); sfx.ding(); } catch { setCopied('no'); }
+    setTimeout(() => setCopied(''), 2500);
   };
   const file = () => {
+    const blob = new Blob([code], { type: 'text/plain' });
+    const name = `esnaf-kayit-gun${state?.day ?? ''}.txt`;
+    if (isNative) { void nativeShareFile(blob, name).catch(() => {}); return; } // vazgeçmek de buraya düşer
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([code], { type: 'text/plain' }));
-    a.download = `esnaf-kayit-gun${state?.day ?? ''}.txt`;
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   };
@@ -88,7 +95,7 @@ export function SaveCodeSheet({ onClose, state }: { onClose: () => void; state?:
               <>
                 <textarea className="code-box" readOnly value={code} onFocus={(e) => e.target.select()} rows={5} />
                 <div className="row2">
-                  <button className="btn primary" onClick={() => void copy()}><Ico icon={Copy} size={16} /> Kopyala</button>
+                  <button className="btn primary" onClick={() => void copy()}><Ico icon={copied === 'ok' ? Check : Copy} size={16} /> {copied === 'ok' ? 'Kopyalandı' : copied === 'no' ? 'Kodu elle seç' : 'Kopyala'}</button>
                   <button className="btn" onClick={file}><Ico icon={Download} size={16} /> Dosya</button>
                 </div>
                 <small className="muted center">{Math.round(code.length / 1024)} KB · yalnız bu oyunun durumu</small>

@@ -6,7 +6,7 @@ import { sfx } from './sfx';
 import { useGame, useS } from './store';
 import { FirstHint } from './Tutorial';
 import { CareerRoad } from './Career';
-import { isNative, nativeShareImage } from './native';
+import { isNative, nativeShareFile } from './native';
 import { makeShareCard } from './shareCard';
 import { AJANDA_ICON } from './Ajanda';
 
@@ -17,7 +17,7 @@ async function share(s: ReturnType<typeof useS>, notify: (t: string, tone?: 'goo
   try {
     // önce görsel kart: destekleyen telefonlarda resim olarak paylaşılır
     const blob = await makeShareCard(s);
-    if (blob && isNative) { await nativeShareImage(blob, 'esnaf-hikayem.png', `${text} ${url}`); return; }
+    if (blob && isNative) { await nativeShareFile(blob, 'esnaf-hikayem.png', `${text} ${url}`); return; }
     if (blob) {
       const file = new File([blob], 'esnaf-hikayem.png', { type: 'image/png' });
       if (navigator.canShare?.({ files: [file] })) {
