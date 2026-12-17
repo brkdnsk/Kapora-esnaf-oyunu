@@ -91,7 +91,9 @@ export function NegotiationSheet() {
 
         <div className="chat" ref={chatRef}>
           {n.messages.map((m, i) => (
-            <div key={i} className={`bubble ${m.from}`}>{m.text}</div>
+            m.why ? (
+              <div key={i} className={`bubble sys why why-${m.why}`}><b>{m.text.split(': ')[0]}</b>{m.text.slice(m.text.indexOf(': ') + 1)}</div>
+            ) : <div key={i} className={`bubble ${m.from}`}>{m.text}</div>
           ))}
         </div>
 

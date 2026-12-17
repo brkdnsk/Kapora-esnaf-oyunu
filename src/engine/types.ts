@@ -317,7 +317,9 @@ export interface CarOffer {
 
 export type PayMode = 'nakit' | 'senet' | 'kapora' | 'takas';
 
-export interface NegMessage { from: 'npc' | 'me' | 'sys'; text: string }
+/** Reddin gerekçesi: gerçek hesaptan gelir (bkz. negotiation.ts rejectWhy) */
+export type NegWhy = 'butce' | 'kusur' | 'acele_yok' | 'zarar' | 'kirildi' | 'sabir' | 'son_soz';
+export interface NegMessage { from: 'npc' | 'me' | 'sys'; text: string; why?: NegWhy }
 
 export interface Negotiation {
   side: 'alis' | 'satis';
@@ -342,6 +344,9 @@ export interface Negotiation {
   messages: NegMessage[];
   result: null | 'deal' | 'left';
   dealPrice: Money | null;
+  /** Satışta: alıcının bilinen kusur yüzünden tavanından düştüğü tutar ve kusurun adı */
+  defectCut?: Money;
+  defectLabel?: string;
 }
 
 export type StaffRole = 'sahaci' | 'usta' | 'bekci' | 'sosyal' | 'kantinci';
