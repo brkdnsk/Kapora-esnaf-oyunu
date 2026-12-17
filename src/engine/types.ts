@@ -220,7 +220,8 @@ export interface PitchSlot {
   cancelChecked: boolean;
   callPending: boolean;
   /** Bu maçta tezgâha geçildi mi */
-  tezgah?: boolean;
+  /** true: oyuncu tezgâhtaydı · 'k': kantinci sattı */
+  tezgah?: boolean | 'k';
   /** Mahalle ligi maçıysa fikstür sırası */
   lig?: number;
 }
@@ -335,7 +336,7 @@ export interface Negotiation {
   dealPrice: Money | null;
 }
 
-export type StaffRole = 'sahaci' | 'usta' | 'bekci' | 'sosyal';
+export type StaffRole = 'sahaci' | 'usta' | 'bekci' | 'sosyal' | 'kantinci';
 
 export interface Staff {
   id: string;
@@ -436,7 +437,8 @@ export interface GameState {
   satisfaction: number; // müşteri memnuniyeti 0..100
   protests: number;
   pitch: Pitch;
-  gallery: { vehicles: Vehicle[]; offers: CarOffer[]; capacity: number; index: number; indexHistory: number[]; indexShock: number };
+  /** market: oto pazarı erken açıldı (testler, eski kayıtlar) */
+  gallery: { vehicles: Vehicle[]; offers: CarOffer[]; capacity: number; index: number; indexHistory: number[]; indexShock: number; market?: boolean };
   negotiation: Negotiation | null;
   staff: Staff[];
   candidates: Staff[];

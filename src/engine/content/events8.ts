@@ -32,9 +32,20 @@ export const GROWTH_EVENTS: EventDef[] = [
     icon: '🔑',
     title: () => 'Dayın galeriyi devretti',
     text: () =>
-      'Dayın anahtarları tezgâha bıraktı: "Saha oturdu, eline yakıştı. Şimdi çarşıdaki galeriye de sen bak. İçeride bir sedan var; senedi Cevdet\'te. İyi pazarlık edersen senetleri rahat çevirirsin."',
+      'Dayın anahtarları tezgâha bıraktı: "Saha oturdu, eline yakıştı. Şimdi çarşıdaki galeriye de sen bak. İçeride bir sedan var; senedi Cevdet\'te. Bu hafta önce onu sat, senetleri çevir. Oto pazarına gelecek hafta beraber gideriz; acele eden pazarda kazık yer."',
     choices: () => [
-      { label: 'Anahtarları al', hint: 'Galeri sekmesi açıldı: alıcılar 11, 14 ve 17\'de uğrar', apply: (s) => { log(s, 'Galeri artık senin. Sedan vitrinde, oto pazarında ilanlar var.', 'good'); } },
+      { label: 'Anahtarları al', hint: 'Galeri sekmesi açıldı: alıcılar 11, 14 ve 17\'de uğrar · oto pazarı 8. gün', apply: (s) => { log(s, 'Galeri artık senin. Sedan vitrinde; oto pazarı 8. gün açılıyor.', 'good'); } },
+    ],
+  },
+  {
+    id: 'pazar_acildi',
+    tag: 'genel',
+    icon: '🚗',
+    title: () => 'Oto pazarı açıldı',
+    text: () =>
+      'Dayın sabah kapıda: "Hadi yeğenim, bugün pazara iniyoruz. Sahadan biriktirdiğinle ucuz bir emektar al, ekspertizsiz alma, değerinin biraz üstüne koy. Al-sat dediğin sabır işi."',
+    choices: () => [
+      { label: 'Pazara bakalım', hint: 'Galeri sekmesinde Oto pazarı açıldı: ilanlar her sabah yenilenir', apply: (s) => { log(s, 'Oto pazarı açıldı: ilanlar galerinin Oto pazarı sekmesinde.', 'good'); } },
     ],
   },
   {

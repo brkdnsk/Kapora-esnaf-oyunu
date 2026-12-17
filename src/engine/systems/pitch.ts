@@ -1,7 +1,7 @@
 import * as ajanda from './ajanda';
 import { BAL, DAY_END, HOUR_DEMAND, MAINTENANCE, MATCH_HOURS, UPGRADES, WEEKDAY_DEMAND } from '../constants';
 import { miniDemandMul } from './mini';
-import { miss } from './rhythm';
+import { kantinciShift, miss } from './rhythm';
 import { hourLabel, money, round } from '../format';
 import { addCash, adjSat, clamp, log, queueEvent, weekday } from '../helpers';
 import { bekciWear, kantinFactor, sosyalMul, wearFactor } from './staff';
@@ -220,7 +220,7 @@ export function pitchHourly(s: GameState, H: number) {
       } else autoCancel(s, slot);
     }
   }
-  for (const slot of s.pitch.slots) if (slot.hour === H - 1 && slot.status === 'oynaniyor') endMatch(s, slot);
+  for (const slot of s.pitch.slots) if (slot.hour === H - 1 && slot.status === 'oynaniyor') { kantinciShift(s, slot); endMatch(s, slot); }
   for (const slot of s.pitch.slots) {
     if (slot.hour === H && slot.status === 'rezerve') startMatch(s, slot);
     if (slot.hour === H + 1 && slot.status === 'bos' && !slot.callPending && H >= 15 && chance(s, 0.1 * demand(s, slot.hour))) {

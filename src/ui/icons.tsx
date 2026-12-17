@@ -32,7 +32,7 @@ export const EVENT_ICON: Record<string, LucideIcon> = {
 export const TAG_ICON: Record<string, LucideIcon> = { saha: Goal, galeri: Car, kasa: Wallet, yan: Sparkles, ekip: HardHat, genel: Newspaper, hayat: Heart };
 export const eventIcon = (defId: string, tag: string) => EVENT_ICON[defId] ?? TAG_ICON[tag] ?? Newspaper;
 
-export const ROLE_ICO: Record<StaffRole, LucideIcon> = { sahaci: Brush, usta: Wrench, bekci: Flashlight, sosyal: Smartphone };
+export const ROLE_ICO: Record<StaffRole, LucideIcon> = { sahaci: Brush, usta: Wrench, bekci: Flashlight, sosyal: Smartphone, kantinci: Coffee };
 export const BIZ_ICO: Record<BizId, LucideIcon> = { kahvehane: Coffee, yikama: SprayCan, lastikci: CircleDot };
 export { Building2, Fuel, Scale };
 

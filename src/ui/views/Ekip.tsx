@@ -22,6 +22,7 @@ function effectLine(x: Staff) {
     return `Saha yıpranması %${wear} · kantin cirosu %${kantin}`;
   }
   if (x.role === 'bekci') return `Gece hırsızlık ve kayıp eşya yok · tesis yıpranması %${Math.round((0.94 - x.skill * 0.0006) * 100)} · galeri alıcısı +%4`;
+  if (x.role === 'kantinci') return `Senin geçmediğin her maçta tezgâhta ~${st.kantinciServes(x)} sipariş`;
   if (x.role === 'sosyal') return `Saha talebi ve galeri alıcısı +%${Math.round((0.02 + x.skill * 0.0009) * 100)} (moral düşükse yarısı)`;
   const fail = Math.round((1 - x.skill / 100) * 50);
   return `Atölye tamiri yarı fiyat · işçilik hatası ~%${fail} · göz atınca kusur yakalama ~%${Math.round(x.skill * 0.85)}`;

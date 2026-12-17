@@ -255,6 +255,7 @@ function GaleriMain() {
   const sold = g.vehicles.filter((v) => v.status === 'satildi');
   const idxChg = g.indexHistory.length > 1 ? g.index / g.indexHistory[g.indexHistory.length - 2] - 1 : 0;
   const full = inStock.length >= g.capacity;
+  const market = gallery.marketOpen(s);
 
   const goPazar = () => { setSub('pazar'); markTut('pazar'); };
 
@@ -272,7 +273,7 @@ function GaleriMain() {
         </div>
         <div className="seg">
           <button className={sub === 'stok' ? 'on' : ''} onClick={() => setSub('stok')}>Stoğum {inStock.length}/{g.capacity}</button>
-          <button className={sub === 'pazar' ? 'on' : ''} onClick={goPazar}>Oto pazarı ({g.offers.length})</button>
+          <button className={sub === 'pazar' ? 'on' : ''} onClick={goPazar}>{market ? `Oto pazarı (${g.offers.length})` : `Oto pazarı · ${gallery.MARKET_DAY}. gün`}</button>
         </div>
       </Card>
 
@@ -280,7 +281,7 @@ function GaleriMain() {
         <>
           {inStock.length === 0 && (
             <Card>
-              <p className="note">Galeri boş. Oto pazarından araç bul; acil satılıklar ucuzdur ama ekspertizsiz alma.</p>
+              <p className="note">{market ? 'Galeri boş. Oto pazarından araç bul; acil satılıklar ucuzdur ama ekspertizsiz alma.' : `Sedan satıldı, aferin. Oto pazarı ${gallery.MARKET_DAY}. gün açılıyor; o güne kadar sahadan para biriktir.`}</p>
             </Card>
           )}
           {inStock.map((v) => <StockCar key={v.id} v={v} pick={pick} />)}
@@ -301,7 +302,12 @@ function GaleriMain() {
         </>
       )}
 
-      {sub === 'pazar' && (
+      {sub === 'pazar' && !market && (
+        <Card>
+          <p className="note">Dayın: "Önce sedanı sat, sahayı otur. Oto pazarına {gallery.MARKET_DAY}. gün beraber ineriz; acele eden pazarda kazık yer." <b>{gallery.MARKET_DAY - s.day} gün</b> kaldı.</p>
+        </Card>
+      )}
+      {sub === 'pazar' && market && (
         <>
           {full && <p className="note warn center">Galeri dolu. Yeni araç için önce birini sat.</p>}
           {g.offers.length === 0 && <Card><p className="note">Bugün düzgün ilan yok. Yarın yenileri düşer.</p></Card>}

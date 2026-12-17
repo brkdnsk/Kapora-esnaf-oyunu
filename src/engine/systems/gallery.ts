@@ -32,6 +32,9 @@ export type Archetype = keyof typeof ARCHETYPES;
 /** Panel kararı: ilk iki gün yalnız saha; dayın galeriyi 3. gün devreder */
 export const GALLERY_DAY = 3;
 export const galleryOpen = (s: GameState) => s.day >= GALLERY_DAY || (s.season ?? 1) > 1;
+/** Oto pazarı (al-sat) bir hafta sonra açılır: ilk hafta yalnız sedan satılır, saha öğrenilir */
+export const MARKET_DAY = 8;
+export const marketOpen = (s: GameState) => s.day >= MARKET_DAY || (s.season ?? 1) > 1 || !!s.gallery.market;
 
 export const carById = (s: GameState, id: string) => s.gallery.vehicles.find((v) => v.id === id);
 export const stockCount = (s: GameState) => s.gallery.vehicles.filter((v) => v.status !== 'satildi').length;
@@ -171,6 +174,8 @@ const GALLERY_NEWS = [
 export function galleryMorning(s: GameState) {
   if (!galleryOpen(s)) { s.gallery.offers = []; return; }
   if (s.day === GALLERY_DAY && (s.season ?? 1) === 1) queueEvent(s, 'galeri_devir', {});
+  if (!marketOpen(s)) { s.gallery.offers = []; return; }
+  if (s.day === MARKET_DAY && (s.season ?? 1) === 1 && !s.gallery.market) queueEvent(s, 'pazar_acildi', {});
   s.gallery.offers = s.gallery.offers.filter((o) => o.expiresDay >= s.day);
   // her sabah en az 2 yeni ilan; liste 5'i geçerse en eskisi düşer
   const fresh = chance(s, 0.5) ? 3 : 2;
@@ -179,7 +184,7 @@ export function galleryMorning(s: GameState) {
   maybeNadir(s, added);
   s.gallery.offers = s.gallery.offers.slice(0, 5);
   // ilk günlerde: senetle alınabilecek ucuz bir emektar garanti (öğretici görevi yapılabilir olsun)
-  if (s.day <= GALLERY_DAY + 1 && !s.gallery.offers.some((o) => o.acceptsSenet && o.vehicle.segment === 'Ucuz')) s.gallery.offers.unshift(generateOffer(s, { cheapSenet: true }));
+  if (s.day <= MARKET_DAY + 1 && !s.gallery.offers.some((o) => o.acceptsSenet && o.vehicle.segment === 'Ucuz')) s.gallery.offers.unshift(generateOffer(s, { cheapSenet: true }));
   // emanet teklifi: sermayesiz kazanç kapısı
   const hasConsign = s.gallery.vehicles.some((v) => v.consign && v.status !== 'satildi');
   if (!hasConsign && stockCount(s) < s.gallery.capacity && s.day >= 2 && s.day <= 26 && chance(s, 0.2)) {

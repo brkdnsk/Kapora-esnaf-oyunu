@@ -8,6 +8,7 @@ export function withGallery(seed: number, d?: Difficulty): GameState {
   const s = newGame(seed, d);
   quiet(s);
   s.day = GALLERY_DAY;
+  s.gallery.market = true;
   galleryMorning(s);
   s.eventQueue = s.eventQueue.filter((e) => e.defId !== 'galeri_devir');
   return s;

@@ -8,10 +8,11 @@ import { addCash, adjSat, adjTrust, log, queueEvent, uid } from '../helpers';
 import { pick, rand, randInt, randRange } from '../rng';
 import type { GameState, Missed } from '../types';
 import { generateOffer } from '../content/cars';
-import { carVisibleValue, galleryOpen } from './gallery';
+import { carVisibleValue, galleryOpen, marketOpen } from './gallery';
 import { rollRandomEvents } from '../events';
 import { gainXp } from './career';
 import { ek } from '../tr';
+import { kantinciServes, onDuty } from './staff';
 
 export type OppKind = 'acil_satici' | 'kola' | 'hurda' | 'sosyal' | 'cay';
 export interface Opp { id: string; kind: OppKind; until: number; day: number; cost: number; gain: number }
@@ -70,7 +71,7 @@ function spawnOpp(s: GameState) {
   const r = ensure(s);
   const kinds: OppKind[] = ['kola', 'hurda', 'cay'];
   if (galleryOpen(s) && s.minute < 16 * 60) kinds.push('sosyal');
-  if (galleryOpen(s) && s.minute < 18 * 60 && s.day <= 27) kinds.push('acil_satici');
+  if (marketOpen(s) && s.minute < 18 * 60 && s.day <= 27) kinds.push('acil_satici');
   const have = new Set([...r.opps.map((o) => o.kind), ...(r.kinds ?? [])]);
   const free = kinds.filter((k) => !have.has(k));
   if (!free.length) return false;
@@ -185,21 +186,40 @@ export function takeOpp(s: GameState, id: string): number {
 // ───────────── tezgâh ─────────────
 export const TEZGAH_SECONDS = 20;
 export const TEZGAH_MAX = 30;
+/** Oyuncu gecede en çok iki yoğun maçta tezgâha geçer; her seferinde daha çok kazandırır */
+export const TEZGAH_PER_NIGHT = 2;
+export const TEZGAH_RUSH = 1.5;
 
+/** Bu gece oyuncunun kendisi kaç maçta tezgâhtaydı */
+export const tezgahTaken = (s: GameState) => s.pitch.slots.filter((x) => x.tezgah === true).length;
 export function tezgahSlot(s: GameState) {
   return s.pitch.slots.find((x) => x.status === 'oynaniyor' && !x.tezgah) ?? null;
 }
 export function canTezgah(s: GameState): string | null {
   if (!s.pitch.slots.some((x) => x.status === 'oynaniyor')) return 'Şu an maç yok';
   if (!tezgahSlot(s)) return 'Bu maçta tezgâha geçtin';
+  if (tezgahTaken(s) >= TEZGAH_PER_NIGHT) return 'Bu akşamın yoğun saatleri bitti';
   return null;
 }
-/** Sipariş başına net kazanç */
+/** Sipariş başına net kazanç (kantincinin olağan satışı) */
 export function tezgahUnit(s: GameState) {
   // o günün saha cirosuna bağlı: iyi bir tezgâh akşamın %10–20'si kadar getirir
   const pot = s.pitch.slots.filter((x) => x.status === 'oynaniyor' || x.status === 'oynandi' || x.status === 'rezerve').reduce((a, x) => a + x.price, 0);
   const k = s.pitch.facilities.kantin;
   return Math.max(30, Math.round(pot * 0.006 * (1 + 0.2 * (Math.min(k.level, 3) - 1))));
+}
+/** Oyuncu tezgâhtayken: yoğun saat, sipariş başına daha çok */
+export const tezgahRushUnit = (s: GameState) => Math.round(tezgahUnit(s) * TEZGAH_RUSH);
+
+/** Maç biterken: oyuncu tezgâha geçmediyse kantinci kendisi satar */
+export function kantinciShift(s: GameState, slot: { tezgah?: boolean | 'k' }) {
+  if (slot.tezgah) return;
+  const x = onDuty(s, 'kantinci');
+  if (!x) return;
+  slot.tezgah = 'k';
+  const n = kantinciServes(x);
+  const amount = n * tezgahUnit(s);
+  addCash(s, amount, 'kantin', `Tezgâh (${x.name}) · ${n} sipariş`);
 }
 export function doTezgah(s: GameState, served: number, best: number) {
   const slot = tezgahSlot(s)!;
@@ -207,7 +227,7 @@ export function doTezgah(s: GameState, served: number, best: number) {
   touch(s);
   served = Math.max(0, Math.min(TEZGAH_MAX, Math.floor(served)));
   best = Math.max(0, Math.min(served, Math.floor(best)));
-  const amount = Math.round(served * tezgahUnit(s) * (1 + Math.min(best, 10) * 0.05));
+  const amount = Math.round(served * tezgahRushUnit(s) * (1 + Math.min(best, 10) * 0.05));
   if (amount > 0) addCash(s, amount, 'kantin', `Tezgâh · ${served} sipariş`);
   adjSat(s, Math.min(2, served / 8) + (best >= 8 ? 3 : 0));
   gainXp(s, Math.floor(served / 2));

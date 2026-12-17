@@ -21,7 +21,7 @@ interface Order { id: number; item: Item; who: string; born: number; life: numbe
 export function TezgahGame() {
   const s = useS();
   const { dispatch, setTezgah } = useGame();
-  const unit = rhythm.tezgahUnit(s);
+  const unit = rhythm.tezgahRushUnit(s);
   const [phase, setPhase] = useState<'ready' | 'play' | 'done'>('ready');
   const [orders, setOrders] = useState<Order[]>([]);
   const [served, setServed] = useState(0);
@@ -106,8 +106,8 @@ export function TezgahGame() {
 
         {phase === 'ready' && (
           <>
-            <p className="ask-text">Maç arası kantin doldu. Siparişlere uyan ürüne dokun; süresi dolmadan yetiştir. Arka arkaya yetiştirdikçe bahşiş artar.</p>
-            <p className="note">Sipariş başı ~{money(unit)} · {rhythm.TEZGAH_SECONDS} saniye · saat durur</p>
+            <p className="ask-text">Akşamın en kalabalık maçı, kantin doldu. Siparişlere uyan ürüne dokun; süresi dolmadan yetiştir. Arka arkaya yetiştirdikçe bahşiş artar.</p>
+            <p className="note">Yoğun saat: sipariş başı ~{money(unit)} · {rhythm.TEZGAH_SECONDS} saniye · saat durur · bu akşam {rhythm.tezgahTaken(s) + 1}/{rhythm.TEZGAH_PER_NIGHT}</p>
             <button className="btn primary big" onClick={() => setPhase('play')}>Başla</button>
             <button className="btn ghost" onClick={() => setTezgah(false)}>Sonra</button>
           </>

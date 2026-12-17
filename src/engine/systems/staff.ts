@@ -4,17 +4,20 @@ import { chance, gauss, pick, randInt, randRange } from '../rng';
 import type { CarOffer, Defect, GameState, Staff, StaffRole, Vehicle } from '../types';
 import { ek } from '../tr';
 
-export const ROLE_LABEL: Record<StaffRole, string> = { sahaci: 'Sahacı', usta: 'Galeri ustası', bekci: 'Gece bekçisi', sosyal: 'Sosyal medya uzmanı' };
-export const ROLE_ICON: Record<StaffRole, string> = { sahaci: '🧹', usta: '🔧', bekci: '🔦', sosyal: '📱' };
+export const ROLE_LABEL: Record<StaffRole, string> = { sahaci: 'Sahacı', usta: 'Galeri ustası', bekci: 'Gece bekçisi', sosyal: 'Sosyal medya uzmanı', kantinci: 'Kantinci' };
+export const ROLE_ICON: Record<StaffRole, string> = { sahaci: '🧹', usta: '🔧', bekci: '🔦', sosyal: '📱', kantinci: '☕' };
 /** Ne işe yarar: aday kartında ve personel kartında */
 export const ROLE_HINT: Record<StaffRole, string> = {
   sahaci: 'Sahayı ve kantini çevirir; yoksa tesisler hızlı yıpranır.',
   usta: 'Galerideki araçları atölyede ucuza tamir eder, kusurları önceden görür.',
   bekci: 'Gece hırsızlık ve kayıp eşya derdini bitirir, tesisler daha az yıpranır, galeri önü güvenli olur.',
   sosyal: 'Sahayı ve galeriyi paylaşır: saha talebi ve galeriye gelen alıcı artar, frikik videosu daha çok yayılır.',
+  kantinci: 'Tezgâhı o çevirir: sen geçmediğin her maçta kantin kendiliğinden satar.',
 };
 /** Yeni roller 5. günden itibaren iş arar */
 export const NEW_ROLE_DAY = 5;
+/** Kantinci 2. günden itibaren iş arar */
+export const KANTINCI_DAY = 2;
 const NEW_ROLES: StaffRole[] = ['bekci', 'sosyal'];
 export const TIP_COST = 500;
 export const RAISE_STEP = 150;
@@ -52,6 +55,9 @@ export function sosyalMul(s: GameState) {
 /** Bekçi galeri önünü güvenli tutar: alıcı biraz artar */
 export const bekciBuyer = (s: GameState) => (onDuty(s, 'bekci') ? 1.04 : 1);
 
+/** Kantinci bir maçta kaç sipariş yetiştirir: iyi bir el oyununun yarısı kadar */
+export const kantinciServes = (x: Staff) => Math.round(5 + x.skill * 0.05 * (x.mood < 30 ? 0.7 : 1));
+
 /** Kantin cirosu çarpanı */
 export function kantinFactor(s: GameState) {
   const x = onDuty(s, 'sahaci');
@@ -82,6 +88,11 @@ const BIO: Record<StaffRole, { hi: string[]; mid: string[]; lo: string[] }> = {
     mid: ['Telefonu elinden düşmez, maç özetlerini güzel keser.', 'Fotoğrafı iyi, yazıları biraz uzun.'],
     lo: ['Lise son sınıf, takipçisi az ama hevesli.', 'Kuzeninin kuaförünün hesabını yönetmiş.'],
   },
+  kantinci: {
+    hi: ['Stadyum büfesinde on yıl. Aynı anda üç sipariş hazırlar, ama işine karışılmasından hoşlanmaz.', 'Çay ocağının kralı; demini kimse tutturamaz. Maaşı da ona göre.'],
+    mid: ['Okul kantininde çalışmış, hızlı ve güler yüzlü.', 'Tostu iyi basar, hesabı arada karıştırır.'],
+    lo: ['Yaz tatilinde iş arayan genç. Yavaş ama dürüst.', 'İlk işi; tepsiyi taşırken bile heyecanlı.'],
+  },
 };
 
 export function makeStaff(
@@ -92,8 +103,8 @@ export function makeStaff(
 ): Staff {
   const skill = { hi: randInt(s, 82, 95), mid: randInt(s, 55, 72), lo: randInt(s, 30, 48) }[tier];
   const temper = { hi: randRange(s, 0.55, 0.9), mid: randRange(s, 0.2, 0.55), lo: randRange(s, 0.05, 0.3) }[tier];
-  const base = { usta: 1300, sahaci: 800, bekci: 650, sosyal: 900 }[role];
-  const wage = round(base + skill * { usta: 11, sahaci: 6, bekci: 4, sosyal: 8 }[role], 50);
+  const base = { usta: 1300, sahaci: 800, bekci: 650, sosyal: 900, kantinci: 600 }[role];
+  const wage = round(base + skill * { usta: 11, sahaci: 6, bekci: 4, sosyal: 8, kantinci: 5 }[role], 50);
   return {
     id: uid(s, 'p'),
     name: pick(s, NAMES),
@@ -122,6 +133,8 @@ export function refreshCandidates(s: GameState) {
     const open = NEW_ROLES.filter((r) => !staffOf(s, r));
     if (open.length) list.push(makeStaff(s, open[s.day % open.length], pick(s, tiers)));
   }
+  // kantinci: tezgâh angaryası başlamadan iş arar, tutulana kadar listede durur
+  if (s.day >= KANTINCI_DAY && !staffOf(s, 'kantinci')) list.push(makeStaff(s, 'kantinci', pick(s, tiers)));
   // aynı isim olmasın
   const used = new Set(s.staff.map((x) => x.name));
   for (const c of list) {

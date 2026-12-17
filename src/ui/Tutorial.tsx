@@ -22,7 +22,7 @@ export function TutorialCard({ compact }: { compact?: boolean }) {
   const done = new Set(tut);
   if (s.day > 1) done.add('gun');
   // galeri adımları dayın galeriyi devrettiği gün başlar
-  const left = TUT_STEPS.filter((x) => !done.has(x.id) && (x.tab !== 'galeri' || gallery.galleryOpen(s)));
+  const left = TUT_STEPS.filter((x) => !done.has(x.id) && (x.tab !== 'galeri' || gallery.galleryOpen(s)) && (x.id !== 'pazar' || gallery.marketOpen(s)));
   if (!left.length) return null;
   const cur = left[0];
   // küçük hâlde ilk dokunuş açıklamayı açar, ikincisi ilgili ekrana götürür

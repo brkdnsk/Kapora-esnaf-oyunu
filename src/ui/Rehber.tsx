@@ -168,7 +168,12 @@ export const TIPS: Tip[] = [
     },
     text: 'Yeğenim, senet kapıda ama kasa yetmiyor. Bir araç sat, ya da Hesap sekmesinden ertelemeye bak. Tefeci en son çare.',
   },
-  { id: 'galeri', when: (s) => gallery.galleryOpen(s), text: 'Galeri artık senin. Sedanı fiyatına göre koy: ucuz koyan hızlı satar, pahalı koyan bekler. Alıcılar öğleden sonra uğrar.' },
+  {
+    id: 'sedan_para',
+    when: (s) => s.gallery.vehicles.some((v) => v.id === 'c1' && v.status === 'satildi') && finance.openNotes(s, 'borc').some((n) => n.counterparty === 'Oto pazarı Cevdet'),
+    text: 'Sedan parası kasada ama hepsi senin değil yeğenim: Cevdet\'in senetleri bunun içinden ödenecek. Harcamadan önce Hesap sekmesindeki senetlere bak; kalanla sahayı büyüt.',
+  },
+  { id: 'galeri', when: (s) => gallery.galleryOpen(s), text: 'Galeri artık senin. Sedanı fiyatına göre koy: ucuz koyan hızlı satar, pahalı koyan bekler. Alıcılar öğleden sonra uğrar. Oto pazarına gelecek hafta ineriz.' },
   { id: 'sabah', when: (s) => s.day === 1 && s.minute >= 9 * 60, text: 'Sabahları saha boş olur, asıl kalabalık akşam. Boş vakitte sahaya bir bakım yaptır, Cemil\'le de bir tanış.' },
   { id: 'aksam', when: (s) => s.day === 1 && s.minute >= 19 * 60, text: 'İşte maç saati! Takımlar geldi, kantin de işler. Gözün sahada olsun; maç arası kavga da çıkar, bahşiş de.' },
   { id: 'gece', when: (s) => s.day === 1 && s.minute >= 22 * 60 + 30, text: 'Gün bitiyor. Gece senetler düşer, sonra rapor gelir: nereden kazandın, nereye gitti, hepsi orada.' },
