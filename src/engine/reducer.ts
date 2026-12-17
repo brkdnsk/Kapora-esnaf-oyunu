@@ -33,6 +33,7 @@ import * as koleksiyon from './systems/koleksiyon';
 import { canMaintain, canUpgrade, doMaintain, doUpgrade, PRICE_MAX, PRICE_MIN } from './systems/pitch';
 import * as kantin from './systems/kantin';
 import * as abone from './systems/abone';
+import * as cosku from './systems/cosku';
 import type { MenuKey } from './types';
 
 export type Action =
@@ -48,6 +49,7 @@ export type Action =
   | { type: 'SET_BOOKING_POLICY'; policy: 'sor' | 'yaz' | 'kapora' }
   | { type: 'SET_CANCEL_RULE'; rule: 'kabul' | 'bul' }
   | { type: 'ABONE_CANCEL'; id: string }
+  | { type: 'CHEER' }
   | { type: 'MAINTAIN'; key: FacilityKey }
   | { type: 'BIZ_OPEN'; id: BizId; senet: boolean }
   | { type: 'BIZ_UPGRADE'; id: BizId }
@@ -248,6 +250,10 @@ function stepInner(prev: GameState, action: Action): GameState {
     case 'SET_PRICE':
       s.pitch.basePrice = Math.max(PRICE_MIN, Math.min(PRICE_MAX, Math.round(action.price / 100) * 100));
       for (const sl of s.pitch.slots) if (sl.status === 'bos') sl.price = s.pitch.basePrice;
+      break;
+    case 'CHEER':
+      if (cosku.canCheer(s)) return prev;
+      cosku.cheer(s);
       break;
     case 'ABONE_CANCEL':
       if (!abone.cancel(s, action.id)) return prev;
