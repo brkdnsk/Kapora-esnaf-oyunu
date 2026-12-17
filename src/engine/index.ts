@@ -30,6 +30,7 @@ export * as lig from './systems/lig';
 export * as takim from './systems/takim';
 export * as abone from './systems/abone';
 export * as cosku from './systems/cosku';
+export * as kapanis from './systems/kapanis';
 export * as mevsim from './systems/mevsim';
 export * as kompleks from './systems/kompleks';
 export * as sonsuz from './systems/sonsuz';

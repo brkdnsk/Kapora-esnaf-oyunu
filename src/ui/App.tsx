@@ -7,7 +7,7 @@ import type { LucideIcon } from 'lucide-react';
 import { Award, BookOpen, Flower2, Leaf, Snowflake, Sun, Car, MoonStar, SunMedium, CarFront, FastForward, Goal, HardHat, Home, Menu, MessageSquare, Moon, Pause, Play, Scale, Store, Volume2, VolumeX, Save, Wallet, FileText, Handshake, Smile } from 'lucide-react';
 import { clean, Ico } from './icons';
 import { CoinFlyers } from './Coins';
-import { biz, career, clock, DAY_END, DIFFICULTY, finance, gallery, mevsim, sonsuz, money, moneyShort, weekday, type GameState } from '../engine';
+import { biz, career, clock, DAY_END, DIFFICULTY, finance, gallery, kapanis, mevsim, sonsuz, money, moneyShort, weekday, type GameState } from '../engine';
 import { useGame, useS, type Tab } from './store';
 import { isMuted, setMuted } from './sfx';
 import { SahaView } from './views/Saha';
@@ -276,6 +276,15 @@ function BottomNav() {
     if (cur !== undefined && seen[tab] !== cur) setSeen((x) => ({ ...x, [tab]: cur }));
   }, [tab, cur, seen]);
   const b = badges(s, seen, newTabs);
+  // maç ve karar kalmadıysa tek dokunuşla gün sonu; önemli bir şey varsa önce sorar
+  const chk = kapanis.closeCheck(s);
+  const closable = chk.block === null;
+  const confirm = useGame((x) => x.confirm);
+  const dispatch = useGame((x) => x.dispatch);
+  const closeDay = () => {
+    if (!chk.warn.length) return dispatch({ type: 'CLOSE_DAY' });
+    confirm({ title: 'Gün kapansın mı?', text: chk.warn.join(' '), ok: 'Yine de kapat', onOk: () => dispatch({ type: 'CLOSE_DAY' }) });
+  };
   return (
     <nav className="bottomnav">
       {TABS.map((t) => (
@@ -285,10 +294,17 @@ function BottomNav() {
         </button>
       ))}
       {ff && <p className="ff-note">Hızlı geçiyorsun: kapıya gelen müşteri, telefon ve maç sonu teklifleri seni bulamaz.</p>}
-      <button className={`endday ${ff ? 'on' : ''} ${evening ? 'pulse' : ''}`} onClick={() => setFF(!ff)} aria-label={ff ? 'Durdur' : 'Günü bitir'}>
-        <span><Ico icon={ff ? Pause : Moon} size={20} /></span>
-        <small>{ff ? 'Durdur' : 'Günü bitir'}</small>
-      </button>
+      {closable && !ff ? (
+        <button className="endday close pulse" onClick={closeDay} aria-label="Günü kapat">
+          <span><Ico icon={MoonStar} size={20} /></span>
+          <small>Günü kapat</small>
+        </button>
+      ) : (
+        <button className={`endday ${ff ? 'on' : ''} ${evening ? 'pulse' : ''}`} onClick={() => setFF(!ff)} aria-label={ff ? 'Durdur' : 'Günü bitir'}>
+          <span><Ico icon={ff ? Pause : Moon} size={20} /></span>
+          <small>{ff ? 'Durdur' : 'Günü bitir'}</small>
+        </button>
+      )}
     </nav>
   );
 }

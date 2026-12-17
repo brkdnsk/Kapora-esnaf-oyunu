@@ -34,6 +34,7 @@ import { canMaintain, canUpgrade, doMaintain, doUpgrade, PRICE_MAX, PRICE_MIN } 
 import * as kantin from './systems/kantin';
 import * as abone from './systems/abone';
 import * as cosku from './systems/cosku';
+import * as kapanis from './systems/kapanis';
 import type { MenuKey } from './types';
 
 export type Action =
@@ -50,6 +51,7 @@ export type Action =
   | { type: 'SET_CANCEL_RULE'; rule: 'kabul' | 'bul' }
   | { type: 'ABONE_CANCEL'; id: string }
   | { type: 'CHEER' }
+  | { type: 'CLOSE_DAY' }
   | { type: 'MAINTAIN'; key: FacilityKey }
   | { type: 'BIZ_OPEN'; id: BizId; senet: boolean }
   | { type: 'BIZ_UPGRADE'; id: BizId }
@@ -246,6 +248,11 @@ function stepInner(prev: GameState, action: Action): GameState {
       break;
     case 'END_DAY':
       advance(s, DAY_END - s.minute);
+      break;
+    case 'CLOSE_DAY':
+      // tek dokunuşla gün sonu: hızlı geçiş gibi dükkânın başında değilsin (kaçanlar raporda)
+      if (!kapanis.canCloseDay(s)) return prev;
+      advance(s, DAY_END - s.minute, true);
       break;
     case 'SET_PRICE':
       s.pitch.basePrice = Math.max(PRICE_MIN, Math.min(PRICE_MAX, Math.round(action.price / 100) * 100));

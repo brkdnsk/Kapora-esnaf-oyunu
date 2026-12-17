@@ -37,10 +37,10 @@ function feel(cur: GameState, next: GameState, a: Action): Moment | null {
   }
   if (next.phase === 'over' && cur.phase !== 'over') { (next.outcome?.won ? sfx.win : sfx.bad)(); return null; }
   // akşam maçı başladı: hakem düdüğü (gün hızlı geçerken susar)
-  const ffing = a.type === 'END_DAY' || (a.type === 'TICK' && !!a.ff);
+  const ffing = a.type === 'END_DAY' || a.type === 'CLOSE_DAY' || (a.type === 'TICK' && !!a.ff);
   if (!ffing && next.pitch.slots.some((x) => x.status === 'oynaniyor' && cur.pitch.slots.find((y) => y.hour === x.hour)?.status !== 'oynaniyor')) sfx.whistle(1);
   const dc = next.cash - cur.cash;
-  const passive = a.type === 'TICK' || a.type === 'END_DAY';
+  const passive = a.type === 'TICK' || a.type === 'END_DAY' || a.type === 'CLOSE_DAY';
   if (dc >= (passive ? 2000 : 100)) sfx.coin();
   else if (!passive && dc <= -1000) sfx.spend();
   // telefonla yeni rezervasyon yazıldı
@@ -299,7 +299,7 @@ export const useGame = create<Store>((set, get) => ({
     const next = step(cur, a);
     if (next === cur) return;
     // oyuncunun yaptığı her şeyin sonucu ekranda görünsün; zaman akarken yalnızca kötü haberler
-    const fresh = newLogs(cur, next).filter((e) => (a.type === 'TICK' || a.type === 'END_DAY' ? e.tone === 'bad' || /^(Günün|Rütbe)/.test(e.text) : true));
+    const fresh = newLogs(cur, next).filter((e) => (a.type === 'TICK' || a.type === 'END_DAY' || a.type === 'CLOSE_DAY' ? e.tone === 'bad' || /^(Günün|Rütbe)/.test(e.text) : true));
     // kart seçimi hiçbir şey yazmadıysa en azından ne değiştiğini göster
     if (a.type === 'RESOLVE' && !fresh.length) {
       const parts: string[] = [];
