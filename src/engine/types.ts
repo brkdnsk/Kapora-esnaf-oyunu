@@ -200,6 +200,8 @@ export interface Team {
   played?: number;
   /** Lig gücü 40..90 */
   str?: number;
+  /** Üst üste yenilgi (+) ya da galibiyet (-) serisi */
+  run?: number;
   /** Küsüp gittiği gün: bir süre sonra geri dönebilir */
   leftDay?: number;
 }
@@ -413,6 +415,8 @@ export interface DayReport {
   highlights: string[];
   /** Günü bitir ile hızlı geçerken kaçanlar */
   missed?: Missed;
+  /** Bu akşamın kiralık maçları: skor, öne çıkan oyuncu */
+  macs?: { hour: number; team: string; a: number; b: number; star: string; starGoals: number; kavga: boolean }[];
   /** Saat dolu olduğu için geri çevrilen tahmini takım sayısı */
   turned?: number;
   /** Net durum düştüyse: nedeni ve öneri (en çok iki satır) */

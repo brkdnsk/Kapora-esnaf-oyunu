@@ -1,4 +1,5 @@
 import * as ajanda from './ajanda';
+import { macSkor } from './skor';
 import { BAL, DAY_END, HOUR_DEMAND, MAINTENANCE, MATCH_HOURS, UPGRADES, WEEKDAY_DEMAND } from '../constants';
 import { miniDemandMul } from './mini';
 import { kantinciShift, miss } from './rhythm';
@@ -181,6 +182,7 @@ function endMatch(s: GameState, slot: PitchSlot) {
   adjSat(s, (q - s.satisfaction) * 0.05 - Math.max(0, overprice) * 0.05);
   if (team) {
     takim.afterMatch(s, team, (q - 55) / 12 - Math.max(0, overprice) / 10);
+    if (slot.lig === undefined) takim.afterScore(s, team, macSkor(s, slot));
     if (team.satisfaction < 25 && team.active) {
       team.active = false;
       log(s, overprice > 8 ? `${team.name} "bu paraya bu saha olmaz" deyip başka sahaya geçti.` : `${team.name} "saha bakımsız" diyip başka sahaya geçti.`, 'bad');

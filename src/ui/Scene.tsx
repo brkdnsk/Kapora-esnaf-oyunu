@@ -1,6 +1,6 @@
 import { AnlikLayer } from './Anlik';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { gallery, gunduz, hourLabel, kulup, mevsim, pitch, weekday, type ExtraKey, type GameState, sponsor } from '../engine';
+import { gallery, gunduz, hourLabel, kulup, mevsim, pitch, skor, weekday, type ExtraKey, type GameState, sponsor } from '../engine';
 import { useGame, useS } from './store';
 import { sfx } from './sfx';
 import { Gift, Paintbrush } from 'lucide-react';
@@ -47,6 +47,9 @@ interface SceneProps {
   /** Sahanın solundaki boş çimde duran küçük bilgiler */
   side?: ReactNode;
 }
+
+/** Yıpranan yerler (u, v, boy): önce kale ağızları, sonra orta saha */
+const WEAR_SPOTS: [number, number, number][] = [[0.05, 0.5, 1.2], [0.95, 0.5, 1.2], [0.5, 0.5, 1], [0.13, 0.46, 0.7], [0.87, 0.55, 0.7], [0.32, 0.36, 0.55], [0.68, 0.64, 0.6], [0.5, 0.2, 0.5]];
 
 /** Çim çizgileri tek yol: <pattern> kalıbını iPhone, çizim süreci yenilenince siyaha boyuyor */
 const STRIPES = Array.from({ length: Math.ceil(W / 24) }, (_, i) => `M${i * 24} 0h12v420h-12z`).join('');
@@ -97,7 +100,28 @@ export function PitchScene({ onPick, preview, pad = 0, side }: SceneProps) {
   const queue = live ? Math.min(7, 1 + kantinLv + (s.pitch.kantinBoostDays > 0 ? 2 : 0) + (e('tribun') ? 2 : 0)) : night ? Math.min(2, kantinLv) : 0;
   const cars = Math.min(8, (live ? 4 : night ? 2 : 1) + e('otopark') * 2);
   const crowd = live && e('tribun') ? 10 + e('tribun') * 8 : 0;
+  // kiralık maçın canlı skoru: goller tabelayla aynı anda düşer
+  const rental = !bare && !clubHome && s.pitch.slots.find((x) => x.status === 'oynaniyor');
+  const mac = useMemo(() => (rental ? skor.macSkor(s, rental) : null), [rental && rental.hour, rental && rental.teamName, s.day, s.seed]);
+  const tabela = mac && rental ? skor.skorAt(mac, s.minute - rental.hour * 60) : null;
+  const scored = !!mac;
+  const kick = useRef<{ n: number; side: 0 | 1 } | null>(null);
+  const seen = useRef<{ key: string; n: number }>({ key: '', n: 0 });
+  useEffect(() => {
+    if (!mac || !tabela || !rental) return;
+    const key = `${s.day}-${rental.hour}`;
+    // maça sonradan girildiyse eski goller yeniden kutlanmaz
+    if (seen.current.key !== key) { seen.current = { key, n: tabela.n }; return; }
+    if (tabela.n > seen.current.n) {
+      const g = mac.goals[tabela.n - 1];
+      kick.current = { n: tabela.n, side: g.side };
+    }
+    seen.current.n = tabela.n;
+  }, [tabela?.n, rental && rental.hour, s.day]);
   const { dark } = skyAt(s.minute);
+  // zemin bakımı 60'ın altına inince yıpranma görünür; çizgiler de solar
+  const wear = Math.max(0, Math.min(1, (60 - s.pitch.facilities.zemin.condition) / 55));
+  const lineOp = 1 - wear * 0.55;
   const grass = `hsl(${118 + q / 10}, ${28 + q / 3.2}%, ${36 + q / 9 - dark * 14}%)`;
   const kLv = s.pitch.kompleks?.level ?? 0;
   const kBuild = s.pitch.kompleks?.building;
@@ -111,6 +135,9 @@ export function PitchScene({ onPick, preview, pad = 0, side }: SceneProps) {
     { id: 'lastikci', x: 290, w: 62, label: 'LASTİKÇİ', color: '#3f7f4a', open: has('lastikci') },
   ];
   const wet = s.pitch.rainTonight && s.minute >= 16 * 60;
+  // sıradaki saatin takımı kenarda ısınır
+  const next = !bare && live ? s.pitch.slots.find((x) => x.hour === live.hour + 1 && x.status === 'rezerve') : undefined;
+  const nextKit = next ? kitOf(next.teamName, 1) : '#f4f4f4';
   const weather = wet ? (mevsim.mevsimOf(s) === 'kis' ? 'kar' : 'yagmur') : null;
 
   // --- hareket: oyuncular, top, gol ---
@@ -154,9 +181,12 @@ export function PitchScene({ onPick, preview, pad = 0, side }: SceneProps) {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       if (mode === 'match') {
-        if (now > nextGoal) {
+        const k = kick.current;
+        if (k) { kick.current = null; nextGoal = now - 1; }
+        // tabelalı maçta goller skordan gelir; tabelasızda (kulüp, turnuva, açılış) arada bir
+        if (now > nextGoal && (k || !scored)) {
           // atak: top kaleye
-          const side = movers[holder].side;
+          const side = k ? k.side : movers[holder].side;
           ball.tu = side ? 0.015 : 0.985;
           ball.tv = 0.42 + Math.random() * 0.16;
           nextGoal = now + 9000 + Math.random() * 9000;
@@ -209,7 +239,7 @@ export function PitchScene({ onPick, preview, pad = 0, side }: SceneProps) {
     const vis = () => { if (!document.hidden) { last = performance.now(); raf = requestAnimationFrame(tick); } };
     document.addEventListener('visibilitychange', vis);
     return () => { cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', vis); };
-  }, [mode, live?.hour, P, bare]);
+  }, [mode, live?.hour, P, bare, scored]);
 
   /** Sahne koordinatındaki yüksekliğin ekrandaki yeri */
   const at = (y: number) => `${((y - y0) / H) * 100}%`;
@@ -304,14 +334,32 @@ export function PitchScene({ onPick, preview, pad = 0, side }: SceneProps) {
         <g onClick={pick('zemin')}>
           <path d={fieldPath} fill={grass} />
           <g clipPath="url(#fieldclip)"><path d={STRIPES} fill="#fff" opacity="0.045" /></g>
-          <path d={fieldPath} fill="none" stroke="#fff" strokeOpacity="0.75" strokeWidth="1.6" />
-          <line x1={(TL + TR) / 2} y1={TOP} x2={(BL + BR) / 2} y2={BOT} stroke="#fff" strokeOpacity="0.7" strokeWidth="1.4" />
-          <ellipse cx={cx} cy={cy} rx="26" ry={(BOT - TOP) * 0.12} fill="none" stroke="#fff" strokeOpacity="0.7" strokeWidth="1.4" />
+          {/* yağmur sonrası ıslak parlaklık, kışın kenarlarda kar */}
+          {weather === 'yagmur' && <g clipPath="url(#fieldclip)" aria-hidden>
+            {[[0.3, 0.4, 1.4], [0.66, 0.62, 1.2], [0.5, 0.2, 1]].map(([u, v, k], i) => { const [x, y] = P(u, v); return <ellipse key={i} cx={x} cy={y} rx={30 * k} ry={9 * k} fill="#dfeeff" opacity="0.09" />; })}
+            {[[0.08, 0.55], [0.9, 0.4], [0.45, 0.78]].map(([u, v], i) => { const [x, y] = P(u, v); return <ellipse key={`p${i}`} cx={x} cy={y} rx={9 * depth(v)} ry={2.6 * depth(v)} fill="#7f9db0" opacity="0.32" />; })}
+          </g>}
+          {weather === 'kar' && <g aria-hidden>
+            <path d={`M${BL - 18},${BOT + 6} L${BR + 18},${BOT + 6} L${BR + 10},${BOT - 4} L${BL - 10},${BOT - 4} Z`} fill="#eef4f8" opacity="0.75" />
+            <path d={`M${TL - 10},${TOP - 3} L${BL - 14},${BOT + 2} L${BL - 4},${BOT + 2} L${TL - 2},${TOP - 3} Z`} fill="#eef4f8" opacity="0.6" />
+            <path d={`M${TR + 10},${TOP - 3} L${BR + 14},${BOT + 2} L${BR + 4},${BOT + 2} L${TR + 2},${TOP - 3} Z`} fill="#eef4f8" opacity="0.6" />
+          </g>}
+          {/* yıpranma: bakımsız zeminde kale ağzı ve orta saha toprağa döner */}
+          {wear > 0 && <g clipPath="url(#fieldclip)" className="wear" aria-hidden>
+            {WEAR_SPOTS.filter((_, i) => wear > i * 0.12).map(([u, v, k], i) => {
+              const [x, y] = P(u, v);
+              const rx = 15 * k * depth(v) / 1.5;
+              return <ellipse key={i} cx={x} cy={y} rx={rx} ry={rx * 0.42} fill="#a8905c" opacity={Math.min(0.62, wear * 0.75)} />;
+            })}
+          </g>}
+          <path d={fieldPath} fill="none" stroke="#fff" strokeOpacity={0.75 * lineOp} strokeWidth="1.6" />
+          <line x1={(TL + TR) / 2} y1={TOP} x2={(BL + BR) / 2} y2={BOT} stroke="#fff" strokeOpacity={0.7 * lineOp} strokeWidth="1.4" />
+          <ellipse cx={cx} cy={cy} rx="26" ry={(BOT - TOP) * 0.12} fill="none" stroke="#fff" strokeOpacity={0.7 * lineOp} strokeWidth="1.4" />
           {/* ceza sahaları */}
           {[0, 1].map((sd) => {
             const u0 = sd ? 0.86 : 0, u1 = sd ? 1 : 0.14;
             const a = P(u0, 0.28), b = P(u1, 0.28), c = P(u1, 0.72), d = P(u0, 0.72);
-            return <path key={sd} d={`M${a} L${b} L${c} L${d} Z`} fill="none" stroke="#fff" strokeOpacity="0.6" strokeWidth="1.3" />;
+            return <path key={sd} d={`M${a} L${b} L${c} L${d} Z`} fill="none" stroke="#fff" strokeOpacity={0.6 * lineOp} strokeWidth="1.3" />;
           })}
           {/* kaleler */}
           {[0, 1].map((sd) => {
@@ -347,6 +395,38 @@ export function PitchScene({ onPick, preview, pad = 0, side }: SceneProps) {
           ))}
           <circle className="ballc" r="2.6" fill="#fff" stroke="#0008" strokeWidth="0.6" />
         </g>
+
+        {/* kenarda hayat: sıradaki takım ısınır, yedekler bankta */}
+        {next && (
+          <g className="side-warm" aria-hidden>
+            {[[-0.09, 0.3], [-0.12, 0.42], [-0.08, 0.55]].map(([u, v], i) => {
+              const [x, y] = P(u, v);
+              return (
+                <g key={i} transform={`translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${depth(v).toFixed(2)})`}>
+                  <g className="warm" style={{ ['--i' as string]: i }}>
+                    <ellipse cx="0" cy="1" rx="3.6" ry="1.4" fill="#000" opacity="0.25" />
+                    <rect x="-2.4" y="-8.5" width="4.8" height="7.5" rx="2" fill={nextKit} stroke="#0006" strokeWidth="0.6" />
+                    <circle cx="0" cy="-10.4" r="2.2" fill="#e8c39e" />
+                  </g>
+                </g>
+              );
+            })}
+          </g>
+        )}
+        {live && (
+          <g className="side-bench" aria-hidden>
+            {(() => { const [x, y] = P(1.07, 0.58); return <rect x={x - 9} y={y - 2} width="18" height="2.6" rx="1" fill="#6b5a43" />; })()}
+            {[1.045, 1.095].map((u, i) => {
+              const [x, y] = P(u, 0.58);
+              return (
+                <g key={i} transform={`translate(${x.toFixed(1)} ${(y - 2).toFixed(1)}) scale(${depth(0.58).toFixed(2)})`}>
+                  <rect x="-2.3" y="-6.5" width="4.6" height="6" rx="2" fill={i ? kitB : kitA} stroke="#0006" strokeWidth="0.6" />
+                  <circle cx="0" cy="-8.3" r="2.1" fill="#e8c39e" />
+                </g>
+              );
+            })}
+          </g>
+        )}
 
         {/* çatı */}
         {e('cati') > 0 && (
@@ -442,7 +522,9 @@ export function PitchScene({ onPick, preview, pad = 0, side }: SceneProps) {
       {sponsor.activeOf(s, 'pankart') && <div className="scene-sponsor">{sponsor.activeOf(s, 'pankart')!.firm}</div>}
       {(live || school) && (
         <div className="scene-cap" style={{ top: at(70) }}>
-          {live ? <><b>{live.teamName}</b><span>{hourLabel(live.hour)}</span></> : <b>Futbol okulu antrenmanda</b>}
+          {live ? <><b>{live.teamName}</b>{tabela ? (
+            <span className="skor" aria-label={`Skor ${tabela.a}-${tabela.b}`}><i style={{ background: kitA }} />{tabela.a}<em>–</em>{tabela.b}<i style={{ background: kitB }} /></span>
+          ) : <span>{hourLabel(live.hour)}</span>}</> : <b>Futbol okulu antrenmanda</b>}
         </div>
       )}
       {side && <div className="scene-side" style={{ top: at(70) }}>{side}</div>}

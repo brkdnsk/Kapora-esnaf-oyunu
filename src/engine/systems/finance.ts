@@ -1,4 +1,5 @@
 import * as arsa from './arsa';
+import { macSkor } from './skor';
 import { extrasValue } from './tesis';
 import { branchesValue } from './sube';
 import { kompleksValue } from './kompleks';
@@ -128,7 +129,12 @@ function buildReport(s: GameState, highlights: string[]): DayReport {
     const bucket = t.amount >= 0 ? income : expense;
     bucket[t.category] = (bucket[t.category] ?? 0) + Math.abs(t.amount);
   }
-  matches = s.pitch.slots.filter((x) => x.status === 'oynandi').length;
+  const played = s.pitch.slots.filter((x) => x.status === 'oynandi');
+  matches = played.length;
+  const macs = played.filter((x) => x.lig === undefined && x.teamName).map((x) => {
+    const m = macSkor(s, x);
+    return { hour: x.hour, team: x.teamName, a: m.a, b: m.b, star: m.star, starGoals: m.starGoals, kavga: m.kavga };
+  });
   return {
     day: s.day,
     income,
@@ -140,6 +146,7 @@ function buildReport(s: GameState, highlights: string[]): DayReport {
     endCash: s.cash,
     matchesPlayed: matches,
     highlights,
+    ...(macs.length ? { macs } : {}),
   };
 }
 

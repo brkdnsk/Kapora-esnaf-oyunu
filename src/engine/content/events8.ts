@@ -2,11 +2,23 @@ import type { EventDef } from '../events';
 import { money } from '../format';
 import { ek } from '../tr';
 import { weekday, addCash, adjSat, adjTrust, clamp, log } from '../helpers';
-import { chance } from '../rng';
+import { chance, rand } from '../rng';
+import type { GameState, Team } from '../types';
 import { planTournament, TOURNAMENT_COST } from '../systems/gunduz';
 import { lv } from '../systems/tesis';
 import { acceptOffer, halftime, resumeOlay, sellFee, shootPenalty, toggleList } from '../systems/kulup';
 import { branchById } from '../systems/sube';
+
+/** Kaptanların küçük ricaları: yerine getirilen takım sahaya daha sıkı bağlanır */
+interface Istek { id: string; say: string; yes: string; thanks: string; cost: number; sat: number; can?: (s: GameState, t: Team) => boolean; apply?: (s: GameState, t: Team) => void }
+const ISTEKLER: Istek[] = [
+  { id: 'sebil', say: 'Abi kenara bir su sebili koysan, maç arası pet şişe taşımaktan bıktık.', yes: 'Sebili koyalım', thanks: 'Eyvallah abi, sebil tıkır tıkır.', cost: 2500, sat: 12 },
+  { id: 'cay', say: 'Maçtan sonra bir demlik çay olsa, ayaküstü dağılmasak.', yes: 'Çay benden', thanks: 'Çay da sohbet de güzeldi abi.', cost: 1200, sat: 8 },
+  { id: 'saat', say: 'Bu saati bize sabitle abi, başkasına verme. Biz her hafta buradayız.', yes: 'Saat sizin', thanks: 'Söz abi, bir hafta bile aksatmayız.', cost: 0, sat: 9, apply: (_s, t) => { t.reliability = Math.min(0.98, t.reliability + 0.06); } },
+  { id: 'isik', say: 'Akşam son maçta köşeler karanlık kalıyor, ışığı biraz yükseltsen?', yes: 'Projektörleri ayarlat', thanks: 'Gece maçı gündüz gibi oldu abi.', cost: 1800, sat: 10, can: (s) => s.pitch.facilities.isik.condition < 80, apply: (s) => { s.pitch.facilities.isik.condition = Math.min(100, s.pitch.facilities.isik.condition + 12); } },
+  { id: 'file', say: 'Kale fileleri yırtık abi, top arkaya kaçıyor, her gol tartışma.', yes: 'Fileleri değiştir', thanks: 'Artık gol gol, tartışma yok.', cost: 900, sat: 7 },
+];
+const istek = (id: string) => ISTEKLER.find((x) => x.id === id) ?? ISTEKLER[0];
 
 /** Saha büyümesi kartları: gündüz işleri, şube, takım, yan işler */
 export const GROWTH_EVENTS: EventDef[] = [
@@ -36,6 +48,38 @@ export const GROWTH_EVENTS: EventDef[] = [
     choices: () => [
       { label: 'Anahtarları al', hint: 'Galeri sekmesi açıldı: alıcılar 11, 14 ve 17\'de uğrar · oto pazarı 8. gün', apply: (s) => { log(s, 'Galeri artık senin. Sedan vitrinde; oto pazarı 8. gün açılıyor.', 'good'); } },
     ],
+  },
+  {
+    id: 'kaptan_istek',
+    tag: 'saha',
+    icon: '📣',
+    random: {
+      weight: 1.4, from: 17 * 60, to: 21 * 60, cooldown: 4, minDay: 4,
+      can: (s) => s.pitch.teams.some((t) => t.active && (t.played ?? 0) >= 1),
+      prepare: (s) => {
+        const ts = s.pitch.teams.filter((t) => t.active && (t.played ?? 0) >= 1);
+        if (!ts.length) return null;
+        const t = ts[Math.floor(rand(s) * ts.length)];
+        const opts = ISTEKLER.filter((x) => !x.can || x.can(s, t));
+        const k = opts[Math.floor(rand(s) * opts.length)];
+        return { id: t.id, team: t.name, captain: t.captain, k: k.id };
+      },
+    },
+    title: (c) => `${ek(c.captain, 'in')} ricası`,
+    text: (c) => `${c.team} kaptanı ${c.captain}: "${istek(c.k).say}"`,
+    choices: (c, s) => {
+      const k = istek(c.k);
+      const t = s.pitch.teams.find((x) => x.id === c.id);
+      return [
+        { label: k.yes, hint: `${k.cost ? `${money(k.cost)} · ` : ''}takımın sadakati artar`, disabled: k.cost && s.cash < k.cost ? 'Kasada yeterli para yok' : null, apply: (s) => {
+          if (k.cost) addCash(s, -k.cost, 'saha', `${c.team} ricası`);
+          if (t) { t.satisfaction = clamp(t.satisfaction + k.sat, 0, 100); k.apply?.(s, t); }
+          adjSat(s, 1);
+          log(s, `${c.captain}: "${k.thanks}"`, 'good');
+        } },
+        { label: 'Şimdilik olmaz', hint: 'kaptan biraz bozulur', apply: (s) => { if (t) t.satisfaction = clamp(t.satisfaction - 4, 0, 100); } },
+      ];
+    },
   },
   {
     id: 'pazar_acildi',

@@ -178,13 +178,19 @@ export const TIPS: Tip[] = [
   { id: 'aksam', when: (s) => s.day === 1 && s.minute >= 19 * 60, text: 'İşte maç saati! Takımlar geldi, kantin de işler. Gözün sahada olsun; maç arası kavga da çıkar, bahşiş de.' },
   { id: 'gece', when: (s) => s.day === 1 && s.minute >= 22 * 60 + 30, text: 'Gün bitiyor. Gece senetler düşer, sonra rapor gelir: nereden kazandın, nereye gitti, hepsi orada.' },
   { id: 'hafta', when: (s) => s.day === 3 && !!s.weekly, text: 'Sahanın altındaki Görevler simgesinde bu haftanın üç hedefi var. Üçünü birden bitirirsen sandık açarsın; içinden forma, bayrak çıkar.' },
+  // ilk on gün: dayı ileride açılacak işlerden birer cümleyle haber verir
+  { id: 'ufuk_lig', when: (s) => s.day === 4 && s.minute >= 13 * 60, text: 'Takımların çoğalınca bir mahalle ligi kur yeğenim. Fikstürlü maç kantini doldurur, şampiyona da kupa töreni yaparsın. Lig simgesi sahanın altında.' },
+  { id: 'ufuk_penalti', when: (s) => s.day === 5 && s.minute >= 13 * 60, text: 'Cuma akşamları gençler penaltı gecesi ister. Giriş parasını alırsın, açılış şutu senden; kaleci okur, hep aynı köşeye vurma.' },
+  { id: 'ufuk_turnuva', when: (s) => s.day === 6 && s.minute >= 13 * 60, text: 'Tribünü kurup ışığı bir kademe yükseltirsen hafta sonu turnuvası düzenlersin. Gündüz boş duran saha o gün para basar.' },
+  { id: 'ufuk_okul', when: (s) => s.day === 7 && s.minute >= 13 * 60, text: 'Hafta içi dörtle beş arası saha boş. Futbol okulu açarsan çocukların aidatı o saati doldurur; Tesisler\'de duruyor.' },
+  { id: 'ufuk_kulup', when: (s) => s.day === 9 && s.minute >= 13 * 60, text: 'Bir gün kendi kulübünü kurarsın: forma senin, kadro senin, lig maçı senin sahanda. Kulüp simgesinde şartları yazıyor.' },
   { id: 'isler', when: (s) => s.day >= 2 && s.minute >= 12 * 60, text: 'İşler sekmesine bir bak: bölüm hedefin orada, Dayı\'nın kasası da. Dükkânlar birkaç gün sonra açılır; ama önce senetleri düşün, borçla büyüyen batar.' },
 ];
 
 export function DayiTip() {
   const s = useS();
   const { rehber, tipsOff, tipsSeen, seeTip, tipsSkip, tip, setTip } = useGame();
-  const busy = rehber !== null || tipsOff || s.day > 3 || s.phase !== 'playing' || !!s.activeEvent || !!s.negotiation;
+  const busy = rehber !== null || tipsOff || s.day > 10 || s.phase !== 'playing' || !!s.activeEvent || !!s.negotiation;
   useEffect(() => {
     if (busy || tip) return;
     const t = TIPS.find((x) => !tipsSeen.includes(x.id) && x.when(s));

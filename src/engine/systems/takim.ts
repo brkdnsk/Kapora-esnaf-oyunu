@@ -74,6 +74,20 @@ export function afterMatch(s: GameState, t: Team, delta: number) {
   t.satisfaction = clamp(t.satisfaction + delta * satMul(t), 0, 100);
 }
 
+/** Skorun takıma etkisi: üç maç üst üste yenilen kaptan söylenir, seri galibiyet sahayı sevdirir */
+export function afterScore(s: GameState, t: Team, m: { a: number; b: number }) {
+  if (m.a === m.b) return;
+  const won = m.a > m.b;
+  t.run = won ? Math.min(0, t.run ?? 0) - 1 : Math.max(0, t.run ?? 0) + 1;
+  if (t.run === 3) {
+    t.satisfaction = clamp(t.satisfaction - 4 * satMul(t), 0, 100);
+    log(s, `${t.captain} (${t.name}) söylendi: "Üç maçtır yeniliyoruz, bu sahada bizim şansımız yok."`, 'bad');
+  } else if (t.run === -3) {
+    t.satisfaction = clamp(t.satisfaction + 3, 0, 100);
+    log(s, `${t.name} üç maçtır kazanıyor: "Abi bu saha bize uğurlu, saatimizi kimseye verme."`, 'good');
+  }
+}
+
 /** Gece: küsen takımlar 8 gün sonra bir şans daha verir */
 export function teamsDailyClose(s: GameState) {
   for (const t of s.pitch.teams) {

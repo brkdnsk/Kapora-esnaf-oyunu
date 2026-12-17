@@ -1,4 +1,4 @@
-import { ajanda, career, DIFFICULTY, finance, getEventView, life, lig, money, moneyShort, signedMoney, sonsuz, type GameState, type TxCategory } from '../engine';
+import { ajanda, career, DIFFICULTY, finance, getEventView, hourLabel, life, lig, money, moneyShort, signedMoney, sonsuz, type GameState, type TxCategory } from '../engine';
 import { ArrowRight, Building2, CarFront, Gift, Heart, Home, Infinity as InfinityIco, Medal, Shield, Share2, Smile, Sun, TrendingDown, Trophy, Users, type LucideIcon, PhoneMissed, Lightbulb, UserX } from 'lucide-react';
 import { eventIcon, Ico } from './icons';
 import { Btn, useTween } from './common';
@@ -115,6 +115,19 @@ export function DayReportSheet() {
           <div className="why-box">
             <h4><Ico icon={Lightbulb} size={14} /> Neden düştü?</h4>
             {r.why.map((w, i) => <p key={i}>{w}</p>)}
+          </div>
+        )}
+        {r.macs && r.macs.length > 0 && (
+          <div className="mac-box">
+            <h4 className="report-sub">Bu akşamın maçları</h4>
+            {r.macs.slice(-4).map((m) => (
+              <div key={m.hour} className="mac-line">
+                <span className="mac-h">{hourLabel(m.hour)}</span>
+                <span className="mac-t">{m.team}</span>
+                <b className="mac-s">{m.a}–{m.b}</b>
+                <small className="mac-n">{m.kavga ? 'Maç sonu itiş kakış, araya girdin' : m.starGoals >= 3 ? `${m.star} ${m.starGoals} gol attı, maçın adamı` : `Maçın adamı ${m.star}`}</small>
+              </div>
+            ))}
           </div>
         )}
         <h4 className="report-sub">Kasa hareketi</h4>
