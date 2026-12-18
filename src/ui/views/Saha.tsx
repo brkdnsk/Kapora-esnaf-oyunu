@@ -15,7 +15,7 @@ import { Btn, Card, LogFeed, Overlay } from '../common';
 import { useGame, useS, type SahaPanel } from '../store';
 import { ActionDock } from '../Tezgah';
 import { TutorialCard } from '../Tutorial';
-import { JobsCard, useJobCheer, WeeklyCard } from '../Career';
+import { JobsCard, RulesCard, useJobCheer, WeeklyCard } from '../Career';
 import { AboneChip, AboneSheet } from '../Abone';
 
 
@@ -166,7 +166,7 @@ function PriceControl() {
           </button>
         ))}
       </div>
-      <p className="note">İptal kararı en çok 3 günde bir sana sorulur; arada bu kural işler. Kaporayı iade eder, takımın gönlü kalmaz.</p>
+      <p className="note">İptal kararı en çok 5 günde bir sana sorulur; arada bu kural işler. Kaporayı iade eder, takımın gönlü kalmaz.</p>
     </Card>
   );
 }
@@ -222,7 +222,7 @@ function Panel({ k, onOpen }: { k: SahaPanel; onOpen: (k: string) => void }) {
       </header>
       <div className="saha-panel-b" key={k}>
         <div className="stack">
-          {k === 'isler' && <><JobsCard /><WeeklyCard /><EventsCard /></>}
+          {k === 'isler' && <><JobsCard /><WeeklyCard /><RulesCard /><EventsCard /></>}
           {k === 'tesis' && <><TesisGrid onOpen={onOpen} /><MalzemeCard /></>}
           {k === 'lig' && <><LigCard /><TakimlarCard /></>}
           {k === 'kulup' && <ClubCard />}

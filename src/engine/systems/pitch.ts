@@ -137,7 +137,7 @@ function startMatch(s: GameState, slot: PitchSlot) {
   slot.status = 'oynaniyor';
   if (slot.hour >= 19) addCash(s, -lightCost(s), 'fatura', `Aydınlatma ${hourLabel(slot.hour)}`);
   if ((s.cooldowns.eksik_oyuncu ?? 0) <= s.day && chance(s, 0.09)) {
-    s.cooldowns.eksik_oyuncu = s.day + 5;
+    s.cooldowns.eksik_oyuncu = s.day + 8;
     queueEvent(s, 'eksik_oyuncu', { hour: slot.hour });
   }
   const zemin = s.pitch.facilities.zemin.condition;
@@ -151,7 +151,7 @@ function endMatch(s: GameState, slot: PitchSlot) {
   const team = teamOf(s, slot);
   const lateP = (1 - slot.reliability) * (slot.regular ? 0.25 : 0.32) * takim.lateMul(team);
   if (due > 0 && (s.cooldowns.haftaya_vereyim ?? 0) <= s.day && chance(s, lateP)) {
-    s.cooldowns.haftaya_vereyim = s.day + 3;
+    s.cooldowns.haftaya_vereyim = s.day + 5;
     queueEvent(s, 'haftaya_vereyim', { hour: slot.hour, amount: due, team: slot.teamName, captain: slot.captain });
   } else {
     addCash(s, due, 'saha', `${slot.teamName} · ${hourLabel(slot.hour)} maçı`);
@@ -194,7 +194,7 @@ function endMatch(s: GameState, slot: PitchSlot) {
   }
 }
 
-export const CANCEL_CARD_GAP = 3;
+export const CANCEL_CARD_GAP = 5;
 /** Kart açılmayan iptal: oyuncunun kuralına göre tek satırla çözülür */
 export function autoCancel(s: GameState, slot: PitchSlot) {
   const name = slot.teamName;
@@ -219,7 +219,7 @@ export function pitchHourly(s: GameState, H: number) {
       slot.cancelChecked = true;
       const p = (1 - slot.reliability) * 0.5 + (s.pitch.rainTonight ? 0.15 : 0);
       if (!chance(s, p)) continue;
-      // aynı kart her akşam gelmesin: 3 günde bir karar, arada oyuncunun kuralı işler
+      // aynı kart her akşam gelmesin: 5 günde bir karar, arada oyuncunun kuralı işler (kart diyeti)
       if (s.day - (s.pitch.cancelCardDay ?? -99) >= CANCEL_CARD_GAP) {
         s.pitch.cancelCardDay = s.day;
         queueEvent(s, 'son_dakika_iptal', { hour: slot.hour });

@@ -1,6 +1,6 @@
 import { diff } from './difficulty';
 import { miss } from './systems/rhythm';
-import { log, pullQueue } from './helpers';
+import { log, pullQueue, setPreQueue } from './helpers';
 import { chance, weightedPick } from './rng';
 import type { GameState } from './types';
 import { eventBlocked } from './systems/tesis';
@@ -87,11 +87,59 @@ export function resolveEvent(s: GameState, index: number): number {
   s.activeEvent = null;
   const h0 = s.life?.huzur;
   const title = def.title(ev.ctx, s);
+  noteHabit(s, ev.defId, index, choice.label, title);
   const mins = (choice.apply(s) as number | undefined) ?? 0;
   if (s.life && h0 !== undefined && Math.round(s.life.huzur) !== Math.round(h0)) s.life.why = { d: Math.round(s.life.huzur - h0), text: title, at: s.day * 1440 + s.minute };
   return mins;
 }
 
+// ───────────── kart diyeti ─────────────
+/** Aynı cevap kaç kez üst üste verilince kart otomatik kurala döner */
+export const HABIT_N = 3;
+/**
+ * Otomatik kurala dönebilen kartlar: sık gelen, düşük riskli, seçenekleri hep aynı sırada olanlar.
+ * Hikâye ve büyük para kartları burada yok; onlar hep sorulur.
+ */
+export const RULE_OK = new Set(['elektrik_faturasi', 'haftaya_vereyim', 'eksik_oyuncu', 'file_yirtildi', 'su_kesintisi', 'husnu_komisyon', 'okey_kavgasi', 'veresiye_defteri', 'eski_musteri_mutlu']);
+
+/** Cevabı say: üst üste aynı cevap HABIT_N'e varınca kart otomatik kural olur */
+function noteHabit(s: GameState, id: string, i: number, label: string, title: string) {
+  if (!RULE_OK.has(id)) return;
+  s.habits ??= {};
+  const h = s.habits[id];
+  s.habits[id] = h && h.i === i ? { i, n: h.n + 1 } : { i, n: 1 };
+  if (s.habits[id].n >= HABIT_N && !s.rules?.[id]) {
+    s.rules ??= {};
+    s.rules[id] = { i, label: label.replace(/\s*\([^)]*₺[^)]*\)/g, ''), title, since: s.day, n: 0 };
+    log(s, `Kart diyeti: "${title}" kartında ${HABIT_N} kez üst üste "${label}" dedin. Artık sorulmaz, böyle yapılır (Görevler > Otomatik kurallar).`, 'info');
+  }
+}
+
+/** Kuyruktaki otomatik kurallı kartları sormadan uygula. Seçenek o an yapılamıyorsa kart açılır. */
+export function autoRules(s: GameState) {
+  if (!s.rules) return;
+  for (let k = 0; k < s.eventQueue.length;) {
+    const ev = s.eventQueue[k];
+    const r = s.rules[ev.defId];
+    const def = DEFS[ev.defId];
+    const ch = r && def ? def.choices(ev.ctx, s)[r.i] : undefined;
+    if (!r || !def || !ch || ch.disabled) { k++; continue; }
+    s.eventQueue.splice(k, 1);
+    const title = def.title(ev.ctx, s);
+    ch.apply(s);
+    r.n = (r.n ?? 0) + 1;
+    log(s, `Otomatik: ${title} → ${ch.label}`, 'info');
+  }
+}
+setPreQueue(autoRules);
+
+/** Kuralı kaldır: kart yine sorulur, sayaç sıfırlanır */
+export function clearRule(s: GameState, id: string) {
+  if (!s.rules?.[id]) return false;
+  delete s.rules[id];
+  if (s.habits) delete s.habits[id];
+  return true;
+}
 const RANDOM_POOL = EVENT_DEFS.filter((d) => d.random);
 
 export function rollRandomEvents(s: GameState, force = false) {

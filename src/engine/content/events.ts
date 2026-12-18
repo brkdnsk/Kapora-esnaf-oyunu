@@ -356,7 +356,7 @@ export const EVENT_DEFS: EventDef[] = [
     id: 'file_yirtildi',
     tag: 'saha',
     icon: '🥅',
-    random: { weight: 2, from: H(17), to: H(21), cooldown: 6 },
+    random: { weight: 2, from: H(17), to: H(21), cooldown: 10 },
     title: () => 'Kale filesi yırtıldı',
     text: () => 'Akşam maçlarından önce fark ettin: kale filesi yırtılmış, top dışarı kaçıyor.',
     choices: () => [
@@ -623,7 +623,7 @@ export const EVENT_DEFS: EventDef[] = [
     id: 'husnu_komisyon',
     tag: 'yan',
     icon: '🤝',
-    random: { weight: 3, from: H(10), to: H(17), cooldown: 5, prepare: (s) => ({ fee: round(randRange(s, 6000, 12000), 500) }) },
+    random: { weight: 2, from: H(10), to: H(17), cooldown: 9, prepare: (s) => ({ fee: round(randRange(s, 6000, 12000), 500) }) },
     title: () => 'Aracılık işi',
     text: (c) => `Kahvedeki Hüsnü Abi: "Bacanağın kamyoneti satılık, alıcıyı sen bulursan komisyon senin. ${money(c.fee)} eder." Birkaç telefon, biraz da zaman lazım.`,
     choices: (c) => [

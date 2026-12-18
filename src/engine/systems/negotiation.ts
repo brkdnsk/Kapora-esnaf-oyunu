@@ -127,13 +127,15 @@ export function startSell(s: GameState, c: SellCtx) {
   if (c.trade) say(n, `"Benim ${c.trade.vehicle.title} var, onu ${ek(money(c.trade.value), 'e')} sayarsan farkı nakit veririm."`);
 }
 
+export const DEFECT_TOLERANCE = 1.05;
 /**
  * Alıcı, tamir edilmemiş bilinen kusuru görür: ilan fiyatı kusuru karşılamıyorsa
- * (ilan > görünen değer) tavanından düşer. Şüpheci alıcı daha çok düşer.
+ * (ilan, görünen değerin %5'inden fazla üstündeyse) tavanından düşer. Şüpheci alıcı daha çok düşer.
  */
 export function defectCut(v: Vehicle, arch: Archetype, max: number): { amount: number; label?: string } {
   if (!v.revealed.length || !v.listPrice) return { amount: 0 };
-  const over = v.listPrice - carVisibleValue(v);
+  // makul pay (%5) içinde fiyatlanan araçta alıcı kusuru ayrıca kesmez
+  const over = v.listPrice - carVisibleValue(v) * DEFECT_TOLERANCE;
   if (over <= 0) return { amount: 0 };
   const hit = v.revealed.reduce((a, d) => a + d.valueHit, 0);
   const k = arch === 'supheci' ? 0.45 : 0.3;

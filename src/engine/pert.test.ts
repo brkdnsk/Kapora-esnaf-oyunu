@@ -59,6 +59,7 @@ describe('pert araç ihalesi', () => {
     const v = getEventView(o)!;
     expect(v.title).toContain('Pert');
     expect(v.choices.length).toBe(4);
+    expect(v.choices[0].label).toContain("girme");
     s.gallery.capacity = s.gallery.vehicles.length;
     expect(pert.canBid(s, pert.makePert(s), pert.BIDS[0])).toContain('dolu');
   });

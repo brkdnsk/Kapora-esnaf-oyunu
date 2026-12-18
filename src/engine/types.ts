@@ -250,7 +250,7 @@ export interface Pitch {
   /** Kantin menüsü: fiyat ve stok */
   menu?: Partial<Record<MenuKey, { price: Money; stock: number }>>;
   cancelRule?: 'kabul' | 'bul';
-  /** İptal kartının en son açıldığı gün (kart en çok 3 günde bir gelir) */
+  /** İptal kartının en son açıldığı gün (kart en çok 5 günde bir gelir) */
   cancelCardDay?: number;
   /** LED dönüşümü yapıldı: aydınlatma gideri düşük */
   led?: boolean;
@@ -563,6 +563,10 @@ export interface GameState {
   chests?: number;
   /** Gösterilmiş yeni özellik tanıtımları */
   intros?: string[];
+  /** Kart diyeti: kartlarda üst üste verilen aynı cevap (seçenek sırası ve sayısı) */
+  habits?: Record<string, { i: number; n: number }>;
+  /** Kart diyeti: otomatik kurala dönmüş kartlar (oyun durmaz, seçenek kendiliğinden uygulanır) */
+  rules?: Record<string, { i: number; label: string; title?: string; since: number; n?: number }>;
 }
 
 export type WeekGoalKind = 'net' | 'matches' | 'sales' | 'kantin' | 'trust';

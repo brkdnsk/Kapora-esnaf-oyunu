@@ -3,7 +3,7 @@ import { canMini, MINI, playMini, type MiniId } from './systems/mini';
 import { canTakeOpp, canTezgah, doTezgah, takeOpp, touch } from './systems/rhythm';
 import { advance, maybeFinalize, startNextDay } from './clock';
 import { DAY_END } from './constants';
-import { ensureDefsLoaded, resolveEvent } from './events';
+import { clearRule, ensureDefsLoaded, resolveEvent } from './events';
 import { addCash, CARD_REST, cleanName, log, pullQueue } from './helpers';
 import type { BizId, Branch, ExtraKey, FacilityKey, GameState, PayMode, SemtId } from './types';
 import * as tesis from './systems/tesis';
@@ -52,6 +52,7 @@ export type Action =
   | { type: 'ABONE_CANCEL'; id: string }
   | { type: 'CHEER' }
   | { type: 'CLOSE_DAY' }
+  | { type: 'RULE_CLEAR'; id: string }
   | { type: 'MAINTAIN'; key: FacilityKey }
   | { type: 'BIZ_OPEN'; id: BizId; senet: boolean }
   | { type: 'BIZ_UPGRADE'; id: BizId }
@@ -248,6 +249,10 @@ function stepInner(prev: GameState, action: Action): GameState {
       break;
     case 'END_DAY':
       advance(s, DAY_END - s.minute);
+      break;
+    case 'RULE_CLEAR':
+      if (!clearRule(s, action.id)) return prev;
+      log(s, 'Otomatik kural kaldırıldı; kart yine sorulacak.', 'info');
       break;
     case 'CLOSE_DAY':
       // tek dokunuşla gün sonu: hızlı geçiş gibi dükkânın başında değilsin (kaçanlar raporda)

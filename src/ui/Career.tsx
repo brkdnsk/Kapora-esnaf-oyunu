@@ -120,6 +120,31 @@ export function JobsCard() {
   );
 }
 
+/** Kart diyeti: üst üste aynı cevap verilen kartlar otomatik kural olur; buradan kaldırılır */
+export function RulesCard() {
+  const s = useS();
+  const dispatch = useGame((x) => x.dispatch);
+  const list = Object.entries(s.rules ?? {});
+  if (!list.length) return null;
+  return (
+    <section className="card rules">
+      <div className="card-h">
+        <h3><Ico icon={ClipboardList} size={17} /> Otomatik kurallar</h3>
+        <small className="muted">{list.length} kural</small>
+      </div>
+      <p className="note top">Aynı karta üst üste aynı cevabı verince artık sorulmuyor, oyun durmadan böyle yapılıyor. Kaldırırsan kart yine sorulur.</p>
+      <ul className="rule-list">
+        {list.map(([id, r]) => (
+          <li key={id}>
+            <div><b>{r.title ?? id}</b><small>→ {r.label}{r.n ? ` · ${r.n} kez uygulandı` : ''}</small></div>
+            <button className="btn ghost sm" onClick={() => dispatch({ type: 'RULE_CLEAR', id })}>Kaldır</button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** Haftalık sandık şeridi: üç işin de bittiği gün sayısı */
 function WeekChest() {
   const s = useS();

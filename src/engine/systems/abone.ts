@@ -18,6 +18,8 @@ export const ABONE_MAX = 9;
 /** Reddetmenin ve saati kaçırmanın sadakat bedeli */
 export const RED_HIT = 10;
 export const MISS_HIT = 12;
+/** İki abonelik isteği arasında en az gün (kart diyeti: üst üste gelmesin) */
+export const ASK_GAP = 3;
 /** Abonelik fiyatı: esnaf indirimi */
 export const ABONE_DISCOUNT = 0.9;
 /** İndirimsiz teklifi kabul etmesi için gereken sadakat */
@@ -59,9 +61,12 @@ export function afterMatch(s: GameState, t: Team, slot: PitchSlot) {
   if (t.regular || !t.active || slot.lig !== undefined) return;
   if ((t.played ?? 0) < (t.askAt ?? ABONE_AFTER)) return;
   if (t.satisfaction < 30 || subscribers(s).length >= ABONE_MAX || pending(s, t.id)) return;
+  // başka takımın isteği sırada ya da yakın zamanda soruldu: bu takım bir sonraki maçında sorar
+  if ((s.cooldowns.abone_ask ?? 0) > s.day || s.followups?.some((f) => f.defId === CARD)) return;
   const at = pickSlot(s, t, slot.hour);
   if (!at) return;
   t.askAt = (t.played ?? 0) + ABONE_RETRY;
+  s.cooldowns.abone_ask = s.day + 1 + ASK_GAP;
   s.followups ??= [];
   s.followups.push({ day: s.day + 1, defId: CARD, ctx: { id: t.id, name: t.name, captain: t.captain, reliability: t.reliability, wd: at.wd, hour: at.hour, played: t.played } });
 }
