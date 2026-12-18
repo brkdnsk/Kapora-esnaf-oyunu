@@ -540,7 +540,7 @@ export interface GameState {
   career?: {
     xp: number;
     jobsDay: number;
-    jobs: { kind: 'sell' | 'buy' | 'deal' | 'matches' | 'maint' | 'kantin' | 'bizIncome' | 'plusDay' | 'trust' | 'cashAbove'; target: number; done: boolean }[];
+    jobs: { kind: 'sell' | 'buy' | 'deal' | 'matches' | 'maint' | 'kantin' | 'bizIncome' | 'plusDay' | 'trust' | 'cashAbove' | 'cheer' | 'list'; target: number; done: boolean; tip?: string }[];
     sales: number;
     buys: number;
     deals: number;

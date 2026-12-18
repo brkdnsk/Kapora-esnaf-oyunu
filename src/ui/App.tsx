@@ -18,7 +18,7 @@ import { EkipView } from './views/Ekip';
 import { DayReportSheet, EndScreen, EventSheet } from './Sheets';
 import { NegotiationSheet } from './Negotiation';
 import { HelpSheet } from './Help';
-import { CareerSheet, RankStrip, RankUpSheet } from './Career';
+import { CareerSheet, GoalStrip, RankStrip, RankUpSheet } from './Career';
 import { ActionDock, TezgahGame } from './Tezgah';
 import { HuzurPill, HuzurWhy, LifeSheet } from './Life';
 import { getTheme, setTheme } from './theme';
@@ -145,6 +145,7 @@ function TopBar() {
         <HuzurPill />
       </div>
       <HuzurWhy />
+      <GoalStrip />
       <div className="tb-stats">
         <div className={`stat cash ${s.cash < 0 ? 'bad' : ''} ${moving ? `flow-${moving}` : ''}`}>
           <span className="res-ico coin" aria-hidden>₺</span>

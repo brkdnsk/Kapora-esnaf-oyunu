@@ -23,6 +23,36 @@ export function RankStrip() {
   );
 }
 
+/** Üst barda günün hedefleri: 1-3 küçük iş ve ödülü; dokununca Görevler paneli */
+export function GoalStrip() {
+  const s = useS();
+  const setTab = useGame((x) => x.setTab);
+  const openHub = useGame((x) => x.openHub);
+  const c = s.career;
+  if (!c || c.jobsDay !== s.day || !c.jobs.length || s.phase !== 'playing') return null;
+  const done = c.jobs.filter((j) => j.done).length;
+  const all = done === c.jobs.length;
+  const tut = career.isTutorialDay(s);
+  return (
+    <button className={`goal-strip ${all ? 'all' : ''}`} onClick={() => { setTab('saha'); openHub('isler'); }} aria-label="Günün hedefleri">
+      <span className="gs-h">{tut ? `${s.day}. gün dersi` : 'Günün hedefi'}</span>
+      <span className="gs-list">
+        {c.jobs.map((j, i) => {
+          const [v, t] = career.jobProgress(s, j);
+          return (
+            <span key={i} className={`gs-goal ${j.done ? 'done' : ''}`}>
+              <Ico icon={j.done ? CircleCheck : Circle} size={12} />
+              <em>{career.jobText(j)}</em>
+              {!j.done && t > 1 && t < 1000 && <small>{Math.min(v, t)}/{t}</small>}
+            </span>
+          );
+        })}
+      </span>
+      <span className="gs-prize">{all ? <><Ico icon={Check} size={12} /> Tamam</> : `+${moneyShort(career.ALL_JOBS_CASH)}`}</span>
+    </button>
+  );
+}
+
 /** Yeni biten işi ve hepsinin bittiği anı yakalar: kısa kutlama. quiet: sesi başkası çalıyor */
 export function useJobCheer(quiet = false) {
   const s = useS();
@@ -73,6 +103,7 @@ export function JobsCard() {
               <Ico icon={j.done ? CircleCheck : Circle} size={18} />
               <div>
                 <span>{career.jobText(j)}</span>
+                {!j.done && j.tip && <small className="job-tip">{j.tip}</small>}
                 {!j.done && t > 1 && <i className="job-bar"><b style={{ width: `${pct * 100}%` }} /></i>}
                 {near && <em className="job-near">{t >= 1000 ? `Az kaldı: ${money(Math.max(0, t - v))}` : `Az kaldı: ${Math.max(0, Math.round(t - v))}`}</em>}
               </div>

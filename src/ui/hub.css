@@ -1241,3 +1241,19 @@ button.pc.empty { cursor: pointer; }
 .ilan-tips li.good::before { background: var(--good); }
 .ilan-tips li.warn::before { background: var(--gold); }
 .ilan-tips li.bad::before { background: var(--bad); }
+
+/* ── günün hedefi şeridi (üst bar) ── */
+.goal-strip { display: flex; align-items: center; gap: 8px; width: 100%; margin: 4px 0 2px; padding: 4px 8px; border-radius: 10px; border: 1px solid var(--card-line); background: var(--panel-2); color: var(--text); text-align: left; min-width: 0; cursor: pointer; }
+.goal-strip.all { border-color: color-mix(in srgb, var(--good) 45%, transparent); }
+.goal-strip .gs-h { flex: none; font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .02em; color: var(--gold-text); }
+.goal-strip .gs-list { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 88%, transparent); }
+.goal-strip .gs-list::-webkit-scrollbar { display: none; }
+.goal-strip .gs-goal { flex: none; display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; white-space: nowrap; color: var(--text); }
+.goal-strip .gs-goal svg { color: var(--muted); }
+.goal-strip .gs-goal em { font-style: normal; }
+.goal-strip .gs-goal small { color: var(--muted); font-size: 10.5px; }
+.goal-strip .gs-goal.done { color: var(--muted); }
+.goal-strip .gs-goal.done em { text-decoration: line-through; }
+.goal-strip .gs-goal.done svg { color: var(--good); }
+.goal-strip .gs-prize { flex: none; font-size: 11px; font-weight: 800; color: var(--good); display: inline-flex; align-items: center; gap: 2px; }
+.job-list .job-tip { display: block; color: var(--muted); font-size: 11.5px; margin-top: 1px; }
