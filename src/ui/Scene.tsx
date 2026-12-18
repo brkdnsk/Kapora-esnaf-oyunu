@@ -456,7 +456,7 @@ export function PitchScene({ onPick, preview, pad = 0, side }: SceneProps) {
         )}
 
         {/* projektörler */}
-        {lightsOn && <g className="beams" clipPath="url(#fieldclip)">
+        {lightsOn && <g className="beams" clipPath="url(#fieldclip)" pointerEvents="none">
           {corners.map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx="150" ry="95" fill="url(#beam)" />)}
         </g>}
         {corners.map(([x, y, sc], i) => (
@@ -540,7 +540,8 @@ export function PitchScene({ onPick, preview, pad = 0, side }: SceneProps) {
         <div className="scene-cap" style={{ top: at(70) }}>
           {live ? <><b>{live.teamName}</b>{tabela ? (
             <span className="skor" aria-label={`Skor ${tabela.a}-${tabela.b}`}><i style={{ background: kitA }} />{tabela.a}<em>–</em>{tabela.b}<i style={{ background: kitB }} /></span>
-          ) : <span>{hourLabel(live.hour)}</span>}</> : <b>Futbol okulu antrenmanda</b>}
+          ) : <span>{hourLabel(live.hour)}</span>}
+          {rental && (rental.cheer ?? 0) < cosku.CHEER_MAX && <small className="cheer-left">Sahaya dokun, coştur · {cosku.CHEER_MAX - (rental.cheer ?? 0)}</small>}</> : <b>Futbol okulu antrenmanda</b>}
         </div>
       )}
       {side && <div className="scene-side" style={{ top: at(70) }}>{side}</div>}
@@ -550,7 +551,7 @@ export function PitchScene({ onPick, preview, pad = 0, side }: SceneProps) {
           <b>{p.text}</b>
         </div>
       ))}
-      {rental && (rental.cheer ?? 0) === 0 && !bare && <div className="cheer-hint" style={{ top: at(BOT - 24) }}>Sahaya dokun, tribünü coştur</div>}
+
       </>}
     </div>
   );
