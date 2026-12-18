@@ -170,14 +170,14 @@ export function rejectWhy(n: Negotiation, O: number): { why: NegWhy; text: strin
       const t = n.arch === 'acil' ? 'Nakde sıkışık ama bu rakam onu zarara sokar.' : n.arch === 'galerici' ? 'Esnaf payını bile kurtarmıyor; altına inmez.' : 'Arabaya verdiği emeği bu rakamda bulamıyor.';
       return { why: 'zarar', text: `${t}${near(O, n.reservation) ? ' Az kaldı.' : ''}` };
     }
-    return { why: 'acele_yok', text: `Sabrı yerinde (${n.patience}/${n.maxPatience}), daha fazlasını bekliyor. Birkaç tur sonra bu rakama razı olabilir.` };
+    return { why: 'acele_yok', text: `Sabrı var (${n.patience}/${n.maxPatience} tur kaldı), daha fazlasını bekliyor. Birkaç tur sonra bu rakama razı olabilir.` };
   }
   if (O > n.reservation) {
     if (n.defectCut && O <= n.reservation + n.defectCut)
       return { why: 'kusur', text: `"${n.defectLabel}" gözüne takıldı; kusur olmasa bu rakamı verirdi. Tamir ettirmek ya da ilanı düşürmek işe yarar.` };
     return { why: 'butce', text: `Cebindeki para bu rakama yetmiyor.${near(O, n.reservation) ? ' Az kaldı.' : ''}` };
   }
-  return { why: 'acele_yok', text: `Acelesi yok (${n.patience}/${n.maxPatience}), biraz daha bekleyip pazarlık eder. Birkaç tur sonra bu rakama razı olabilir.` };
+  return { why: 'acele_yok', text: `Acelesi yok (${n.patience}/${n.maxPatience} tur kaldı), biraz daha bekleyip pazarlık eder. Birkaç tur sonra bu rakama razı olabilir.` };
 }
 
 const sayWhy = (n: Negotiation, r: { why: NegWhy; text: string }) => n.messages.push({ from: 'sys', text: `${WHY_LABEL[r.why]}: ${r.text}`, why: r.why });
@@ -225,20 +225,20 @@ export function makeOffer(s: GameState, amountShown: number) {
     }
   }
 
-  // karşı teklif: önce gerekçe (kararın verildiği andaki sayılarla)
+  // karşı teklif: gerekçe bu turdan sonra kalan sabırla söylenir
+  n.patience -= 1;
   const r = rejectWhy(n, O);
   const gap = Math.abs(n.current - O) / n.current;
   if (gap > 0.12) {
     n.mood -= gap > 0.2 ? 2 : 1;
     say(n, pick(s, n.side === 'alis' ? ['"Abi dalga mı geçiyorsun?"', '"Bu paraya bisiklet alırsın."', '"Ayıp oluyor ama abi."'] : ['"O paraya sıfırını alırım abi."', '"Kardeşim insaf."', '"Hayal kuruyorsun."']));
   }
-  n.patience -= 1;
   if (n.final || n.mood <= 0 || n.patience <= 0) {
     say(n, pick(s, ['"Ben kalkayım, sen düşün."', '"Bu iş olmayacak, kolay gelsin."', '"Anlaşamadık, hayırlı işler."']));
     sayWhy(n, n.final ? { why: 'son_soz', text: `Son rakamını söylemişti, altına/üstüne çıkmadın. ${r.text}` } : n.mood <= 0 ? { why: 'kirildi', text: 'Teklifler ona çok uzak geldi, keyfi kaçtı.' } : { why: 'sabir', text: `${n.maxPatience} tur pazarlık etti, daha uzatmaz.` });
     return leave(s, true);
   }
-  sayWhy(n, gap > 0.12 ? { ...r, text: `${r.text} Teklif çok uzak geldi, keyfi kaçtı.` } : r);
+  sayWhy(n, gap > 0.12 ? { ...r, text: `${r.text} Ama teklif çok uzak geldi, keyfi kaçtı.` } : r);
   const target = n.side === 'alis' ? Math.max(n.reservation, O) : Math.min(n.reservation, O);
   let next = round(n.current + (target - n.current) * n.concession, 1000);
   if (next === n.current) next = n.current + (n.side === 'alis' ? -1000 : 1000);
