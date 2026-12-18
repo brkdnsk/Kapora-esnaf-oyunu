@@ -1208,3 +1208,36 @@ button.pc.empty { cursor: pointer; }
 .bubble.sys.why b { display: inline-block; margin-right: 4px; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--gold) 22%, transparent); color: var(--gold-text); font-size: 11.5px; }
 .bubble.why-kusur b, .bubble.why-kirildi b { background: var(--bad-bg); color: var(--bad); }
 .bubble.why-acele_yok b { background: var(--info-bg); color: var(--info); }
+
+/* ── ilan sahnesi ── */
+.offer-h[role='button'] { cursor: pointer; }
+.chip.ilan-f.f3 { background: var(--good-bg); color: var(--good); }
+.chip.ilan-f.f1 { background: var(--bad-bg); color: var(--bad); }
+.sheet.ilan { display: flex; flex-direction: column; gap: 10px; }
+.ilan-h { display: flex; align-items: center; gap: 8px; }
+.ilan-h .icon-btn { margin-left: auto; }
+.ilan-firsat { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.ilan-firsat svg { color: var(--card-line); }
+.ilan-firsat svg.on { color: var(--gold); fill: var(--gold); }
+.ilan-firsat.f3 { color: var(--good); }
+.ilan-firsat.f1 { color: var(--bad); }
+.ilan-car { width: 100%; height: auto; max-height: 130px; border-radius: 12px; background: linear-gradient(180deg, color-mix(in srgb, var(--info) 14%, var(--panel)) 0%, var(--panel) 80%); }
+.ilan-t { margin: 0; font: 800 19px var(--head-font); }
+.ilan-price { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ilan-price div { background: var(--panel-2); border-radius: 10px; padding: 7px 10px; display: flex; flex-direction: column; }
+.ilan-price small { color: var(--muted); font-size: 11px; }
+.ilan-price b { font: 800 17px var(--head-font); }
+.ilan-spec { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 13px; }
+.ilan-spec li { display: flex; align-items: center; gap: 6px; color: var(--text); }
+.ilan-spec svg { color: var(--muted); }
+.ilan-note { margin: 0; padding: 8px 11px; border-left: 3px solid var(--gold); background: var(--panel-2); border-radius: 0 10px 10px 0; font-size: 13px; line-height: 1.45; }
+.ilan-note i { display: block; color: var(--muted); margin-top: 3px; }
+.ilan-defects { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; }
+.ilan-defects li { font-size: 11.5px; padding: 3px 8px; border-radius: 999px; background: var(--warn-bg, var(--panel-2)); color: var(--warn, var(--text)); }
+.ilan-defects li.perm { background: var(--bad-bg); color: var(--bad); }
+.ilan-tips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.ilan-tips li { font-size: 12.5px; line-height: 1.4; padding: 6px 10px 6px 24px; border-radius: 10px; background: var(--panel-2); position: relative; }
+.ilan-tips li::before { content: ''; position: absolute; left: 10px; top: 11px; width: 7px; height: 7px; border-radius: 50%; background: var(--info); }
+.ilan-tips li.good::before { background: var(--good); }
+.ilan-tips li.warn::before { background: var(--gold); }
+.ilan-tips li.bad::before { background: var(--bad); }

@@ -2,7 +2,8 @@ import { GaleriScene } from '../GaleriScene';
 import { useEffect, useState } from 'react';
 import { BriefcaseBusiness, CarFront, CircleCheck, Handshake, KeyRound, Search, Wrench } from 'lucide-react';
 import { Ico } from '../icons';
-import { BAL, gallery, koleksiyon, kontrat, money, negotiation, pct, round, SELLER_LABEL, staff, type CarOffer, type Vehicle } from '../../engine';
+import { BAL, gallery, ilan, koleksiyon, kontrat, money, negotiation, pct, round, SELLER_LABEL, staff, type CarOffer, type Vehicle } from '../../engine';
+import { IlanSheet } from '../Ilan';
 import { Btn, Card, Spark } from '../common';
 import { useGame, useS } from '../store';
 
@@ -178,9 +179,12 @@ function OfferCard({ o }: { o: CarOffer }) {
   const v = o.vehicle;
   const visible = gallery.carVisibleValue(v);
   const left = o.expiresDay - s.day;
+  const [open, setOpen] = useState(false);
+  const f = ilan.firsat(o);
   return (
     <section className="card offer">
-      <div className="offer-h">
+      {open && <IlanSheet o={o} onClose={() => setOpen(false)} />}
+      <div className="offer-h" role="button" onClick={() => setOpen(true)}>
         <div>
           <b>{v.title}{v.nadir && <span className="chip gold nadir">Nadir</span>}{v.pert && <span className="chip bad nadir">Pert</span>}</b>
           <small>{v.km.toLocaleString('tr-TR')} km · {v.fuel} · {v.color}</small>
@@ -193,6 +197,7 @@ function OfferCard({ o }: { o: CarOffer }) {
       <div className="chips">
         <span className={`chip ${o.sellerType === 'acil' ? 'warn' : o.sellerType === 'galerici' ? 'info' : ''}`}>{SELLER_LABEL[o.sellerType]}</span>
         {o.acceptsSenet && <span className={`chip ${negotiation.senetOnly(s, o) ? 'info' : ''}`}>{negotiation.senetOnly(s, o) ? 'Senetle alınabilir' : 'Senet olur'}</span>}
+        <span className={`chip ilan-f f${f.stars}`}>{'★'.repeat(f.stars)} {f.label}</span>
         <span className={`chip ${left <= 0 ? 'bad' : ''}`}>{left <= 0 ? 'Bugün son' : 'Yarına kadar'}</span>
         {o.ask <= visible * 0.95 && <span className="chip good">Piyasa altı %{Math.round((1 - o.ask / visible) * 100)}</span>}
       </div>
@@ -211,8 +216,8 @@ function OfferCard({ o }: { o: CarOffer }) {
             <Ico icon={Search} size={15} /> Ekspertiz {money(gallery.expertisePrice(s))}
           </Btn>
         )}
-        <Btn kind="sm primary grow" onClick={() => dispatch({ type: 'NEG_START_BUY', id: o.id })} disabled={negotiation.canStartBuy(s, o.id)}>
-          <Ico icon={Handshake} size={15} /> Pazarlığa otur
+        <Btn kind="sm primary grow" onClick={() => setOpen(true)}>
+          <Ico icon={Handshake} size={15} /> İlana bak, pazarlık et
         </Btn>
       </div>
       {negotiation.affordBlock(s, o) && <p className="note warn">{negotiation.affordBlock(s, o)}</p>}
