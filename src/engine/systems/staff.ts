@@ -214,7 +214,8 @@ export function inHouseRepair(s: GameState, v: Vehicle, d: Defect) {
   addCash(s, -cost, 'tamir', `${v.title}: ${d.label} (atölye)`);
   v.revealed = v.revealed.filter((x) => x.id !== d.id);
   v.status = 'tamirde';
-  const sameDay = s.minute <= 13 * 60;
+  // pertin ağır hasarı atölyede de bir günü bulur
+  const sameDay = s.minute <= 13 * 60 && !(v.pert && (d.part === 'kaporta' || d.part === 'elektrik'));
   v.repairReadyDay = sameDay ? s.day : s.day + 1;
   v.repairReadyHour = sameDay ? 18 : 12;
   const fail = (1 - u.skill / 100) * 0.5 + (u.mood < 30 ? 0.12 : 0);

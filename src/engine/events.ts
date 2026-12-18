@@ -15,8 +15,9 @@ import { MORE_EVENTS2 } from './content/events7';
 import { GROWTH_EVENTS } from './content/events8';
 import { BAG_EVENTS } from './content/events9';
 import { TANITIM_EVENTS } from './content/tanitim';
+import { PERT_EVENTS } from './content/events10';
 
-const EVENT_DEFS = [...BASE_DEFS, ...MORE_EVENTS, ...BIZ_EVENTS, ...RHYTHM_EVENTS, ...LIFE_EVENTS, ...RISK_EVENTS, ...MORE_EVENTS2, ...GROWTH_EVENTS, ...BAG_EVENTS, ...TANITIM_EVENTS];
+const EVENT_DEFS = [...BASE_DEFS, ...MORE_EVENTS, ...BIZ_EVENTS, ...RHYTHM_EVENTS, ...LIFE_EVENTS, ...RISK_EVENTS, ...MORE_EVENTS2, ...GROWTH_EVENTS, ...BAG_EVENTS, ...TANITIM_EVENTS, ...PERT_EVENTS];
 
 export type EventTag = 'saha' | 'galeri' | 'kasa' | 'yan' | 'ekip' | 'genel' | 'hayat';
 

@@ -79,7 +79,7 @@ function StockCar({ v, pick }: { v: Vehicle; pick: { id: string; n: number } | n
       <button className="car-sum" onClick={() => setOpen(!open)}>
         <span className="car-ico"><Ico icon={CarFront} size={22} /></span>
         <div>
-          <b>{v.title}{v.nadir && <span className="chip gold nadir">Nadir</span>}</b>
+          <b>{v.title}{v.nadir && <span className="chip gold nadir">Nadir</span>}{v.pert && <span className="chip bad nadir">Pert</span>}</b>
           <small>
             {v.consign && <span className="chip warn">Emanet · {v.consign.untilDay - s.day} gün</span>} {v.km.toLocaleString('tr-TR')} km · {v.listPrice ? `İlanda ${money(v.listPrice)}` : 'İlanda değil'}
           </small>
@@ -182,7 +182,7 @@ function OfferCard({ o }: { o: CarOffer }) {
     <section className="card offer">
       <div className="offer-h">
         <div>
-          <b>{v.title}{v.nadir && <span className="chip gold nadir">Nadir</span>}</b>
+          <b>{v.title}{v.nadir && <span className="chip gold nadir">Nadir</span>}{v.pert && <span className="chip bad nadir">Pert</span>}</b>
           <small>{v.km.toLocaleString('tr-TR')} km · {v.fuel} · {v.color}</small>
         </div>
         <div className="offer-p">

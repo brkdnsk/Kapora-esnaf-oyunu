@@ -4,6 +4,7 @@ import { log, pullQueue } from './helpers';
 import type { GameState } from './types';
 import { beginClose, checkEnd, financeDailyClose, finishReport, netWorth, openNotes, settleOverdraft } from './systems/finance';
 import { galleryDailyClose, galleryHourly, galleryMorning } from './systems/gallery';
+import { pertMorning } from './systems/pert';
 import { closeMarket } from './systems/market';
 import { ensureTeams, teamsDailyClose } from './systems/takim';
 import { generateSlots, pitchDailyClose, pitchHalfHourly, pitchHourly } from './systems/pitch';
@@ -125,6 +126,7 @@ export function startNextDay(s: GameState) {
   sponsorMorning(s);
   closeMarket(s);
   galleryMorning(s);
+  pertMorning(s);
   staffMorning(s);
   rollJobs(s);
   queueIntro(s);

@@ -298,6 +298,8 @@ export interface Vehicle {
   storyLie?: boolean;
   /** Nadir koleksiyon modeli */
   nadir?: string;
+  /** Pert ihalesinden alınmış ağır hasarlı araç */
+  pert?: boolean;
 }
 
 export type SellerType = 'sahibinden' | 'galerici' | 'acil';
