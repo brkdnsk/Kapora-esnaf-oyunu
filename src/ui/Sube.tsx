@@ -31,6 +31,7 @@ export function KompleksCard() {
   const next = kompleks.nextLevel(s);
   const locked = kompleks.kompleksLocked(s);
   const why = kompleks.canBuild(s);
+  const whySenet = kompleks.canBuildSenet(s);
   const cond = Math.round(k.condition);
   const b = k.building;
   return (
@@ -69,6 +70,11 @@ export function KompleksCard() {
         {next && !b && (
           <Btn kind={`sm ${locked ? '' : 'primary'}`} disabled={why} onClick={() => ask({ title: `${next.name} kurulsun mu?`, text: `${next.desc} İnşaat ${money(next.cost)}, ${next.days} gün sürer; bitince açılış töreni.`, ok: `Kur · ${money(next.cost)}`, onOk: () => dispatch({ type: 'KOMPLEKS_BUILD' }) })}>
             <Ico icon={Plus} size={13} /> {next.name} · {money(next.cost)}
+          </Btn>
+        )}
+        {next && !b && !locked && why && !whySenet && (
+          <Btn kind="sm primary" onClick={() => ask({ title: `${next.name} senetle kurulsun mu?`, text: `${kompleks.MUTEAHHIT}: "Peşin ${money(kompleks.downPayment(next))} ver, kalanını üç senede böl." Üç senet ${money(kompleks.installment(next))}'er: 10, 17 ve 24 gün sonra. Toplam ${money(kompleks.downPayment(next) + kompleks.installment(next) * 3)}; peşinden %${Math.round(kompleks.VADE * 70)} kadar pahalı.`, ok: `Senetle kur · ${money(kompleks.downPayment(next))}`, onOk: () => dispatch({ type: 'KOMPLEKS_BUILD', senet: true }) })}>
+            <Ico icon={Plus} size={13} /> Senetle · {money(kompleks.downPayment(next))}
           </Btn>
         )}
       </div>

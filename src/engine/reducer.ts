@@ -70,7 +70,7 @@ export type Action =
   | { type: 'CONTRACT_DECLINE'; id: string }
   | { type: 'CONTRACT_CANCEL'; id: string }
   | { type: 'CONTRACT_DELIVER'; id: string; vehicleId: string }
-  | { type: 'KOMPLEKS_BUILD' }
+  | { type: 'KOMPLEKS_BUILD'; senet?: boolean }
   | { type: 'CHEST_OPEN' }
   | { type: 'KOMPLEKS_MAINT' }
   | { type: 'BIZ_ADDON'; id: BizId; addon: string }
@@ -476,8 +476,8 @@ function stepInner(prev: GameState, action: Action): GameState {
       sonsuz.openChest(s);
       break;
     case 'KOMPLEKS_BUILD':
-      if (kompleks.canBuild(s)) return prev;
-      kompleks.build(s);
+      if (action.senet ? kompleks.canBuildSenet(s) : kompleks.canBuild(s)) return prev;
+      kompleks.build(s, !!action.senet);
       break;
     case 'KOMPLEKS_MAINT':
       if (kompleks.canMaintain(s)) return prev;

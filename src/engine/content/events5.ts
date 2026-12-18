@@ -39,7 +39,12 @@ export const LIFE_EVENTS: EventDef[] = [
     tag: 'galeri',
     icon: 'heart',
     title: (c) => `${c.name} geri geldi`,
-    text: (c) => `Geçen gün senden ${c.car} alan ${c.name} yanında bir akrabasıyla kapıda: "Usta, araba saat gibi. Kuzenim de araba bakıyor, sana getirdim."`,
+    text: (c, s) => [
+      `Geçen gün senden ${c.car} alan ${c.name} yanında bir akrabasıyla kapıda: "Usta, araba saat gibi. Kuzenim de araba bakıyor, sana getirdim."`,
+      `${c.name} elinde bir kutu lokumla geldi: "${c.car} ile memlekete gidip geldik, tık yok. İş yerinden iki arkadaş da senden almak istiyor."`,
+      `${c.name} kornaya basıp önünden geçti, sonra geri döndü: "Usta, ${c.car} yağ gibi gidiyor! Bacanağım burada, ona da bir şey bul."`,
+      `${c.name} kapıda, yanında komşusu: "${c.car} için teşekküre geldim. Komşum da 'güvenilir galeri' arıyordu, aklıma sen geldin."`,
+    ][(s.day + c.name.length) % 4],
     choices: () => [
       { label: 'Buyur, çay demleyelim', hint: '30 dakika · bugün alıcılar daha sık · güven artar', apply: (s) => { const r = s.rhythm; if (r) r.buyerDay = s.day; adjTrust(s, 2); log(s, 'Kuzen galeriyi gezdi; ağızdan ağıza ünün yayılıyor. Bugün alıcı bol.', 'good'); return 30; } },
       { label: '"Sağ ol, şu an çok yoğunum"', apply: (s) => { adjTrust(s, 0.5); } },

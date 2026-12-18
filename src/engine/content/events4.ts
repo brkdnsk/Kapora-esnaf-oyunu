@@ -53,7 +53,16 @@ export const RHYTHM_EVENTS: EventDef[] = [
     title: () => 'Kapıda müşteri',
     text: (c, s) => {
       const v = carById(s, c.carId);
-      return `${c.buyer} galeriye girdi, ${v?.title ?? 'araca'} bakıyor: "Usta, ${money(c.offer)} nakit veririm, şimdi alırım."`;
+      const car = v?.title ?? 'araca';
+      const o = money(c.offer);
+      return [
+        `${c.buyer} galeriye girdi, ${car} bakıyor: "Usta, ${o} nakit veririm, şimdi alırım."`,
+        `${c.buyer} elinde poşetle içeri girdi, poşeti tezgâha koydu: "${o} içinde. ${car} benim olsun, akşam yola çıkacağım."`,
+        `${c.buyer} kapıdan seslendi: "Ustam, şu ${car} kaç? Yok yok söyleme; ben ${o} diyorum, el sıkışalım."`,
+        `${c.buyer} telefondaki karısıyla konuşa konuşa girdi: "Hanım tamam dedi. ${o} nakit, hemen şimdi."`,
+        `${c.buyer} aylardır bu modeli arıyormuş: "${o}, son sözüm. Kayınbiraderim noterde bekliyor."`,
+        `${c.buyer} cebinden bir deste para çıkardı: "Pazarlık sevmem usta. ${o}. Olur mu, olmaz mı?"`,
+      ][(s.day * 7 + (c.offer % 997)) % 6];
     },
     choices: (c, s) => {
       const v = carOk(s, c.carId);

@@ -50,6 +50,17 @@ export const GROWTH_EVENTS: EventDef[] = [
     ],
   },
   {
+    id: 'kompleks_haber',
+    tag: 'saha',
+    icon: '🏗️',
+    title: () => 'İkinci saha zamanı',
+    text: (c) => `Dayın akşam sahanın kenarında, dolu saatlere bakıyor: "Yeğenim, her akşam takım geri çeviriyorsun. Yanındaki boş arsaya ikinci saha kurulur. Müteahhit Kadir ${money(c.cost)} istiyor; peşin yoksa ${money(c.down)} peşinat, kalanı üç senet (${money(c.inst)}'er). Bir ayda kendini çıkarır ama senetleri unutma."`,
+    choices: () => [
+      { label: 'Kompleks simgesine bakarım', hint: 'Sahanın altında: Kompleks · ikinci saha', apply: (s) => { log(s, 'İkinci saha kurulabilir: sahanın altındaki Kompleks simgesinden.', 'good'); } },
+      { label: 'Şimdi değil dayı', apply: () => {} },
+    ],
+  },
+  {
     id: 'kaptan_istek',
     tag: 'saha',
     icon: '📣',

@@ -12,11 +12,16 @@ import { RHYTHM_EVENTS } from './content/events4';
 import { LIFE_EVENTS } from './content/events5';
 import { RISK_EVENTS } from './content/events6';
 import { MORE_EVENTS2 } from './content/events7';
+import { SAHA_SENARYO } from './content/senaryo/saha';
+import { MAHALLE_SENARYO } from './content/senaryo/mahalle';
+import { GALERI_SENARYO } from './content/senaryo/galeri';
+import { EKIP_SENARYO } from './content/senaryo/ekip';
+import { AKSAM_SENARYO } from './content/senaryo/aksam';
 import { GROWTH_EVENTS } from './content/events8';
 import { BAG_EVENTS } from './content/events9';
 import { TANITIM_EVENTS } from './content/tanitim';
 
-const EVENT_DEFS = [...BASE_DEFS, ...MORE_EVENTS, ...BIZ_EVENTS, ...RHYTHM_EVENTS, ...LIFE_EVENTS, ...RISK_EVENTS, ...MORE_EVENTS2, ...GROWTH_EVENTS, ...BAG_EVENTS, ...TANITIM_EVENTS];
+const EVENT_DEFS = [...BASE_DEFS, ...MORE_EVENTS, ...BIZ_EVENTS, ...RHYTHM_EVENTS, ...LIFE_EVENTS, ...RISK_EVENTS, ...MORE_EVENTS2, ...GROWTH_EVENTS, ...BAG_EVENTS, ...TANITIM_EVENTS, ...SAHA_SENARYO, ...MAHALLE_SENARYO, ...GALERI_SENARYO, ...EKIP_SENARYO, ...AKSAM_SENARYO];
 
 export type EventTag = 'saha' | 'galeri' | 'kasa' | 'yan' | 'ekip' | 'genel' | 'hayat';
 
@@ -106,11 +111,15 @@ export function rollRandomEvents(s: GameState, force = false) {
     if (r.minDay && s.day < r.minDay) return false;
     if (r.can && !r.can(s)) return false;
     if (d.tag === 'galeri' && !galleryOpen(s)) return false;
+    // ev hayatı kartları günde en fazla bir: hayat sisteminin kendi sayacıyla ortak
+    if (d.tag === 'hayat' && s.life?.lastDay === s.day) return false;
     if (eventBlocked(s, d.id)) return false;
     if (s.eventQueue.some((e) => e.defId === d.id) || s.activeEvent?.defId === d.id) return false;
     return true;
   });
-  const def = weightedPick(s, candidates, (d) => d.random!.weight);
+  // görülen kart geri plana düşer: çok çıkan kartın şansı azalır, görülmemişler öne geçer
+  const seen = s.seenCards ?? {};
+  const def = weightedPick(s, candidates, (d) => d.random!.weight / (1 + (seen[d.id] ?? 0)));
   if (!def) return;
   if (def.random!.watch && s.rhythm?.ff) {
     s.cooldowns[def.id] = s.day + Math.max(3, def.random!.cooldown);
@@ -121,6 +130,8 @@ export function rollRandomEvents(s: GameState, force = false) {
   if (ctx === null) return;
   // aynı kart en az 3 gün tekrar etmesin
   s.cooldowns[def.id] = s.day + Math.max(3, def.random!.cooldown);
+  s.seenCards = { ...seen, [def.id]: (seen[def.id] ?? 0) + 1 };
+  if (def.tag === 'hayat' && s.life) s.life.lastDay = s.day;
   if (def.news) {
     log(s, `${def.text(ctx, s)}`, 'info');
     def.choices(ctx, s)[0]?.apply(s);

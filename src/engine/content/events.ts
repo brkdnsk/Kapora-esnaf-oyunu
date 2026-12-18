@@ -87,7 +87,16 @@ export const EVENT_DEFS: EventDef[] = [
     title: (c) => `${hourLabel(c.hour)} maçı iptal mi?`,
     text: (c, s) => {
       const sl = slotAt(s, c.hour)!;
-      return `${sl.teamName} kaptanı ${sl.captain}: "Abi kusura bakma, adam toplayamadık. ${ek(hourLabel(c.hour), 'i')} iptal edelim."${sl.deposit ? ` (Kapora: ${money(sl.deposit)})` : ''}`;
+      const h = ek(hourLabel(c.hour), 'i');
+      const why = [
+        `"Abi kusura bakma, adam toplayamadık. ${h} iptal edelim."`,
+        `"Abi yarısı işten çıkamadı, bugünkü ${h} yakalım mı, haftaya telafi?"`,
+        `"Abi bizim kalecinin düğünü varmış, kimse hatırlamamış. ${h} iptal etsek?"`,
+        `"Abi maç var akşam, derbi! Çocuklar maçı izlemek istiyor, ${h} bıraksak?"`,
+        `"Abi hava bozuyor diyorlar, çocuklar gelmek istemiyor. ${h} iptal edelim mi?"`,
+        `"Abi iki kişi grip oldu, beş kişi kaldık. ${h} vazgeçiyoruz."`,
+      ][(s.day + c.hour) % 6];
+      return `${sl.teamName} kaptanı ${sl.captain}: ${why}${sl.deposit ? ` (Kapora: ${money(sl.deposit)})` : ''}`;
     },
     choices: (c, s) => {
       const sl = slotAt(s, c.hour)!;
@@ -167,7 +176,11 @@ export const EVENT_DEFS: EventDef[] = [
         `${tm} kalecisi trafiğe takılmış, gelemiyor. Kaptan eldivenleri sallıyor: "Abi kaleye geçecek biri var mı?"`,
         `${tm} takımından biri işten çıkamamış. "Abi 6'ya 6 olmaz, bir adam ayarla, maç sonu çaylar bizden."`,
         `${tm} bir kişi eksik geldi; kaptan telefonla son bir arkadaşı arıyor, açan yok. Gözler sende.`,
-      ][(s.day + c.hour) % 4];
+        `${tm} sahada beş kişi; altıncıları "nişanlımla kavga ettim, gelemem" diye mesaj atmış. Kaptan sana bakıyor.`,
+        `${tm} oyuncularından biri ısınırken baldırını çekti. "Abi yerine birini bul, para bizden."`,
+        `${tm} takımının forveti yanlış sahaya gitmiş, öbür semtte bekliyor. "Abi yetişemez, bir adam lazım."`,
+        `${tm} kaptanı kenarda bekleyen gençlere bakıp sana fısıldadı: "Abi şunlardan biri gelir mi bizim tarafa?"`,
+      ][(s.day + c.hour) % 8];
     },
     choices: (c, s) => [
       {
@@ -233,7 +246,11 @@ export const EVENT_DEFS: EventDef[] = [
       `${c.team} maçı bitirdi. ${c.captain}: "Abi bu hafta biraz sıkışığız, ${ek(money(c.amount), 'i')} haftaya vereyim, söz."`,
       `${c.captain} cüzdanını açıp kapadı: "Abi maaşlar yatmadı, ${ek(money(c.amount), 'i')} gelecek maça getirsem?"`,
       `${c.team} soyunma odasından çıkarken ${c.captain} yanına geldi: "Abi ${money(c.amount)} eksik toplandı, kalanı haftaya, namusum üstüne."`,
-    ][(s.day + c.hour) % 3],
+      `${c.captain} gülümseyerek geldi: "Abi bizim saymanı bilirsin, parayı evde unutmuş. ${money(c.amount)} haftaya, tamam mı?"`,
+      `${c.captain}: "Abi iki kişi parasını vermeden kaçtı, ${money(c.amount)} açığımız var. Haftaya ben kapatırım."`,
+      `${c.team} kantinde oyalanırken ${c.captain} kulağına eğildi: "Abi bu ay kira, okul taksiti… ${money(c.amount)} biraz beklesin."`,
+      `${c.captain} cebindeki bozuklukları saydı: "Abi ${money(c.amount)} tutmadı. Deftere yaz, haftaya fazlasıyla."`,
+    ][(s.day + c.hour) % 7],
     choices: (c) => [
       {
         label: 'Tamam, deftere yaz',

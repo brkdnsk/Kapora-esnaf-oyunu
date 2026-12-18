@@ -469,6 +469,8 @@ export interface GameState {
   /** Gün başındaki net durum: raporda asıl başarı ölçüsü */
   dayStartNet?: Money;
   report: DayReport | null;
+  /** Rastgele kartların kaç kez çıktığı: az görülen öne geçer */
+  seenCards?: Record<string, number>;
   outcome: Outcome | null;
   uidCounter: number;
   /** Halı saha şubeleri */
