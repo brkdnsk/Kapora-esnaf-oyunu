@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeftRight, FastForward, SkipForward } from 'lucide-react';
-import { getEventView, kulup, money, type GameState, type LiveEvent, type Player } from '../engine';
+import { ArrowLeftRight, Copy, FastForward, Share2, SkipForward } from 'lucide-react';
+import { getEventView, kulup, meydan, money, type GameState, type LiveEvent, type Player } from '../engine';
 import { Crest } from './Crest';
 import { Ico } from './icons';
 import { buzz, crowdLoop, sfx } from './sfx';
 import { getLite } from './perf';
 import { useGame, useS } from './store';
+import { copyText, shareText } from './paylas';
 
 export const LIVE_CARDS = ['kulup_devre', 'kulup_penalti', 'kulup_olay', 'kulup_an', 'kulup_frikik'];
 /** Canlı maç ekranı açık mı (oyun saati durur) */
@@ -199,6 +200,25 @@ function FrikikPanel({ s, onShot }: { s: GameState; onShot: (q: number) => void 
 }
 
 /** Canlı maç: anlatım dakika dakika akar, devre arası ve penaltıda karar sende */
+type Side = { name: string; color?: string; accent?: string; shape?: 'kalkan' | 'yuvarlak' | 'eski'; symbol?: string };
+
+/** Dostluk maçı sonu: rövanş kodu ve sonuç paylaşımı */
+function DuelEnd({ s }: { s: GameState }) {
+  const notify = useGame((x) => x.notify);
+  const c = s.club!, L = c.live!, d = L.duel!;
+  const text = meydan.duelText(c, L);
+  return (
+    <div className="duel-end">
+      <p>{L.gf > L.ga ? 'Kazandın! Oyuncuların morali yükseldi, mahallede +1 güven.' : L.gf === L.ga ? 'Berabere. Rövanş kodunu gönder, bir daha oynayın.' : 'Kaybettin ama puan da para da gitmedi. Rövanşı iste!'}</p>
+      <code className="duel-code" onClick={() => void copyText(d.rematch ?? '').then((ok) => ok && notify('Rövanş kodu kopyalandı', 'good'))}>{d.rematch}</code>
+      <div className="duel-btns">
+        <button className="btn sm primary" onClick={() => void shareText(text, notify, 'Sonuç ve rövanş kodu kopyalandı')}><Ico icon={Share2} size={14} /> Sonucu ve rövanş kodunu paylaş</button>
+        <button className="btn sm" onClick={() => void copyText(d.rematch ?? '').then((ok) => notify(ok ? 'Rövanş kodu kopyalandı' : 'Kopyalanamadı', ok ? 'good' : 'warn'))}><Ico icon={Copy} size={14} /> Kodu kopyala</button>
+      </div>
+    </div>
+  );
+}
+
 export function LiveMatch() {
   const s = useS();
   const dispatch = useGame((x) => x.dispatch);
@@ -255,8 +275,10 @@ export function LiveMatch() {
   const view = defId && LIVE_CARDS.includes(defId) ? getEventView(s) : null;
   const atStop = min >= target;
   const reds = (mine: boolean) => shown.filter((e) => e.kind === 'kirmizi' && e.me === mine).length;
-  const me = { name: c.name, color: c.color };
-  const opp = { name: L.opp, color: undefined };
+  const mk = kulup.kitOf(c);
+  const me: Side = { name: c.name, color: c.color, accent: mk.c2, shape: mk.crest, symbol: mk.symbol };
+  const dt = L.duel?.team;
+  const opp: Side = dt ? { name: L.opp, color: dt.color, accent: dt.c2, shape: dt.crest, symbol: dt.symbol } : { name: L.opp };
   const [left, right] = L.home ? [me, opp] : [opp, me];
   const [ls, rs] = L.home ? score : [score[1], score[0]];
 
@@ -293,14 +315,15 @@ export function LiveMatch() {
     <div className="overlay live-wrap">
       <div className="sheet live">
         <div className="live-board">
-          <div className="lb-team"><Crest name={left.name} color={left.color} size={40} /><b>{left.name}</b><Reds n={reds(L.home)} /></div>
+          <div className="lb-team"><Crest name={left.name} color={left.color} accent={left.accent} shape={left.shape} symbol={left.symbol !== 'harf' ? left.symbol : undefined} size={40} /><b>{left.name}</b><Reds n={reds(L.home)} /></div>
           <div className="lb-score">
             <strong>{ls}<i>–</i>{rs}</strong>
             <span className={min >= 90 ? 'ft' : 'on'}>{min >= 90 ? 'MS' : min === 45 && atStop ? 'İY' : `${min}'`}</span>
           </div>
-          <div className="lb-team"><Crest name={right.name} color={right.color} size={40} /><b>{right.name}</b><Reds n={reds(!L.home)} /></div>
+          <div className="lb-team"><Crest name={right.name} color={right.color} accent={right.accent} shape={right.shape} symbol={right.symbol !== 'harf' ? right.symbol : undefined} size={40} /><b>{right.name}</b><Reds n={reds(!L.home)} /></div>
         </div>
         {L.friendly && <span className="fr-tag">Hazırlık maçı · puan yok</span>}
+        {L.duel && <span className="fr-tag">Dostluk maçı · meydan okuma · puan ve para yok</span>}
         {L.cup && <span className="fr-tag cup-tag">Hafta sonu kupası · {kulup.CUP_ROUNDS[L.cup.round]} · tarafsız saha{L.so ? ` · penaltılar ${L.so.me.filter(Boolean).length}-${L.so.op.filter(Boolean).length}` : ''}</span>}
         <div className="live-bar"><i style={{ width: `${(min / 90) * 100}%` }} /></div>
         <div className="live-feed" ref={feed}>
@@ -365,6 +388,7 @@ export function LiveMatch() {
             <span><small>Gelişen</small><b>{L.friendly.grew?.length ? L.friendly.grew.slice(0, 3).join(', ') + (L.friendly.grew.length > 3 ? ` +${L.friendly.grew.length - 3}` : '') : 'Yolda'}</b></span>
           </div>
         )}
+        {L.duel && L.phase === 'bitti' && atStop && !view && !busy && <DuelEnd s={s} />}
         <div className="live-ctl">
           {!atStop && (
             <>

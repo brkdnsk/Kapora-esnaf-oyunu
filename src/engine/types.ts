@@ -179,6 +179,8 @@ export interface LiveMatch {
   olay?: { kind: 'kirmizi' | 'sakat'; name: string; min: number };
   /** Hazırlık maçı: puan yok */
   friendly?: { lvl: 'kolay' | 'denk' | 'zor'; fans?: number; income?: Money; grew?: string[] };
+  /** Kodla meydan okuma: arkadaşın takımına karşı dostluk maçı; rematch: maç sonu rövanş kodu */
+  duel?: { team: DuelTeam; rematch?: string };
   /** 2. yarıda penaltı dakikası ve kalan yarının ayarı */
   pen?: { min: number; taker: string };
   ht?: 'devam' | 'hucum' | 'kapan' | 'moral';
@@ -653,4 +655,18 @@ export interface Legacy {
   club?: { name: string; color: string; kit?: ClubKit };
   history: DistrictRecord[];
   sahaAdi?: string;
+}
+
+/** Meydan okuma kodundaki takım: kimlik ve kadro gücü; res: rövanşsa ilk maçın skoru (kodu verenin gözünden) */
+export interface DuelTeam {
+  name: string;
+  color: string;
+  c2: string;
+  pattern: KitPattern;
+  crest: CrestShape;
+  symbol: CrestSymbol;
+  pow: number;
+  tier: number;
+  district?: number;
+  res?: { gf: number; ga: number; opp: string };
 }

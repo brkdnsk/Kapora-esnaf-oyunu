@@ -32,6 +32,7 @@ import type { AnlikId } from './systems/anlik';
 import * as koleksiyon from './systems/koleksiyon';
 import { canMaintain, canUpgrade, doMaintain, doUpgrade } from './systems/pitch';
 import * as tasinma from './systems/tasinma';
+import * as meydan from './systems/meydan';
 import * as kantin from './systems/kantin';
 import * as abone from './systems/abone';
 import * as cosku from './systems/cosku';
@@ -102,6 +103,7 @@ export type Action =
   | { type: 'CLUB_SUB'; out: string; in: string }
   | { type: 'CLUB_TALK'; talk: HalfTalk | null }
   | { type: 'CLUB_FRIENDLY'; level: kulup.FriendlyLevel }
+  | { type: 'CLUB_DUEL'; code: string }
   | { type: 'CLUB_GUIDE_SEEN' }
   | { type: 'CLUB_TRAIN'; id: string }
   | { type: 'CLUB_CAPTAIN'; id: string }
@@ -374,6 +376,13 @@ function stepInner(prev: GameState, action: Action): GameState {
       kulup.startFriendly(s, action.level);
       pullQueue(s, true);
       break;
+    case 'CLUB_DUEL': {
+      const r = meydan.decodeDuel(action.code);
+      if (!r.ok || meydan.canDuel(s, r.team)) return prev;
+      meydan.startDuel(s, r.team);
+      pullQueue(s, true);
+      break;
+    }
     case 'CLUB_GUIDE_SEEN':
       if (!s.club || s.club.guide) return prev;
       s.club.guide = true;

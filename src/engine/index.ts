@@ -3,6 +3,7 @@ export * from './constants';
 export * from './format';
 export { newGame, relocate, upgradeSave } from './state';
 export * as tasinma from './systems/tasinma';
+export * as meydan from './systems/meydan';
 export { step, type Action } from './reducer';
 export { getEventView, type EventView } from './events';
 export * as pitch from './systems/pitch';

@@ -5,6 +5,7 @@
  * - Sahadaki 11 `live.xi` içindedir; kulübün kayıtlı kadrosuna dokunulmaz.
  */
 import { clamp, log, uid } from '../helpers';
+import { finishDuel } from './meydan';
 import { pick, rand, randInt, randRange } from '../rng';
 import type { Club, GameState, LeagueTeam, LiveEvent, LiveMatch, Player } from '../types';
 import { CAPTAIN_BONUS, contrib, FORMATIONS, isFit, lineupSlots, type Pos } from './kadro';
@@ -204,7 +205,7 @@ function applyIncident(s: GameState, c: Club, L: Live, x: Inc): boolean {
     add(L, x.min, 'kirmizi', true, `İkinci sarı! ${n} kırmızı kartla oyun dışı, 10 kişi kaldık.`, n);
   } else if (x.kind === 'kirmizi') {
     sendOff(c, L, p.id, 2);
-    add(L, x.min, 'kirmizi', true, `Direkt kırmızı! ${n} topsuz alanda kendini tutamadı, ${L.friendly ? 'oyundan atıldı' : '2 maç yok'}.`, n);
+    add(L, x.min, 'kirmizi', true, `Direkt kırmızı! ${n} topsuz alanda kendini tutamadı, ${L.friendly || L.duel ? 'oyundan atıldı' : '2 maç yok'}.`, n);
   } else {
     kind = 'sakat';
     L.hurt.push(p.id);
@@ -243,13 +244,14 @@ function run(s: GameState, c: Club, L: Live): boolean {
 }
 
 /** Başlama düdüğü: ilk yarı oynanır, devre arası kartı açılır */
-export function kickoff(s: GameState, c: Club, m: { opp: string; home: boolean; pow?: number; friendly?: LiveMatch['friendly']; cup?: LiveMatch['cup'] }) {
+export function kickoff(s: GameState, c: Club, m: { opp: string; home: boolean; pow?: number; friendly?: LiveMatch['friendly']; cup?: LiveMatch['cup']; duel?: LiveMatch['duel'] }) {
   const L = ensureLive(c, { day: s.day, opp: m.opp, home: m.home, gf: 0, ga: 0, phase: 'ilk', events: [], t: 0, ...(m.pow ? { pow: m.pow } : {}), ...(m.friendly ? { friendly: m.friendly } : {}) });
   c.live = L;
   if (m.cup) L.cup = m.cup;
+  if (m.duel) L.duel = m.duel;
   L.anlar = planAnlar(s);
   const where = m.cup ? ', ilçe stadında' : m.home ? ', bizim sahamızda' : ', deplasmanda';
-  add(L, 0, 'kenar', true, `${m.friendly ? 'Hazırlık maçı: hakem' : m.cup ? `Kupa ${['çeyrek finali', 'yarı finali', 'finali'][m.cup.round]}: hakem` : 'Hakem'} düdüğü çaldı! ${c.name} - ${m.opp}${where}.`);
+  add(L, 0, 'kenar', true, `${m.duel ? 'Dostluk maçı (meydan okuma): hakem' : m.friendly ? 'Hazırlık maçı: hakem' : m.cup ? `Kupa ${['çeyrek finali', 'yarı finali', 'finali'][m.cup.round]}: hakem` : 'Hakem'} düdüğü çaldı! ${c.name} - ${m.opp}${where}.`);
   if (!run(s, c, L)) halfBreak(s, L);
 }
 
@@ -338,6 +340,7 @@ export function finishLive(s: GameState, c: Club, L: Live) {
   if (L.cup) { finishCupMatch(s, c, L); return; }
   L.phase = 'bitti';
   add(L, 90, 'bitis', true, `Maç bitti: ${c.name} ${L.gf}-${L.ga} ${L.opp}.`);
+  if (L.duel) { finishDuel(s, c, L); return; }
   if (L.friendly) { finishFriendly(s, c, L); return; }
   const f = nextMatch(c)!;
   const h = c.table.find((t) => t.name === f.home)!, a = c.table.find((t) => t.name === f.away)!;

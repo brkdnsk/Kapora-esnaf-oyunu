@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeftRight, BadgeCheck, BookOpen, ChevronRight, Crown, Dumbbell, Gift, HandCoins, LayoutGrid, ListOrdered, Pencil, Search, Shield, Sparkles, Swords, Trophy, UserRound, Wand2, X } from 'lucide-react';
-import { kulup, money, tesis, transfer, type Club, type GameState, type Player } from '../engine';
+import { ArrowLeftRight, BadgeCheck, BookOpen, ChevronRight, Crown, Dumbbell, Gift, HandCoins, LayoutGrid, ListOrdered, Pencil, Search, Copy, Share2, Handshake, Shield, Sparkles, Swords, Trophy, UserRound, Wand2, X } from 'lucide-react';
+import { kulup, meydan, money, tesis, transfer, type Club, type GameState, type Player } from '../engine';
 import type { ClubKit, CrestSymbol, Formation, KitPattern } from '../engine/types';
 import { Btn, Overlay, useTween } from './common';
 import { Crest } from './Crest';
@@ -11,6 +11,7 @@ import { ClubGuide } from './KulupRehber';
 import { LiderBox, TierLadder, VsCard } from './Kulup';
 import { buzz, sfx } from './sfx';
 import { useGame, useS } from './store';
+import { copyText, shareText } from './paylas';
 
 type Pane = 'kadro' | 'lig' | 'transfer' | 'kulup';
 const POS_SHORT: Record<Player['pos'], string> = { K: 'KL', D: 'DF', O: 'OS', F: 'FV' };
@@ -435,6 +436,58 @@ function FriendlyCard({ onPlay }: { onPlay: () => void }) {
   );
 }
 
+/** Kodla meydan okuma: kendi kodunu paylaş, arkadaşının kodunu yapıştırıp dostluk maçına çık */
+function DuelCard({ onPlay }: { onPlay: () => void }) {
+  const s = useS();
+  const c = s.club!;
+  const { dispatch, notify } = useGame();
+  const [open, setOpen] = useState(false);
+  const [code, setCode] = useState('');
+  const mine = meydan.myDuelCode(s)!;
+  const r = code.trim() ? meydan.decodeDuel(code) : null;
+  const why = r?.ok ? meydan.canDuel(s, r.team) : meydan.canDuel(s);
+  const invite = `Esnaf oyununda ${c.name} sana meydan okuyor! Kulüp > Lig > Meydan okuma'ya bu kodu yapıştır: ${mine}`;
+  const paste = async () => {
+    try { const t = await navigator.clipboard.readText(); if (t) setCode(t); } catch { notify('Panoya erişilemedi: kodu kutuya yapıştır'); }
+  };
+  const t = r?.ok ? r.team : null;
+  return (
+    <div className={`fr duel ${open ? 'open' : ''}`}>
+      <button className="fr-h" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <Ico icon={Handshake} size={18} />
+        <span><b>Meydan okuma</b><small>Arkadaşınla kodla dostluk maçı · internet gerekmez</small></span>
+        <em className="on">Puan yok</em>
+      </button>
+      {open && (
+        <div className="fr-b">
+          <small className="duel-l">Senin kodun · kadro gücü {Math.round(kulup.teamPower(s, c))}</small>
+          <code className="duel-code" onClick={() => void copyText(mine).then((ok) => ok && notify('Kod kopyalandı', 'good'))}>{mine}</code>
+          <div className="duel-btns">
+            <Btn kind="sm primary" onClick={() => void shareText(invite, notify, 'Davet panoya kopyalandı')}><Ico icon={Share2} size={14} /> Kodu paylaş</Btn>
+            <Btn kind="sm" onClick={() => void copyText(mine).then((ok) => notify(ok ? 'Kod kopyalandı' : 'Kopyalanamadı', ok ? 'good' : 'warn'))}><Ico icon={Copy} size={14} /> Kopyala</Btn>
+          </div>
+          <small className="duel-l">Arkadaşının kodu</small>
+          <textarea className="duel-in" rows={2} value={code} placeholder="ESN1.… kodunu buraya yapıştır" onChange={(e) => setCode(e.target.value)} spellCheck={false} autoCapitalize="off" autoCorrect="off" />
+          {!code.trim() && <Btn kind="sm" onClick={() => void paste()}>Panodan yapıştır</Btn>}
+          {r && !r.ok && <p className="duel-err">{r.error}</p>}
+          {t && (
+            <div className="duel-vs">
+              <Crest name={t.name} color={t.color} accent={t.c2} shape={t.crest} symbol={t.symbol !== 'harf' ? t.symbol : undefined} size={40} />
+              <span>
+                <b>{t.name}</b>
+                <small>{kulup.TIERS[t.tier - 1]} · güç {t.pow} (sen {Math.round(kulup.teamPower(s, c))})</small>
+                {t.res && <small className="duel-res">Rövanş: {t.res.gf}-{t.res.ga} {t.res.opp === c.name ? 'bize karşı' : `· ${t.res.opp}`}</small>}
+              </span>
+              <Btn kind="sm primary" disabled={why} onClick={() => { dispatch({ type: 'CLUB_DUEL', code }); setCode(''); onPlay(); }}>Maça çık</Btn>
+            </div>
+          )}
+          <p className="note">Puan, para, sakatlık ve kart cezası yok. Kazanırsan oyuncuların morali biraz artar, mahallede +1 güven. Günde bir maç, 09:00-18:00.</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Hafta sonu kupası: kura ve tur ağacı */
 function CupCard() {
   const s = useS();
@@ -502,6 +555,7 @@ function LigPane({ onPlay }: { onPlay: () => void }) {
     <>
       <VsCard s={s} c={c} />
       <FriendlyCard onPlay={onPlay} />
+      <DuelCard onPlay={onPlay} />
       <CupCard />
       <div className="ch-tiers">
         {kulup.TIERS.map((t, i) => <span key={t} className={i + 1 === c.tier ? 'on' : i + 1 < c.tier ? 'done' : ''}>{TIER_SHORT[i]}</span>)}
