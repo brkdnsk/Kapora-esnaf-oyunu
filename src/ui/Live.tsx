@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeftRight, Copy, FastForward, Share2, SkipForward } from 'lucide-react';
+import { ArrowLeftRight, Copy, FastForward, Image as ImageIco, Share2, SkipForward } from 'lucide-react';
 import { getEventView, kulup, meydan, money, type GameState, type LiveEvent, type Player } from '../engine';
 import { Crest } from './Crest';
 import { Ico } from './icons';
@@ -205,6 +205,7 @@ type Side = { name: string; color?: string; accent?: string; shape?: 'kalkan' | 
 /** Dostluk maçı sonu: rövanş kodu ve sonuç paylaşımı */
 function DuelEnd({ s }: { s: GameState }) {
   const notify = useGame((x) => x.notify);
+  const setCard = useGame((x) => x.setCard);
   const c = s.club!, L = c.live!, d = L.duel!;
   const text = meydan.duelText(c, L);
   return (
@@ -212,8 +213,9 @@ function DuelEnd({ s }: { s: GameState }) {
       <p>{L.gf > L.ga ? 'Kazandın! Oyuncuların morali yükseldi, mahallede +1 güven.' : L.gf === L.ga ? 'Berabere. Rövanş kodunu gönder, bir daha oynayın.' : 'Kaybettin ama puan da para da gitmedi. Rövanşı iste!'}</p>
       <code className="duel-code" onClick={() => void copyText(d.rematch ?? '').then((ok) => ok && notify('Rövanş kodu kopyalandı', 'good'))}>{d.rematch}</code>
       <div className="duel-btns">
-        <button className="btn sm primary" onClick={() => void shareText(text, notify, 'Sonuç ve rövanş kodu kopyalandı')}><Ico icon={Share2} size={14} /> Sonucu ve rövanş kodunu paylaş</button>
-        <button className="btn sm" onClick={() => void copyText(d.rematch ?? '').then((ok) => notify(ok ? 'Rövanş kodu kopyalandı' : 'Kopyalanamadı', ok ? 'good' : 'warn'))}><Ico icon={Copy} size={14} /> Kodu kopyala</button>
+        <button className="btn sm primary" onClick={() => void shareText(text, notify, 'Sonuç ve rövanş kodu kopyalandı')}><Ico icon={Share2} size={14} /> Paylaş</button>
+        <button className="btn sm" onClick={() => void copyText(d.rematch ?? '').then((ok) => notify(ok ? 'Rövanş kodu kopyalandı' : 'Kopyalanamadı', ok ? 'good' : 'warn'))}><Ico icon={Copy} size={14} /> Kopyala</button>
+        <button className="btn sm" onClick={() => setCard('dostluk')}><Ico icon={ImageIco} size={14} /> Kart</button>
       </div>
     </div>
   );

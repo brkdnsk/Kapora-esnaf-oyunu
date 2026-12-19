@@ -17,6 +17,7 @@ import { IslerView } from './views/Isler';
 import { EkipView } from './views/Ekip';
 import { DayReportSheet, EndScreen, EventSheet } from './Sheets';
 import { RelocateSheet } from './Tasinma';
+import { KartSheet } from './Kart';
 import { NegotiationSheet } from './Negotiation';
 import { HelpSheet } from './Help';
 import { CareerSheet, GoalStrip, RankStrip, RankUpSheet } from './Career';
@@ -33,7 +34,7 @@ function useTicker() {
   const speed = useGame((x) => x.speed);
   const ff = useGame((x) => x.ff);
   const dispatch = useGame((x) => x.dispatch);
-  const paused = useGame((x) => x.menu || x.welcome || !!x.ask || x.careerOpen || x.relocateOpen || x.lifeOpen || x.tezgahOpen || !!x.miniOpen || x.rankUp !== null || x.rehber !== null || x.tip !== null);
+  const paused = useGame((x) => x.menu || x.welcome || !!x.ask || x.careerOpen || x.relocateOpen || !!x.cardOpen || x.lifeOpen || x.tezgahOpen || !!x.miniOpen || x.rankUp !== null || x.rehber !== null || x.tip !== null);
   const [hidden, setHidden] = useState(document.hidden);
   useEffect(() => {
     const on = () => setHidden(document.hidden);
@@ -319,6 +320,7 @@ function Game() {
   const welcome = useGame((x) => x.welcome);
   const careerOpen = useGame((x) => x.careerOpen);
   const relocateOpen = useGame((x) => x.relocateOpen);
+  const cardOpen = useGame((x) => x.cardOpen);
   const lifeOpen = useGame((x) => x.lifeOpen);
   const tezgahOpen = useGame((x) => x.tezgahOpen);
   return (
@@ -344,6 +346,7 @@ function Game() {
       {welcome && !menu && <WelcomeBack />}
       {careerOpen && <CareerSheet />}
       {relocateOpen && <RelocateSheet />}
+      {cardOpen && <KartSheet />}
       {lifeOpen && <LifeSheet />}
       <RankUpSheet />
       {tezgahOpen && <TezgahGame />}

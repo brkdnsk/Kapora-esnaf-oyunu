@@ -2,6 +2,7 @@ import { newlyOpened } from './unlocks';
 import { create } from 'zustand';
 import { career, moneyShort, newGame, relocate, step, upgradeSave, YENI_GOTO, type Action, type Difficulty, type GameState, type LogEntry, type TxCategory, cleanName } from '../engine';
 import type { MiniId } from '../engine/systems/mini';
+import type { MomentKind } from './shareCard';
 
 import { buzz, sfx } from './sfx';
 import { recordDay, recordEnd, recordMove } from './records';
@@ -178,6 +179,9 @@ interface Store {
   newGame: (d?: Difficulty, partner?: string, endless?: boolean, name?: string) => void;
   /** Taşınma ekranı açık mı */
   relocateOpen: boolean;
+  /** Paylaşım kartı açık mı: anın türü ya da true (en yenisi) */
+  cardOpen: MomentKind | true | null;
+  setCard: (v: MomentKind | true | null) => void;
   setRelocate: (v: boolean) => void;
   /** Tesisi sat, yeni semtte baştan kur */
   relocate: (capital: boolean) => void;
@@ -353,6 +357,8 @@ export const useGame = create<Store>((set, get) => ({
     saveTut({ tut: [], tutHidden: false, seenHints: get().seenHints });
     save(s);
   },
+  cardOpen: null,
+  setCard: (cardOpen) => set({ cardOpen, ff: cardOpen ? false : get().ff }),
   relocateOpen: false,
   setRelocate: (relocateOpen) => set({ relocateOpen, ff: relocateOpen ? false : get().ff }),
   relocate: (capital) => {
@@ -406,7 +412,7 @@ export const useGame = create<Store>((set, get) => ({
   },
   welcome: false,
   closeWelcome: () => set({ welcome: false }),
-  quit: () => set({ state: null, panel: null, ff: false, menu: false, ask: null, careerOpen: false, relocateOpen: false, lifeOpen: false, tezgahOpen: false, miniOpen: null, rankUp: null }),
+  quit: () => set({ state: null, panel: null, ff: false, menu: false, ask: null, careerOpen: false, relocateOpen: false, cardOpen: null, lifeOpen: false, tezgahOpen: false, miniOpen: null, rankUp: null }),
   setTab: (tab) => {
     set({ tab, panel: null, newTabs: get().newTabs.filter((t) => t !== tab) });
     if (tab === 'kasa' || tab === 'ekip' || tab === 'galeri') get().markTut(tab);

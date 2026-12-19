@@ -6,43 +6,7 @@ import { sfx } from './sfx';
 import { useGame, useS } from './store';
 import { FirstHint } from './Tutorial';
 import { CareerRoad } from './Career';
-import { isNative, nativeShareFile } from './native';
-import { makeShareCard } from './shareCard';
 import { AJANDA_ICON } from './Ajanda';
-
-async function share(s: ReturnType<typeof useS>, notify: (t: string, tone?: 'good' | 'warn') => void) {
-  const o = s.outcome!;
-  const text = `Esnaf oyununda ${DIFFICULTY[s.difficulty ?? 'normal'].label} zorlukta ${o.won ? `${finance.season(s)}. sezonu kazandım` : `${s.day}. gün dayandım, ${career.chapterNo(s)}. bölüme kadar geldim`}: net durum ${money(o.netWorth)}. Sen kaç gün dayanırsın?`;
-  const url = 'https://brkdnsk.github.io/Kapora-esnaf-oyunu/';
-  try {
-    // önce görsel kart: destekleyen telefonlarda resim olarak paylaşılır
-    const blob = await makeShareCard(s);
-    if (blob && isNative) { await nativeShareFile(blob, 'esnaf-hikayem.png', `${text} ${url}`); return; }
-    if (blob) {
-      const file = new File([blob], 'esnaf-hikayem.png', { type: 'image/png' });
-      if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: 'Esnaf', text: `${text} ${url}` });
-        return;
-      }
-      if (!navigator.share) {
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = 'esnaf-hikayem.png';
-        a.click();
-        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-        notify('Hikâye kartın indirildi', 'good');
-        return;
-      }
-    }
-    if (navigator.share) await navigator.share({ title: 'Esnaf', text, url });
-    else {
-      await navigator.clipboard.writeText(`${text} ${url}`);
-      notify('Sonuç panoya kopyalandı', 'good');
-    }
-  } catch {
-    /* kullanıcı vazgeçti */
-  }
-}
 
 const CAT: Record<TxCategory, string> = {
   saha: 'Saha kirası', kantin: 'Kantin', arac: 'Galeri', tamir: 'Tamir', bakim: 'Bakım', yatirim_tesis: 'Tesis yatırımı',
@@ -85,6 +49,7 @@ export function EventSheet() {
 export function DayReportSheet() {
   const s = useS();
   const dispatch = useGame((x) => x.dispatch);
+  const setCard = useGame((x) => x.setCard);
   const r = s.report;
   const delta = r ? (r.startNet !== undefined && r.endNet !== undefined ? r.endNet - r.startNet : r.net) : 0;
   // gün sonu sonucu sayarak dolar, tık tık
@@ -174,6 +139,7 @@ export function DayReportSheet() {
             ))}
           </div>
         )}
+        <button className="btn ghost sm report-card" onClick={() => setCard(true)}><Ico icon={Share2} size={15} /> Günün kartını paylaş</button>
         <Btn kind="primary big" onClick={() => dispatch({ type: 'START_NEXT_DAY' })}>
           <Ico icon={Sun} /> {r.day + 1}. güne başla
         </Btn>
@@ -256,7 +222,7 @@ function LifeStory({ s }: { s: GameState }) {
 
 export function EndScreen() {
   const s = useS();
-  const { newGame, quit, dispatch, newRecord, notify, defterGain, setRelocate } = useGame();
+  const { newGame, quit, dispatch, newRecord, defterGain, setRelocate, setCard } = useGame();
   const o = s.outcome!;
   const nextSn = finance.season(s) + 1;
   return (
@@ -286,7 +252,7 @@ export function EndScreen() {
         {o.won && tasinma.canRelocate(s) && (
           <Btn kind="ghost" onClick={() => setRelocate(true)}><Ico icon={MapPin} size={16} /> Tesisi sat, yeni semtte baştan kur</Btn>
         )}
-        <Btn kind="ghost" onClick={() => void share(s, notify)}><Ico icon={Share2} size={16} /> Hikâye kartını paylaş</Btn>
+        <Btn kind="ghost" onClick={() => setCard('son')}><Ico icon={Share2} size={16} /> Hikâye kartını paylaş</Btn>
         {!o.won && <p className="note center">{s.day} gün ayakta kaldın. Emeğin boşa gitmedi: ana menüdeki Usta defterinden kalıcı avantaj alabilirsin.</p>}
         <Btn kind={o.won ? 'ghost' : 'primary big'} onClick={() => newGame()}>Yeniden başla</Btn>
         <Btn kind="ghost" onClick={() => quit()}>Ana menü</Btn>
