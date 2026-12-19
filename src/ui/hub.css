@@ -1300,3 +1300,13 @@ button.pc.empty { cursor: pointer; }
 .fk-power i.fk-pow { animation: fk-pow linear infinite alternate; width: 100%; transform-origin: left; }
 @keyframes fk-pow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .an-ball, .an-anim b { animation-duration: .01s !important; } }
+
+/* ═══ DEVRE ARASI KONUŞMASI ═══ */
+.talk { display: flex; flex-direction: column; gap: 6px; }
+.talk > small { font-size: 11.5px; color: var(--muted); font-weight: 700; letter-spacing: .03em; }
+.talk-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+.talk-b { min-height: 44px; padding: 6px 4px; border-radius: 10px; background: var(--panel-2); border: 1px solid var(--card-line); color: inherit; font: inherit; cursor: pointer; }
+.talk-b b { font-size: 11.5px; line-height: 1.15; display: block; }
+.talk-b.on { background: color-mix(in srgb, var(--gold) 20%, var(--panel-2)); border-color: var(--gold); color: var(--gold-text, var(--gold)); }
+.talk .note { margin: 0; font-size: 11.5px; min-height: 2.3em; }
+.sheet.live:has(.subs.open) .talk .note { display: none; }

@@ -82,6 +82,28 @@ function SubPanel({ s }: { s: GameState }) {
   );
 }
 
+/** Devre arası konuşması: skora ve morale göre tutar ya da ters teper */
+function TalkRow({ s }: { s: GameState }) {
+  const dispatch = useGame((x) => x.dispatch);
+  const L = s.club!.live!;
+  const d = L.gf - L.ga;
+  const mood = Math.round(kulup.teamMood(s.club!, L));
+  return (
+    <div className="talk">
+      <small>Soyunma odası · {d > 0 ? 'öndeyiz' : d < 0 ? 'gerideyiz' : 'berabere'} · moral {mood}</small>
+      <div className="talk-row" role="radiogroup" aria-label="Devre arası konuşması">
+        {(Object.keys(kulup.TALKS) as (keyof typeof kulup.TALKS)[]).map((k) => (
+          <button key={k} role="radio" aria-checked={L.talk === k} className={`talk-b ${L.talk === k ? 'on' : ''}`}
+            onClick={() => { buzz(10); dispatch({ type: 'CLUB_TALK', talk: L.talk === k ? null : k }); }}>
+            <b>{kulup.TALKS[k].label}</b>
+          </button>
+        ))}
+      </div>
+      <p className="note">{L.talk ? kulup.TALKS[L.talk].hint : 'Konuşma seçmezsen sessizce planı anlatırsın.'}</p>
+    </div>
+  );
+}
+
 /** Geri sayım: süre dolunca varsayılan seçilir. Çubuk CSS ile akar, her karede render yok */
 function useCountdown(sec: number, onEnd: () => void, on = true) {
   const cb = useRef(onEnd);
@@ -298,6 +320,7 @@ export function LiveMatch() {
           <div className="live-dec" key={defId + L.t}>
             <h3>{view.title}</h3>
             <p>{view.text}</p>
+            {defId === 'kulup_devre' && <TalkRow s={s} />}
             <SubPanel s={s} />
             <div className={`ht-grid ${view.choices.length === 3 ? 'three' : ''}`}>
               {view.choices.map((ch, i) => (

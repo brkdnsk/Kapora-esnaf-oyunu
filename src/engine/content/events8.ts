@@ -97,12 +97,11 @@ export const GROWTH_EVENTS: EventDef[] = [
     tag: 'saha',
     icon: '⚽',
     title: (_c, s) => `Devre arası: ${s.club?.live?.gf ?? 0}-${s.club?.live?.ga ?? 0}`,
-    text: (_c, s) => `${s.club?.name} soyunma odasında. Çocuklar sana bakıyor; ikinci yarıya nasıl çıkalım?`,
+    text: (_c, s) => `${s.club?.name} soyunma odasında. Çocuklar sana bakıyor: önce ne diyeceğini seç, sonra ikinci yarının planını.`,
     choices: () => [
       { label: 'Aynen devam', hint: 'Düzeni bozma.', apply: (s) => { halftime(s, 'devam'); } },
-      { label: 'Hücuma kalk', hint: 'Daha çok gol atarsın ama arkada boşluk kalır.', apply: (s) => { halftime(s, 'hucum'); } },
+      { label: 'Hücuma kalk', hint: 'Gol arar, arkada boşluk kalır.', apply: (s) => { halftime(s, 'hucum'); } },
       { label: 'Geriye yaslan', hint: 'Skoru korur, gol atmak zorlaşır.', apply: (s) => { halftime(s, 'kapan'); } },
-      { label: 'Moral konuşması yap', hint: 'Takım biraz güçlenir, moral artar.', apply: (s) => { halftime(s, 'moral'); } },
     ],
   },
   {

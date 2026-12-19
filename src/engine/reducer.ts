@@ -10,7 +10,7 @@ import * as tesis from './systems/tesis';
 import * as sube from './systems/sube';
 import * as kulup from './systems/kulup';
 import * as transfer from './systems/transfer';
-import type { ClubKit, Formation } from './types';
+import type { ClubKit, Formation, HalfTalk } from './types';
 import * as biz from './systems/business';
 import * as neg from './systems/negotiation';
 import * as staff from './systems/staff';
@@ -99,6 +99,7 @@ export type Action =
   | { type: 'CLUB_XI_SWAP'; a: string; b: string }
   | { type: 'CLUB_XI_AUTO' }
   | { type: 'CLUB_SUB'; out: string; in: string }
+  | { type: 'CLUB_TALK'; talk: HalfTalk | null }
   | { type: 'CLUB_FRIENDLY'; level: kulup.FriendlyLevel }
   | { type: 'CLUB_GUIDE_SEEN' }
   | { type: 'CLUB_TRAIN'; id: string }
@@ -220,6 +221,12 @@ function stepInner(prev: GameState, action: Action): GameState {
   if (action.type === 'CLUB_SUB') {
     if (!kulup.LIVE_SUB_CARDS.includes(s.activeEvent?.defId ?? '') || kulup.canSub(s, action.out, action.in)) return prev;
     kulup.substitute(s, action.out, action.in);
+    return s;
+  }
+  // Devre arası konuşması: plan kartından önce seçilir, kart kapanınca uygulanır
+  if (action.type === 'CLUB_TALK') {
+    if (s.activeEvent?.defId !== 'kulup_devre' || !s.club?.live || (action.talk && !kulup.TALKS[action.talk])) return prev;
+    kulup.setTalk(s, action.talk);
     return s;
   }
   // Karar bekleyen olay varken başka iş yapılamaz.

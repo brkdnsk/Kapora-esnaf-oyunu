@@ -136,3 +136,56 @@ describe('kritik an', () => {
     }
   });
 });
+
+describe('devre arası konuşması', () => {
+  /** Devre arasına gelir, skoru zorlar */
+  function half(seed: number, gf: number, ga: number) {
+    let s = start(withClub(seed));
+    for (let i = 0; i < 6 && s.activeEvent?.defId !== 'kulup_devre'; i++) s = step(s, { type: 'RESOLVE', choice: 1 });
+    const L = s.club!.live!;
+    L.events = L.events.filter((e) => e.kind !== 'gol');
+    L.gf = gf; L.ga = ga;
+    return s;
+  }
+  it('yalnız devre arasında seçilir, plan kartıyla uygulanır', () => {
+    const s0 = withClub(2);
+    expect(step(s0, { type: 'CLUB_TALK', talk: 'bastir' })).toBe(s0);
+    let s = half(2, 0, 1);
+    s = step(s, { type: 'CLUB_TALK', talk: 'bastir' });
+    expect(s.club!.live!.talk).toBe('bastir');
+    s = step(s, { type: 'CLUB_TALK', talk: null });
+    expect(s.club!.live!.talk).toBeUndefined();
+    s = step(s, { type: 'CLUB_TALK', talk: 'gurur' });
+    s = step(s, { type: 'RESOLVE', choice: 0 });
+    expect(s.club!.live!.events.some((e) => e.min === 45 && /gurur/i.test(e.text))).toBe(true);
+  });
+
+  it('etkisi skora bağlı: öndeyken "bastırın" arkayı açar, gerideyken ateşler', () => {
+    const adj = (gf: number, ga: number, talk: 'bastir' | 'sakin' | 'gurur' | 'hayal', seed = 3) => {
+      let s = half(seed, gf, ga);
+      s = step(s, { type: 'CLUB_TALK', talk });
+      const before = kulup.onPitch(s.club!, s.club!.live!).map((x) => [x.p.id, x.p.mood] as const);
+      s.club!.live!.anlar = []; // ikinci yarıyı kesmesin
+      const L = s.club!.live!;
+      kulup.halftime(s, 'devam');
+      const mood = before.reduce((a, [id, m]) => a + (s.club!.players.find((p) => p.id === id)!.mood - m), 0) / before.length;
+      return { ...L.adj!, mood };
+    };
+    expect(adj(0, 1, 'bastir').att).toBeGreaterThan(0.2);
+    expect(adj(0, 1, 'bastir').pow).toBeGreaterThan(1);
+    expect(adj(2, 0, 'bastir').def).toBeGreaterThan(0.2);
+    expect(adj(2, 0, 'sakin').def).toBeLessThan(0);
+    expect(adj(0, 2, 'sakin').att).toBeLessThan(0);
+    expect(adj(1, 0, 'gurur').mood).toBeGreaterThan(3);
+    expect(adj(1, 0, 'gurur').pow).toBeGreaterThan(1);
+    // sert konuşma: gerideyken bazen tutar, öndeyken çoğu kez kırar
+    let worksBehind = 0, worksAhead = 0;
+    for (let seed = 1; seed <= 80; seed++) {
+      if (adj(0, 1, 'hayal', seed).pow > 1) worksBehind++;
+      if (adj(2, 0, 'hayal', seed).pow > 1) worksAhead++;
+    }
+    expect(worksBehind).toBeGreaterThan(12);
+    expect(worksBehind).toBeLessThan(60);
+    expect(worksAhead).toBeLessThan(worksBehind);
+  });
+});
