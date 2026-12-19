@@ -435,6 +435,64 @@ function FriendlyCard({ onPlay }: { onPlay: () => void }) {
   );
 }
 
+/** Hafta sonu kupası: kura ve tur ağacı */
+function CupCard() {
+  const s = useS();
+  const c = s.club!, k = c.cup;
+  const [open, setOpen] = useState(true);
+  if (!k) {
+    return (
+      <div className="cup off">
+        <Ico icon={Trophy} size={18} />
+        <span><b>Hafta sonu kupası</b><small>Kura ligin {kulup.CUP_DRAW_WEEK}. haftasından sonra çekilir. 8 takım, cumartesi 15:00, tek maç.</small></span>
+      </div>
+    );
+  }
+  const opp = kulup.nextCupOpp(k);
+  const day = k.days[k.round];
+  const when = day === s.day ? 'Bugün' : day === s.day + 1 ? 'Yarın' : `${day}. gün (Cmt)`;
+  const status = k.round >= 3
+    ? (k.teams.find((t) => t.me)?.name === k.champ ? 'Şampiyonsun!' : `Şampiyon: ${k.champ}`)
+    : k.out ? `Elendin · ${kulup.CUP_ROUNDS[k.round]}: ${when}` : `${kulup.CUP_ROUNDS[k.round]}: ${when} 15:00 · ${opp?.name ?? '?'}`;
+  const nm = (i: number) => (k.teams[i].me ? c.name : k.teams[i].name);
+  const cols = [0, 1, 2].map((r) => {
+    const pairs = kulup.pairsOf(k, r);
+    const slots = pairs.length ? pairs : Array.from({ length: 4 >> r }, () => [-1, -1] as [number, number]);
+    return slots.map(([a, b], j) => {
+      const res = k.res[r]?.[j];
+      const row = (i: number, g?: number, p?: number) => (
+        <div className={`ct-row ${i >= 0 && k.teams[i].me ? 'me' : ''} ${res && res.w === i ? 'w' : res ? 'l' : ''}`}>
+          <span>{i < 0 ? '—' : nm(i)}</span>
+          {res && <b>{g}{p !== undefined && <sup>{p}</sup>}</b>}
+        </div>
+      );
+      return <div key={j} className="ct-tie">{row(a, res?.ag, res?.pa)}{row(b, res?.bg, res?.pb)}</div>;
+    });
+  });
+  return (
+    <div className={`cup ${open ? 'open' : ''}`}>
+      <button className="cup-h" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <Ico icon={Trophy} size={18} />
+        <span><b>Hafta sonu kupası</b><small>{status}</small></span>
+        <em className={k.round < 3 && !k.out ? 'on' : ''}>{k.round >= 3 ? 'Bitti' : k.out ? 'Elendi' : 'Sürüyor'}</em>
+      </button>
+      {open && (
+        <>
+          <div className="cup-tree" role="table" aria-label="Kupa tur ağacı">
+            {cols.map((col, r) => (
+              <div key={r} className={`ct-col r${r} ${r === k.round ? 'now' : ''}`}>
+                <small>{kulup.CUP_ROUNDS[r]}</small>
+                <div className="ct-ties">{col}</div>
+              </div>
+            ))}
+          </div>
+          <p className="note">Tarafsız saha, tek maç. Berabere biterse seri penaltı. Tur primi {kulup.CUP_PRIZE.map((x) => money(x * c.tier)).join(' / ')}; final güven getirir, kupa birkaç gün sahaya müşteri çeker. Kupa kartları lige taşınmaz.</p>
+        </>
+      )}
+    </div>
+  );
+}
+
 function LigPane({ onPlay }: { onPlay: () => void }) {
   const s = useS();
   const c = s.club!;
@@ -444,6 +502,7 @@ function LigPane({ onPlay }: { onPlay: () => void }) {
     <>
       <VsCard s={s} c={c} />
       <FriendlyCard onPlay={onPlay} />
+      <CupCard />
       <div className="ch-tiers">
         {kulup.TIERS.map((t, i) => <span key={t} className={i + 1 === c.tier ? 'on' : i + 1 < c.tier ? 'done' : ''}>{TIER_SHORT[i]}</span>)}
       </div>

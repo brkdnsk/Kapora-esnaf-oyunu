@@ -12,6 +12,7 @@ import { finishFriendly } from './hazirlik';
 import { afterMyMatch, endLeagueSeason, LIDER_HOME, nextMatch, weeksOf } from './kulup';
 import { lv } from './tesis';
 import { AN_DAMPEN, applyTalk, planAnlar, startAn } from './kritik';
+import { finishCupMatch, shootoutKick } from './kupa';
 
 export const MAX_SUBS = 3;
 /** Bu kartlar açıkken değişiklik yapılabilir */
@@ -314,6 +315,7 @@ export function substitute(s: GameState, out: string, inn: string) {
 /** Penaltı: yön seçilir, kaleci rastgele atlar */
 export function shootPenalty(s: GameState, dir: 'sol' | 'orta' | 'sag') {
   const c = s.club!, L = ensureLive(c, c.live!);
+  if (L.so) return shootoutKick(s, c, L, dir);
   const keeper = pick(s, ['sol', 'sol', 'orta', 'sag', 'sag'] as const);
   const taker = L.pen!.taker;
   const miss = dir !== 'orta' && rand(s) < 0.1;
@@ -333,6 +335,7 @@ export function shootPenalty(s: GameState, dir: 'sol' | 'orta' | 'sag') {
 
 export function finishLive(s: GameState, c: Club, L: Live) {
   L.t = 90;
+  if (L.cup) { finishCupMatch(s, c, L); return; }
   L.phase = 'bitti';
   add(L, 90, 'bitis', true, `Maç bitti: ${c.name} ${L.gf}-${L.ga} ${L.opp}.`);
   if (L.friendly) { finishFriendly(s, c, L); return; }

@@ -301,6 +301,7 @@ export function LiveMatch() {
           <div className="lb-team"><Crest name={right.name} color={right.color} size={40} /><b>{right.name}</b><Reds n={reds(!L.home)} /></div>
         </div>
         {L.friendly && <span className="fr-tag">Hazırlık maçı · puan yok</span>}
+        {L.cup && <span className="fr-tag cup-tag">Hafta sonu kupası · {kulup.CUP_ROUNDS[L.cup.round]} · tarafsız saha{L.so ? ` · penaltılar ${L.so.me.filter(Boolean).length}-${L.so.op.filter(Boolean).length}` : ''}</span>}
         <div className="live-bar"><i style={{ width: `${(min / 90) * 100}%` }} /></div>
         <div className="live-feed" ref={feed}>
           {shown.map((e, i) => (
@@ -335,7 +336,7 @@ export function LiveMatch() {
 
         {((view && atStop && defId === 'kulup_penalti') || kick) && (
           <div className="live-dec pen">
-            <h3>PENALTI!</h3>
+            <h3>{L.so ? `Seri penaltı · ${L.so.me.length + (kick ? 0 : 1)}. vuruş` : 'PENALTI!'}</h3>
             <p>{kick ? 'Vuruyor...' : view?.text}</p>
             <div className="pen-goal">
               <svg viewBox="0 0 300 120" aria-hidden>
@@ -373,7 +374,7 @@ export function LiveMatch() {
           )}
           {atStop && L.phase === 'bitti' && !view && !busy && (
             <button className="btn primary big" onClick={() => dispatch({ type: 'CLUB_LIVE_SEEN' })}>
-              {score[0] > score[1] ? 'Kazandık! Devam' : score[0] === score[1] ? 'Berabere. Devam' : 'Olsun, devam'}
+              {L.so ? (L.so.me.filter(Boolean).length > L.so.op.filter(Boolean).length ? 'Penaltılarla tur bizim! Devam' : 'Penaltılarda elendik. Devam') : score[0] > score[1] ? 'Kazandık! Devam' : score[0] === score[1] ? 'Berabere. Devam' : 'Olsun, devam'}
             </button>
           )}
         </div>

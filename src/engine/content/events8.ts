@@ -137,6 +137,16 @@ export const GROWTH_EVENTS: EventDef[] = [
     ],
   },
   {
+    id: 'kupa_kura',
+    tag: 'saha',
+    icon: '🏆',
+    title: () => 'Hafta sonu kupası: kura çekildi',
+    text: (c, s) => `Federasyondan telefon: "${s.club?.name} kupada! Sekiz takım, tek maç eleme, cumartesi ${s.day + 1 === c.day ? 'yarın' : 'günleri'} 15:00, ilçe stadında. Çeyrek finalde rakibiniz ${c.opp}. Berabere biterse uzatma yok, direkt penaltı."`,
+    choices: () => [
+      { label: 'Kupayı alacağız', hint: 'Her tur prim; final güven getirir, kupa sahaya müşteri çeker. Ağaç: Kulüp > Lig', apply: (s) => { log(s, 'Soyunma odasına kupa fotoğrafı asıldı.', 'info'); } },
+    ],
+  },
+  {
     id: 'kulup_teklif',
     tag: 'saha',
     icon: '📝',
