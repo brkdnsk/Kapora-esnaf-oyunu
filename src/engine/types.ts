@@ -144,8 +144,10 @@ export interface Club {
   captain?: string;
   /** Süren transfer pazarlığı */
   neg?: TransferNeg;
+  /** Hafta sonu kupası */
+  cup?: ClubCup;
 }
-export interface LiveEvent { min: number; kind: 'gol' | 'kacti' | 'kurtaris' | 'kart' | 'penalti' | 'devre' | 'bitis' | 'kenar' | 'kirmizi' | 'sakat' | 'degisiklik'; me: boolean; text: string; /** Golü atan, kartı gören */ who?: string }
+export interface LiveEvent { min: number; kind: 'gol' | 'kacti' | 'kurtaris' | 'kart' | 'penalti' | 'devre' | 'bitis' | 'kenar' | 'kirmizi' | 'sakat' | 'degisiklik' | 'an'; me: boolean; text: string; /** Golü atan, kartı gören */ who?: string }
 export interface LiveMatch {
   day: number;
   opp: string;
@@ -153,7 +155,7 @@ export interface LiveMatch {
   gf: number;
   ga: number;
   events: LiveEvent[];
-  phase: 'ilk' | 'devre' | 'penalti' | 'olay' | 'bitti';
+  phase: 'ilk' | 'devre' | 'penalti' | 'olay' | 'an' | 'frikik' | 'bitti';
   /** Oynanan dakika (eski kayıtta yok: maç baştan sona oynanmıştı) */
   t?: number;
   /** Sahadakiler, yuva sırasıyla; red: atıldı, yeri boş kalır; fresh: ikinci yarıda girdi */
@@ -180,7 +182,48 @@ export interface LiveMatch {
   /** 2. yarıda penaltı dakikası ve kalan yarının ayarı */
   pen?: { min: number; taker: string };
   ht?: 'devam' | 'hucum' | 'kapan' | 'moral';
+  /** Devre arası konuşması (karttan önce seçilir) */
+  talk?: HalfTalk;
+  /** Kritik anların dakikası ve yönü (maç başında çekilir) */
+  anlar?: { min: number; side: 'hucum' | 'savunma' }[];
+  /** Süren kritik an: durum, oyuncu, varsayılan seçim */
+  an?: KritikAn;
+  /** Kupa maçı: tur (0 çeyrek, 1 yarı, 2 final); tarafsız sahada oynanır */
+  cup?: { round: number };
+  /** Kupada seri penaltılar: atılan vuruşlar (true gol) */
+  so?: { me: boolean[]; op: boolean[] };
   seen?: boolean;
+}
+export type HalfTalk = 'bastir' | 'sakin' | 'gurur' | 'hayal';
+export interface KritikAn {
+  min: number;
+  side: 'hucum' | 'savunma';
+  /** Durum: hücumda birebir/kalabalik/kanat, savunmada kontra/orta/birebir */
+  sit: string;
+  /** Pozisyondaki bizim oyuncu */
+  who: string;
+  /** Karar verilmezse seçilen */
+  def: number;
+  /** Son kararın sonucu (arayüz animasyonu için) */
+  res?: 'gol' | 'kacti' | 'kurtardi' | 'yedik' | 'penalti' | 'frikik' | 'kart';
+  pick?: number;
+}
+export interface ClubCup {
+  /** Kulübün kaçıncı sezonunda çekildi */
+  season: number;
+  /** Kura sırası: (0,1) (2,3) (4,5) (6,7) çeyrek final eşleşmeleri */
+  teams: { name: string; power: number; me?: boolean }[];
+  /** Her turun maç sonuçları: kazananın kura indeksi, skor, varsa penaltılar */
+  res: { a: number; b: number; ag: number; bg: number; pa?: number; pb?: number; w: number }[][];
+  /** Turların oynanacağı günler (cumartesi) */
+  days: number[];
+  /** Kaçıncı turda (3: bitti) */
+  round: number;
+  out?: boolean;
+  champ?: string;
+  /** Kupa başarısının saha talebine etkisi */
+  buzzUntil?: number;
+  buzzMul?: number;
 }
 
 export interface Team {

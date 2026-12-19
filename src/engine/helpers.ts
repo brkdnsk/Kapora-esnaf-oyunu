@@ -33,7 +33,7 @@ let preQueue: ((s: GameState) => void) | null = null;
 export const setPreQueue = (f: (s: GameState) => void) => { preQueue = f; };
 
 /** Bekletilmeden açılan kartlar: oyunun gidişini hemen değiştirenler */
-const URGENT = new Set(['senet_odenemedi', 'kulup_devre', 'kulup_penalti', 'kulup_olay']);
+const URGENT = new Set(['senet_odenemedi', 'kulup_devre', 'kulup_penalti', 'kulup_olay', 'kulup_an', 'kulup_frikik']);
 /** Bir kart kapandıktan sonra sıradaki için bekleme (oyun dakikası) */
 export const CARD_REST = 30;
 

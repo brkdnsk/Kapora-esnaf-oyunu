@@ -15,6 +15,7 @@ export * from './kadro';
 export * from './antrenman';
 export * from './mac';
 export * from './hazirlik';
+export * from './kritik';
 import { ek } from '../tr';
 
 export const TIERS = ['Mahalle Ligi', 'İlçe Ligi', 'Amatör Süper Lig', 'Bölgesel Amatör Lig', '3. Lig'];

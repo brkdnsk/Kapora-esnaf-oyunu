@@ -6,7 +6,7 @@ import { chance, rand } from '../rng';
 import type { GameState, Team } from '../types';
 import { planTournament, TOURNAMENT_COST } from '../systems/gunduz';
 import { lv } from '../systems/tesis';
-import { acceptOffer, halftime, resumeOlay, sellFee, shootPenalty, toggleList } from '../systems/kulup';
+import { acceptOffer, AN_CHOICES, halftime, resolveAn, resumeOlay, sellFee, shootFreeKick, shootPenalty, SITS, toggleList } from '../systems/kulup';
 import { branchById } from '../systems/sube';
 
 /** Kaptanların küçük ricaları: yerine getirilen takım sahaya daha sıkı bağlanır */
@@ -115,6 +115,26 @@ export const GROWTH_EVENTS: EventDef[] = [
       { label: 'Aynen devam', hint: 'Plan değişmesin.', apply: (s) => { resumeOlay(s, 'devam'); } },
       { label: 'Geriye yaslan', hint: 'Gol yemek zorlaşır, atmak da.', apply: (s) => { resumeOlay(s, 'kapan'); } },
       { label: 'Hücuma kalk', hint: 'Riskli ama gol lazımsa.', apply: (s) => { resumeOlay(s, 'hucum'); } },
+    ],
+  },
+  {
+    id: 'kulup_an',
+    tag: 'saha',
+    icon: '⚡',
+    title: (c) => `${c.min}. dakika: kritik an`,
+    text: (c) => SITS[c.side as 'hucum' | 'savunma'][c.sit]?.text(c.name) ?? 'Top bizde!',
+    choices: (c) => AN_CHOICES[c.side as 'hucum' | 'savunma'].map((ch, i) => ({ label: ch.label, hint: ch.hint, apply: (s: GameState) => { resolveAn(s, i); } })),
+  },
+  {
+    id: 'kulup_frikik',
+    tag: 'saha',
+    icon: '🎯',
+    title: () => 'Frikik!',
+    text: (c) => `${c.taker} topun başında, önünde dört kişilik baraj.`,
+    choices: () => [
+      { label: 'Köşeye kıvır', hint: 'Tam isabet: barajın üstünden, kalecinin uzağına.', apply: (s) => { shootFreeKick(s, 0); } },
+      { label: 'Çerçeveye vur', hint: 'Kaleyi bulur, kaleci yakalayabilir.', apply: (s) => { shootFreeKick(s, 1); } },
+      { label: 'Baraja vur', hint: 'Kötü vuruş.', apply: (s) => { shootFreeKick(s, 2); } },
     ],
   },
   {
