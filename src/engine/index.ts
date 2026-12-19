@@ -1,7 +1,8 @@
 export * from './types';
 export * from './constants';
 export * from './format';
-export { newGame, upgradeSave } from './state';
+export { newGame, relocate, upgradeSave } from './state';
+export * as tasinma from './systems/tasinma';
 export { step, type Action } from './reducer';
 export { getEventView, type EventView } from './events';
 export * as pitch from './systems/pitch';

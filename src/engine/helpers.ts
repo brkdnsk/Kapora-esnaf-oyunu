@@ -15,7 +15,8 @@ export function log(s: GameState, text: string, tone: Tone = 'info') {
   if (s.log.length > 120) s.log.splice(0, s.log.length - 120);
 }
 
-export const adjTrust = (s: GameState, d: number) => (s.trust = clamp(s.trust + d, 0, 100));
+/** Yeni Bulvar'da (semt kuralı) güven değişimi 1,5 kat */
+export const adjTrust = (s: GameState, d: number) => (s.trust = clamp(s.trust + d * (s.district === 'bulvar' ? 1.5 : 1), 0, 100));
 export const adjSat = (s: GameState, d: number) => (s.satisfaction = clamp(s.satisfaction + d, 0, 100));
 
 /** Sahanın adı: harf, rakam ve boşluk; en çok 22 karakter */

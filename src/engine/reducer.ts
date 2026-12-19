@@ -30,7 +30,8 @@ import * as malzeme from './systems/malzeme';
 import type { GearId } from './systems/malzeme';
 import type { AnlikId } from './systems/anlik';
 import * as koleksiyon from './systems/koleksiyon';
-import { canMaintain, canUpgrade, doMaintain, doUpgrade, PRICE_MAX, PRICE_MIN } from './systems/pitch';
+import { canMaintain, canUpgrade, doMaintain, doUpgrade } from './systems/pitch';
+import * as tasinma from './systems/tasinma';
 import * as kantin from './systems/kantin';
 import * as abone from './systems/abone';
 import * as cosku from './systems/cosku';
@@ -267,7 +268,7 @@ function stepInner(prev: GameState, action: Action): GameState {
       advance(s, DAY_END - s.minute, true);
       break;
     case 'SET_PRICE':
-      s.pitch.basePrice = Math.max(PRICE_MIN, Math.min(PRICE_MAX, Math.round(action.price / 100) * 100));
+      s.pitch.basePrice = Math.max(tasinma.priceMin(s), Math.min(tasinma.priceMax(s), Math.round(action.price / 100) * 100));
       for (const sl of s.pitch.slots) if (sl.status === 'bos') sl.price = s.pitch.basePrice;
       break;
     case 'CHEER':

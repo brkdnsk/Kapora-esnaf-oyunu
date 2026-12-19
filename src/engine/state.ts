@@ -6,7 +6,8 @@ import { rollWeek } from './systems/sonsuz';
 import { log } from './helpers';
 import { money } from './format';
 import { DIFFICULTY, type Difficulty } from './difficulty';
-import type { GameState, Team } from './types';
+import type { GameState, Legacy, Team } from './types';
+import { applyLegacy, buildLegacy, DISTRICTS, relocateSeed } from './systems/tasinma';
 import { emptySlot, generateSlots } from './systems/pitch';
 import { addNote, netWorth } from './systems/finance';
 import { initMarket } from './systems/market';
@@ -27,7 +28,7 @@ function regularTeams(): Team[] {
   ];
 }
 
-export function newGame(seed = Math.floor(Math.random() * 1e9), difficulty: Difficulty = 'normal', partner = 'Elif', perks: string[] = [], _endless = true): GameState {
+export function newGame(seed = Math.floor(Math.random() * 1e9), difficulty: Difficulty = 'normal', partner = 'Elif', perks: string[] = [], _endless = true, miras?: Legacy): GameState {
   const D = DIFFICULTY[difficulty];
   const s: GameState = {
     version: 3,
@@ -119,12 +120,14 @@ export function newGame(seed = Math.floor(Math.random() * 1e9), difficulty: Diff
   ];
   ensureTeams(s);
   applyPerks(s, perks);
+  if (miras) applyLegacy(s, miras);
   generateSlots(s);
   galleryMorning(s);
   rollJobs(s);
   s.life = { partner, huzur: 55, stage: 'yok', loveDay: 2, lastDay: 0, kerem: null, done: [] };
   s.dayStartNet = Math.round(netWorth(s));
-  log(s, 'Dükkanın kepengini açtın. Kolay gelsin.', 'info');
+  if (miras) log(s, `${DISTRICTS[miras.to].name}: yeni semt, yeni kepenk. ${DISTRICTS[miras.to].rule}`, 'info');
+  else log(s, 'Dükkanın kepengini açtın. Kolay gelsin.', 'info');
   log(s, `İlk senet ${s.ledger.notes[0].dueDay}. gün: Lastikçi Rıza, ${money(s.ledger.notes[0].amount)}.`, 'warn');
   // Oyun 30. günde bitmez: bölümler hedef, her 30 günde yeni mevsim ve senetler, her hafta üç hedef
   s.endless = true;
@@ -132,6 +135,15 @@ export function newGame(seed = Math.floor(Math.random() * 1e9), difficulty: Diff
   s.seasonTarget = 0;
   rollWeek(s);
   return s;
+}
+
+/**
+ * Tesisi sat, yeni semtte baştan kur: rütbe, dükkânlar ve para kalır; yanına yalnızca küçük miras geçer.
+ * capital=true: küçük sermaye ve 1 sadık takım; false: 2 sadık takım. perks: Usta defterinin avantajları.
+ */
+export function relocate(prev: GameState, capital: boolean, perks: string[] = []): GameState {
+  const L = buildLegacy(prev, capital);
+  return newGame(relocateSeed(prev), prev.difficulty ?? 'normal', prev.life?.partner ?? 'Elif', perks, true, L);
 }
 
 /**

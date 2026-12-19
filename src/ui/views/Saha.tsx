@@ -1,5 +1,5 @@
 import { NameCard } from '../SahaAdi';
-import { career, clock, gunduz, hourLabel, kompleks, kulup, lig, money, moneyShort, pitch, sube, tesis, weekday, malzeme } from '../../engine';
+import { career, clock, gunduz, hourLabel, kompleks, kulup, lig, money, moneyShort, pitch, sube, tesis, weekday, malzeme, tasinma } from '../../engine';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Building2, CircleCheck, ClipboardList, Lock, Settings2, Shield, Trophy, Warehouse, X } from 'lucide-react';
 import { PitchScene } from '../Scene';
@@ -97,8 +97,8 @@ function PriceEstimate() {
   const s = useS();
   const p = s.pitch.basePrice;
   const e = pitch.estimate(s, p);
-  const lo = pitch.estimate(s, Math.max(pitch.PRICE_MIN, p - 200));
-  const hi = pitch.estimate(s, Math.min(pitch.PRICE_MAX, p + 200));
+  const lo = pitch.estimate(s, Math.max(tasinma.priceMin(s), p - 200));
+  const hi = pitch.estimate(s, Math.min(tasinma.priceMax(s), p + 200));
   const pct = (x: number) => `%${Math.round(x * 100)}`;
   const over = Math.max(0, p / 2500 - 1) * 40 - Math.max(0, pitch.quality(s) - 50) * 0.5;
   return (
@@ -124,12 +124,12 @@ function PriceControl() {
   return (
     <Card title="Saatlik ücret" right={<small className="muted">Yeni rezervasyonlara uygulanır</small>}>
       <div className="stepper">
-        <Btn onClick={() => set(p - 100)} disabled={p <= pitch.PRICE_MIN}>−100</Btn>
+        <Btn onClick={() => set(p - 100)} disabled={p <= tasinma.priceMin(s)}>−100</Btn>
         <div className="stepper-v">
           <b>{money(p)}</b>
           <small>{p < 2300 ? 'Ucuz, çok arar' : p > 3000 ? 'Pahalı, az arar' : 'Piyasa fiyatı'}</small>
         </div>
-        <Btn onClick={() => set(p + 100)} disabled={p >= pitch.PRICE_MAX}>+100</Btn>
+        <Btn onClick={() => set(p + 100)} disabled={p >= tasinma.priceMax(s)}>+100</Btn>
       </div>
       <PriceEstimate />
       <h4 className="mini-h">Telefonla gelen rezervasyonlar</h4>

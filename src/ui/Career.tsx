@@ -6,6 +6,7 @@ import { Ico } from './icons';
 import { DolapSheet } from './Dolap';
 import { buzz, sfx } from './sfx';
 import { useGame, useS } from './store';
+import { DistrictSection } from './Tasinma';
 
 /** Üst barda rütbe ve bir sonrakine ilerleme; dokununca kariyer ekranı */
 export function RankStrip() {
@@ -296,6 +297,7 @@ export function CareerSheet() {
         </div>
         <h4 className="sec">Bölümler</h4>
         <CareerRoad s={s} />
+        <DistrictSection s={s} />
         <h4 className="sec">Yol haritası: neler açılacak</h4>
         <Unlocks s={s} />
         <p className="note">Puan: araç sat (kârına göre daha çok), araç al, dükkân aç, günün işlerini bitir, bölüm kazan.</p>

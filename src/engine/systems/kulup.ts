@@ -4,6 +4,7 @@
  * Kadro, maaş, moral, sakatlık, transfer pazarı ve taktik var.
  */
 import { money } from '../format';
+import { districtOf } from './tasinma';
 import { addCash, adjTrust, clamp, log, queueEvent, uid, weekday } from '../helpers';
 import { pick, rand, randInt, randRange } from '../rng';
 import type { Club, ClubKit, ClubMatch, GameState, LeagueTeam, LiveMatch, Player } from '../types';
@@ -173,7 +174,7 @@ function rivals(s: GameState, tier: number, myName: string): LeagueTeam[] {
     if (used.has(first)) continue;
     used.add(first);
     const n = `${first} ${pick(s, RIVAL_B)}`;
-    out.push({ name: n, power: Math.round(tierBase(tier) + randRange(s, -6, 7)), pts: 0, gf: 0, ga: 0, played: 0 });
+    out.push({ name: n, power: Math.round(tierBase(tier) + districtOf(s).rival + randRange(s, -6, 7)), pts: 0, gf: 0, ga: 0, played: 0 });
   }
   return out;
 }
@@ -249,6 +250,9 @@ export function foundClub(s: GameState, name: string, color: string) {
     history: [],
     formation: '4-4-2',
   };
+  // önceki semtten gelen kulüp: aynı adla kurulursa forması ve arması da gelir
+  const pre = s.clubPreset;
+  if (pre?.kit && pre.name === c.name) c.kit = { ...pre.kit };
   ensureNumbers(c);
   newLeague(s, c);
   s.club = c;

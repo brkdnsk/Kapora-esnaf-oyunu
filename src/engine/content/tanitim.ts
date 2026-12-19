@@ -7,7 +7,8 @@ import { clubLocked } from '../systems/kulup';
 import { LIG_COST, LIG_MIN_DAY } from '../systems/lig';
 import { MEVSIM, mevsimOf } from '../systems/mevsim';
 import { branchLocked } from '../systems/sube';
-import { chapterOf } from '../systems/career';
+import { chapterNo, chapterOf } from '../systems/career';
+import { nextDistrict, RELOCATE_FROM_CHAPTER } from '../systems/tasinma';
 
 /**
  * Yeni özellik tanıtımları: bir özellik ilk açıldığı sabah tek seferlik kısa kart.
@@ -78,7 +79,14 @@ const BOLUM: EventDef = {
       ? `Dayının borç batağındaki dükkânını çarşının en büyük işine çevirdin. Net durumun ${money(c.nw)}. Kariyer tamam; bundan sonrası rekor: ${next.goal}`
       : `Dayın sırtını sıvazladı: "Aferin yeğenim." Net durumun ${money(c.nw)}. Hediye ${money(c.bonus)} ve bir sandık. Sıradaki hedef: ${next.title}. ${next.goal}`;
   },
-  choices: () => [{ label: 'Devam', apply: () => {} }],
+  // iki bölümden sonra: tesisi satıp yeni semtte baştan kurma seçeneği (arayüz taşınma ekranını açar)
+  choices: (_c, s) => {
+    const nx = nextDistrict(s);
+    return [
+      { label: 'Devam', apply: () => {} },
+      ...(nx && chapterNo(s) >= RELOCATE_FROM_CHAPTER ? [{ label: `Tesisi sat, yeni semtte baştan kur: ${nx.name}`, hint: 'Seçenekleri gösterir; karar sende', apply: () => {} }] : []),
+    ];
+  },
 };
 
 export const TANITIM_EVENTS: EventDef[] = [BOLUM, ...INTROS.map((it): EventDef => ({

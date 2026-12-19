@@ -122,7 +122,7 @@ export const TUTORIAL_JOBS: Record<number, Job[]> = {
     { kind: 'plusDay', target: 1, done: false, tip: 'Günü artıda kapat; senet günü yaklaşıyor.' },
   ],
 };
-export const isTutorialDay = (s: GameState) => (s.season ?? 1) === 1 && (s.chapter ?? 1) === 1 && !!TUTORIAL_JOBS[s.day];
+export const isTutorialDay = (s: GameState) => !s.district && (s.season ?? 1) === 1 && (s.chapter ?? 1) === 1 && !!TUTORIAL_JOBS[s.day];
 /** Gün sonunda değerlendirilen işler */
 const AT_CLOSE: JobKind[] = ['plusDay', 'cashAbove'];
 

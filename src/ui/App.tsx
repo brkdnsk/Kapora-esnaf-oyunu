@@ -16,6 +16,7 @@ import { KasaView } from './views/Kasa';
 import { IslerView } from './views/Isler';
 import { EkipView } from './views/Ekip';
 import { DayReportSheet, EndScreen, EventSheet } from './Sheets';
+import { RelocateSheet } from './Tasinma';
 import { NegotiationSheet } from './Negotiation';
 import { HelpSheet } from './Help';
 import { CareerSheet, GoalStrip, RankStrip, RankUpSheet } from './Career';
@@ -32,7 +33,7 @@ function useTicker() {
   const speed = useGame((x) => x.speed);
   const ff = useGame((x) => x.ff);
   const dispatch = useGame((x) => x.dispatch);
-  const paused = useGame((x) => x.menu || x.welcome || !!x.ask || x.careerOpen || x.lifeOpen || x.tezgahOpen || !!x.miniOpen || x.rankUp !== null || x.rehber !== null || x.tip !== null);
+  const paused = useGame((x) => x.menu || x.welcome || !!x.ask || x.careerOpen || x.relocateOpen || x.lifeOpen || x.tezgahOpen || !!x.miniOpen || x.rankUp !== null || x.rehber !== null || x.tip !== null);
   const [hidden, setHidden] = useState(document.hidden);
   useEffect(() => {
     const on = () => setHidden(document.hidden);
@@ -317,6 +318,7 @@ function Game() {
   const menu = useGame((x) => x.menu);
   const welcome = useGame((x) => x.welcome);
   const careerOpen = useGame((x) => x.careerOpen);
+  const relocateOpen = useGame((x) => x.relocateOpen);
   const lifeOpen = useGame((x) => x.lifeOpen);
   const tezgahOpen = useGame((x) => x.tezgahOpen);
   return (
@@ -341,6 +343,7 @@ function Game() {
       {menu && <MenuSheet />}
       {welcome && !menu && <WelcomeBack />}
       {careerOpen && <CareerSheet />}
+      {relocateOpen && <RelocateSheet />}
       {lifeOpen && <LifeSheet />}
       <RankUpSheet />
       {tezgahOpen && <TezgahGame />}
@@ -353,6 +356,7 @@ function Game() {
 }
 
 export default function App() {
-  const has = useGame((x) => !!x.state);
-  return <div className="phone">{has ? <Game /> : <Intro />}</div>;
+  // taşınınca yeni oyun: ekran baştan kurulur (kasa eski rakamdan akmasın)
+  const seed = useGame((x) => x.state?.seed);
+  return <div className="phone">{seed !== undefined ? <Game key={seed} /> : <Intro />}</div>;
 }

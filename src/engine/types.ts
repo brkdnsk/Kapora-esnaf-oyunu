@@ -243,6 +243,8 @@ export interface Team {
   played?: number;
   /** Lig gücü 40..90 */
   str?: number;
+  /** Önceki semtten seninle gelen sadık takım: geldiği semt */
+  loyal?: DistrictId;
   /** Üst üste yenilgi (+) ya da galibiyet (-) serisi */
   run?: number;
   /** Küsüp gittiği gün: bir süre sonra geri dönebilir */
@@ -597,6 +599,14 @@ export interface GameState {
     /** Günün üç işi tamamlandığında işaretlenen gün */
     allDay?: number;
   };
+  /** Hangi semtte (eski kayıtlarda yok: Eski Çarşı) */
+  district?: DistrictId;
+  /** Önceki semtler: taşınırken yazılır */
+  districtLog?: DistrictRecord[];
+  /** Bu semte gelirken yanında getirdiklerin (ekranda gösterilir) */
+  legacy?: { from: DistrictId; trust: number; capital: number; teams: string[]; club?: string };
+  /** Kulüp kurulurken önerilecek ad, renk ve arma (önceki semtten) */
+  clubPreset?: { name: string; color: string; kit?: ClubKit };
   /** Yeni yapı: oyun 30. günde bitmez, yalnızca batınca biter; her hafta 3 hedef (eski kayıtlarda yok) */
   endless?: boolean;
   /** Şu anki bölüm hedefi (1'den başlar) */
@@ -629,4 +639,18 @@ export interface Lig {
   earn?: Money;
   /** Şampiyonluk sonrası saha talebi artışı bu güne kadar */
   buzzUntil?: number;
+}
+
+export type DistrictId = 'carsi' | 'istasyon' | 'bag' | 'bulvar';
+export interface DistrictRecord { district: DistrictId; days: number; chapters: number; net: Money; rank: string; club?: string; tier?: number }
+/** Taşınırken yeni oyuna geçen miras */
+export interface Legacy {
+  from: DistrictId;
+  to: DistrictId;
+  trust: number;
+  capital: Money;
+  teams: Team[];
+  club?: { name: string; color: string; kit?: ClubKit };
+  history: DistrictRecord[];
+  sahaAdi?: string;
 }

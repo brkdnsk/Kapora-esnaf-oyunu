@@ -1,5 +1,5 @@
-import { ajanda, career, DIFFICULTY, finance, getEventView, hourLabel, life, lig, money, moneyShort, signedMoney, sonsuz, type GameState, type TxCategory } from '../engine';
-import { ArrowRight, Building2, CarFront, Gift, Heart, Home, Infinity as InfinityIco, Medal, Shield, Share2, Smile, Sun, TrendingDown, Trophy, Users, type LucideIcon, PhoneMissed, Lightbulb, UserX } from 'lucide-react';
+import { ajanda, tasinma, career, DIFFICULTY, finance, getEventView, hourLabel, life, lig, money, moneyShort, signedMoney, sonsuz, type GameState, type TxCategory } from '../engine';
+import { ArrowRight, Building2, CarFront, Gift, Heart, Home, Infinity as InfinityIco, Medal, Shield, Share2, Smile, Sun, TrendingDown, Trophy, Users, type LucideIcon, PhoneMissed, Lightbulb, UserX, MapPin } from 'lucide-react';
 import { eventIcon, Ico } from './icons';
 import { Btn, useTween } from './common';
 import { sfx } from './sfx';
@@ -256,7 +256,7 @@ function LifeStory({ s }: { s: GameState }) {
 
 export function EndScreen() {
   const s = useS();
-  const { newGame, quit, dispatch, newRecord, notify, defterGain } = useGame();
+  const { newGame, quit, dispatch, newRecord, notify, defterGain, setRelocate } = useGame();
   const o = s.outcome!;
   const nextSn = finance.season(s) + 1;
   return (
@@ -282,6 +282,9 @@ export function EndScreen() {
             <Btn kind="primary big" onClick={() => dispatch({ type: 'CONTINUE_SEASON' })}>{`${nextSn}. bölüme geç`} <Ico icon={ArrowRight} /></Btn>
             <p className="note center">Dükkânların, paran ve rütben seninle. Yeni senetler gelir, kira zamlanır. Sıradaki bölüm: {career.chapterOf(nextSn).goal}</p>
           </>
+        )}
+        {o.won && tasinma.canRelocate(s) && (
+          <Btn kind="ghost" onClick={() => setRelocate(true)}><Ico icon={MapPin} size={16} /> Tesisi sat, yeni semtte baştan kur</Btn>
         )}
         <Btn kind="ghost" onClick={() => void share(s, notify)}><Ico icon={Share2} size={16} /> Hikâye kartını paylaş</Btn>
         {!o.won && <p className="note center">{s.day} gün ayakta kaldın. Emeğin boşa gitmedi: ana menüdeki Usta defterinden kalıcı avantaj alabilirsin.</p>}
