@@ -38,19 +38,19 @@ export const DISTRICTS: Record<DistrictId, DistrictDef> = {
   istasyon: {
     id: 'istasyon', name: 'İstasyon Mahallesi', pitch: 'Tren yolunun dibinde, işten çıkan kalabalık. Kira da fiyat da çarşının üstünde.',
     rule: 'Yolcu kalabalığı: hafta içi akşam talebi %15 fazla, hafta sonu %15 az.',
-    rent: 1.3, price: 1.2, demand: 1.06, debt: 1.25, buyer: 1.05, rival: 4,
+    rent: 1.25, price: 1.2, demand: 1.06, debt: 1.13, buyer: 1.05, rival: 4,
     regulars: [['Makasçılar SK', 'Rasim'], ['Gişe Gücü', 'Nazlı'], ['Peronspor', 'Ufuk'], ['Vardiya FK', 'Sedat Abi'], ['Kondüktörler', 'İlyas']],
   },
   bag: {
     id: 'bag', name: 'Bağevleri Sitesi', pitch: 'Bahçeli siteler, titiz sakinler. Para bol, sabır az.',
     rule: 'Site yönetimi: 23:00 maçı yok (gürültü yasağı), ama kantin cirosu %30 fazla.',
-    rent: 1.6, price: 1.4, demand: 1.1, debt: 1.5, buyer: 1.1, rival: 8,
+    rent: 1.45, price: 1.35, demand: 1.1, debt: 1.17, buyer: 1.1, rival: 8,
     regulars: [['Site Yönetimi FK', 'Ahmet Bey'], ['Bağ Kartalları', 'Deniz'], ['Havuzbaşı SK', 'Serkan'], ['Doktorlar Birliği', 'Dr. Aslı'], ['Villa United', 'Mert']],
   },
   bulvar: {
     id: 'bulvar', name: 'Yeni Bulvar', pitch: 'Şehrin vitrini: pahalı kira, en yüksek fiyat, en sert rakip.',
     rule: 'Göz önündesin: esnaf güveninde her kazanç da her kayıp da 1,5 kat.',
-    rent: 2, price: 1.6, demand: 1.14, debt: 1.8, buyer: 1.2, rival: 12,
+    rent: 1.7, price: 1.5, demand: 1.14, debt: 1.26, buyer: 1.15, rival: 12,
     regulars: [['Plaza Spor', 'Can'], ['Bulvar Gençlik', 'Efe'], ['Avukatlar FK', 'Av. Zeynep'], ['Reklamcılar United', 'Tolga'], ['Borsa Gücü', 'Kaan']],
   },
 };

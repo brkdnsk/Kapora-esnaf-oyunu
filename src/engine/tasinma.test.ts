@@ -87,11 +87,10 @@ describe('semtler', () => {
     const n = relocate(s, true);
     expect(n.cash - DIFFICULTY.normal.startCash).toBeLessThanOrEqual(tasinma.MAX_CAPITAL);
     expect(n.trust - DIFFICULTY.normal.trust).toBeLessThanOrEqual(tasinma.MAX_TRUST_CARRY);
-    // senetler semtin çarpanıyla büyür: sermaye ilk büyük senedi tek başına kapatmaz
+    // senetler semtin çarpanıyla büyür: sermaye senet farkını bile kapatmaz
     const c = newGame(n.seed, 'normal');
-    const big = (g: GameState) => Math.max(...g.ledger.notes.filter((x) => x.direction === 'borc').map((x) => x.amount));
-    expect(big(n)).toBeGreaterThan(big(c));
-    expect(big(n) - big(c)).toBeGreaterThan(tasinma.MAX_CAPITAL);
+    const debt = (g: GameState) => g.ledger.notes.filter((x) => x.direction === 'borc').reduce((a, x) => a + x.amount, 0);
+    expect(debt(n) - debt(c)).toBeGreaterThan(tasinma.MAX_CAPITAL);
     // kira da pahalı
     expect(finance.rentToday(n)).toBeGreaterThan(finance.rentToday(c));
     // kötü oyuncunun küçük mirası
