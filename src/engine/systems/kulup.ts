@@ -4,6 +4,7 @@
  * Kadro, maaş, moral, sakatlık, transfer pazarı ve taktik var.
  */
 import { money } from '../format';
+import { districtOf } from './tasinma';
 import { addCash, adjTrust, clamp, log, queueEvent, uid, weekday } from '../helpers';
 import { pick, rand, randInt, randRange } from '../rng';
 import type { Club, ClubKit, ClubMatch, GameState, LeagueTeam, LiveMatch, Player } from '../types';
@@ -15,6 +16,9 @@ export * from './kadro';
 export * from './antrenman';
 export * from './mac';
 export * from './hazirlik';
+export * from './kritik';
+export * from './kupa';
+import { cupDailyClose, cupHourly } from './kupa';
 import { ek } from '../tr';
 
 export const TIERS = ['Mahalle Ligi', 'İlçe Ligi', 'Amatör Süper Lig', 'Bölgesel Amatör Lig', '3. Lig'];
@@ -97,6 +101,7 @@ export function renameClub(s: GameState, name: string) {
   const old = c.name;
   for (const t of c.table) if (t.name === old) t.name = n;
   for (const f of c.fixtures) { if (f.home === old) f.home = n; if (f.away === old) f.away = n; }
+  for (const t of c.cup?.teams ?? []) if (t.me) t.name = n;
   c.name = n;
 }
 export function setKit(s: GameState, k: Partial<ClubKit>) {
@@ -137,8 +142,8 @@ export const COLORS = ['#f3c94b', '#ff6355', '#5fb3ff', '#44d27a', '#b18cff', '#
 
 const FIRST = ['Ahmet', 'Mehmet', 'Can', 'Burak', 'Emre', 'Oğuz', 'Kaan', 'Yusuf', 'Efe', 'Arda', 'Mert', 'Kerem', 'Umut', 'Deniz', 'Baran', 'Eren', 'Furkan', 'Halil', 'İsmail', 'Recep', 'Sami', 'Tuna', 'Volkan', 'Yiğit', 'Cenk', 'Doruk', 'Ferdi', 'Gökay', 'Hasan', 'Onur'];
 const LAST = ['Yılmaz', 'Kaya', 'Demir', 'Şahin', 'Çelik', 'Aydın', 'Öztürk', 'Arslan', 'Doğan', 'Kılıç', 'Aslan', 'Çetin', 'Kara', 'Koç', 'Kurt', 'Özdemir', 'Polat', 'Tekin', 'Uçar', 'Erdem'];
-const RIVAL_A = ['Yeşilova', 'Gültepe', 'Karşıyaka', 'Esentepe', 'Bahçelievler', 'Tepebaşı', 'Ulus', 'Çamlık', 'Kocatepe', 'Fevzipaşa', 'Hürriyet', 'Kurtuluş', 'Barbaros', 'Cumhuriyet', 'Akdeniz', 'Sakarya'];
-const RIVAL_B = ['Spor', 'Gençlik', 'FK', 'Belediyespor', 'Gücü', 'İdman Yurdu', 'SK'];
+export const RIVAL_A = ['Yeşilova', 'Gültepe', 'Karşıyaka', 'Esentepe', 'Bahçelievler', 'Tepebaşı', 'Ulus', 'Çamlık', 'Kocatepe', 'Fevzipaşa', 'Hürriyet', 'Kurtuluş', 'Barbaros', 'Cumhuriyet', 'Akdeniz', 'Sakarya'];
+export const RIVAL_B = ['Spor', 'Gençlik', 'FK', 'Belediyespor', 'Gücü', 'İdman Yurdu', 'SK'];
 
 export const tierBase = (tier: number) => 38 + (tier - 1) * 9;
 export const club = (s: GameState) => s.club;
@@ -169,7 +174,7 @@ function rivals(s: GameState, tier: number, myName: string): LeagueTeam[] {
     if (used.has(first)) continue;
     used.add(first);
     const n = `${first} ${pick(s, RIVAL_B)}`;
-    out.push({ name: n, power: Math.round(tierBase(tier) + randRange(s, -6, 7)), pts: 0, gf: 0, ga: 0, played: 0 });
+    out.push({ name: n, power: Math.round(tierBase(tier) + districtOf(s).rival + randRange(s, -6, 7)), pts: 0, gf: 0, ga: 0, played: 0 });
   }
   return out;
 }
@@ -245,6 +250,9 @@ export function foundClub(s: GameState, name: string, color: string) {
     history: [],
     formation: '4-4-2',
   };
+  // önceki semtten gelen kulüp: aynı adla kurulursa forması ve arması da gelir
+  const pre = s.clubPreset;
+  if (pre?.kit && pre.name === c.name) c.kit = { ...pre.kit };
   ensureNumbers(c);
   newLeague(s, c);
   s.club = c;
@@ -300,6 +308,7 @@ export const isMatchDay = (s: GameState) => !!s.club && MATCH_DAYS.includes(week
 /** Saatlik: maç günü 15:00'te başlama düdüğü. Diğer maçlar anında biter, bizimki canlı oynanır. */
 export function clubHourly(s: GameState, H: number) {
   const c = s.club;
+  if (cupHourly(s, H)) return;
   if (!c || H !== MATCH_HOUR || !isMatchDay(s) || c.live?.day === s.day) return;
   const week = c.fixtures.filter((f) => f.week === c.week);
   for (const f of week) {
@@ -403,6 +412,7 @@ export function clubDailyClose(s: GameState) {
     queueEvent(s, 'kulup_teklif', { id: p.id, name: p.name, fee, club: `${pick(s, RIVAL_A)} ${pick(s, RIVAL_B)}` });
   }
   if (s.day - c.marketDay >= 3) refreshMarket(s);
+  cupDailyClose(s);
 }
 
 // ── transfer ──

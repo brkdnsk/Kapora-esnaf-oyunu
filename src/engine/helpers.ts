@@ -15,7 +15,8 @@ export function log(s: GameState, text: string, tone: Tone = 'info') {
   if (s.log.length > 120) s.log.splice(0, s.log.length - 120);
 }
 
-export const adjTrust = (s: GameState, d: number) => (s.trust = clamp(s.trust + d, 0, 100));
+/** Yeni Bulvar'da (semt kuralı) güven değişimi 1,5 kat */
+export const adjTrust = (s: GameState, d: number) => (s.trust = clamp(s.trust + d * (s.district === 'bulvar' ? 1.5 : 1), 0, 100));
 export const adjSat = (s: GameState, d: number) => (s.satisfaction = clamp(s.satisfaction + d, 0, 100));
 
 /** Sahanın adı: harf, rakam ve boşluk; en çok 22 karakter */
@@ -28,14 +29,19 @@ export function queueEvent(s: GameState, defId: string, ctx: Record<string, any>
   s.eventQueue.push({ uid: uid(s, 'ev'), defId, ctx });
 }
 
+/** Kart açılmadan önce kuyruğa bakan kanca (kart diyeti: otomatik kurallar, bkz. events.ts) */
+let preQueue: ((s: GameState) => void) | null = null;
+export const setPreQueue = (f: (s: GameState) => void) => { preQueue = f; };
+
 /** Bekletilmeden açılan kartlar: oyunun gidişini hemen değiştirenler */
-const URGENT = new Set(['senet_odenemedi', 'kulup_devre', 'kulup_penalti', 'kulup_olay']);
+const URGENT = new Set(['senet_odenemedi', 'kulup_devre', 'kulup_penalti', 'kulup_olay', 'kulup_an', 'kulup_frikik']);
 /** Bir kart kapandıktan sonra sıradaki için bekleme (oyun dakikası) */
 export const CARD_REST = 30;
 
 /** Sıradaki kartı aç. Kart kapanınca biraz mola verilir ki kartlar üst üste gelmesin;
  *  acil kartlar, oyuncunun kendi seçiminin doğrudan sonucu (force) ve gün sonu molayı beklemez. */
 export function pullQueue(s: GameState, force = false) {
+  preQueue?.(s);
   if (s.activeEvent || s.negotiation || !s.eventQueue.length) return;
   const resting = (s.cardRest ?? 0) > s.day * 1440 + s.minute;
   if (resting && !force && !s.closing && s.minute < DAY_END - CARD_REST && !URGENT.has(s.eventQueue[0].defId)) return;

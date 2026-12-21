@@ -1,4 +1,4 @@
-import type { Difficulty, GameState } from '../engine';
+import { tasinma, type DistrictRecord, type Difficulty, type GameState } from '../engine';
 
 /** Cihazda tutulan rekorlar: oyuncuyu tekrar getiren küçük hedefler */
 export interface Records {
@@ -9,6 +9,10 @@ export interface Records {
   /** En uzun dayanılan gün ve en iyi bölüm (oyun 30. günde bitmez) */
   bestDays: number;
   bestChapter: number;
+  /** Semt kariyeri: taşınılan her semtin özeti (en yenisi sonda) */
+  moves?: DistrictRecord[];
+  /** Ulaşılan en ileri semt sırası */
+  bestDistrict?: number;
 }
 const KEY = 'esnaf-records-v1';
 const EMPTY: Records = { played: 0, won: 0, best: {}, bestSeason: 0, bestDays: 0, bestChapter: 0 };
@@ -52,4 +56,13 @@ export function recordEnd(s: GameState): boolean {
   r.bestChapter = Math.max(r.bestChapter, s.chapter ?? s.season ?? 1);
   saveRecords(r);
   return s.day > prevDays && prevDays > 0;
+}
+
+/** Taşınınca: eski semtin özeti cihazdaki kariyere yazılır */
+export function recordMove(prev: GameState, next: GameState) {
+  const r = loadRecords();
+  r.moves = [...(r.moves ?? []), tasinma.districtRecord(prev)].slice(-20);
+  r.bestDistrict = Math.max(r.bestDistrict ?? 0, tasinma.districtIndex(next));
+  r.bestDays = Math.max(r.bestDays, prev.day);
+  saveRecords(r);
 }

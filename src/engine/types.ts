@@ -144,8 +144,10 @@ export interface Club {
   captain?: string;
   /** Süren transfer pazarlığı */
   neg?: TransferNeg;
+  /** Hafta sonu kupası */
+  cup?: ClubCup;
 }
-export interface LiveEvent { min: number; kind: 'gol' | 'kacti' | 'kurtaris' | 'kart' | 'penalti' | 'devre' | 'bitis' | 'kenar' | 'kirmizi' | 'sakat' | 'degisiklik'; me: boolean; text: string; /** Golü atan, kartı gören */ who?: string }
+export interface LiveEvent { min: number; kind: 'gol' | 'kacti' | 'kurtaris' | 'kart' | 'penalti' | 'devre' | 'bitis' | 'kenar' | 'kirmizi' | 'sakat' | 'degisiklik' | 'an'; me: boolean; text: string; /** Golü atan, kartı gören */ who?: string }
 export interface LiveMatch {
   day: number;
   opp: string;
@@ -153,7 +155,7 @@ export interface LiveMatch {
   gf: number;
   ga: number;
   events: LiveEvent[];
-  phase: 'ilk' | 'devre' | 'penalti' | 'olay' | 'bitti';
+  phase: 'ilk' | 'devre' | 'penalti' | 'olay' | 'an' | 'frikik' | 'bitti';
   /** Oynanan dakika (eski kayıtta yok: maç baştan sona oynanmıştı) */
   t?: number;
   /** Sahadakiler, yuva sırasıyla; red: atıldı, yeri boş kalır; fresh: ikinci yarıda girdi */
@@ -177,10 +179,53 @@ export interface LiveMatch {
   olay?: { kind: 'kirmizi' | 'sakat'; name: string; min: number };
   /** Hazırlık maçı: puan yok */
   friendly?: { lvl: 'kolay' | 'denk' | 'zor'; fans?: number; income?: Money; grew?: string[] };
+  /** Kodla meydan okuma: arkadaşın takımına karşı dostluk maçı; rematch: maç sonu rövanş kodu */
+  duel?: { team: DuelTeam; rematch?: string };
   /** 2. yarıda penaltı dakikası ve kalan yarının ayarı */
   pen?: { min: number; taker: string };
   ht?: 'devam' | 'hucum' | 'kapan' | 'moral';
+  /** Devre arası konuşması (karttan önce seçilir) */
+  talk?: HalfTalk;
+  /** Kritik anların dakikası ve yönü (maç başında çekilir) */
+  anlar?: { min: number; side: 'hucum' | 'savunma' }[];
+  /** Süren kritik an: durum, oyuncu, varsayılan seçim */
+  an?: KritikAn;
+  /** Kupa maçı: tur (0 çeyrek, 1 yarı, 2 final); tarafsız sahada oynanır */
+  cup?: { round: number };
+  /** Kupada seri penaltılar: atılan vuruşlar (true gol) */
+  so?: { me: boolean[]; op: boolean[] };
   seen?: boolean;
+}
+export type HalfTalk = 'bastir' | 'sakin' | 'gurur' | 'hayal';
+export interface KritikAn {
+  min: number;
+  side: 'hucum' | 'savunma';
+  /** Durum: hücumda birebir/kalabalik/kanat, savunmada kontra/orta/birebir */
+  sit: string;
+  /** Pozisyondaki bizim oyuncu */
+  who: string;
+  /** Karar verilmezse seçilen */
+  def: number;
+  /** Son kararın sonucu (arayüz animasyonu için) */
+  res?: 'gol' | 'kacti' | 'kurtardi' | 'yedik' | 'penalti' | 'frikik' | 'kart';
+  pick?: number;
+}
+export interface ClubCup {
+  /** Kulübün kaçıncı sezonunda çekildi */
+  season: number;
+  /** Kura sırası: (0,1) (2,3) (4,5) (6,7) çeyrek final eşleşmeleri */
+  teams: { name: string; power: number; me?: boolean }[];
+  /** Her turun maç sonuçları: kazananın kura indeksi, skor, varsa penaltılar */
+  res: { a: number; b: number; ag: number; bg: number; pa?: number; pb?: number; w: number }[][];
+  /** Turların oynanacağı günler (cumartesi) */
+  days: number[];
+  /** Kaçıncı turda (3: bitti) */
+  round: number;
+  out?: boolean;
+  champ?: string;
+  /** Kupa başarısının saha talebine etkisi */
+  buzzUntil?: number;
+  buzzMul?: number;
 }
 
 export interface Team {
@@ -200,10 +245,16 @@ export interface Team {
   played?: number;
   /** Lig gücü 40..90 */
   str?: number;
+  /** Önceki semtten seninle gelen sadık takım: geldiği semt */
+  loyal?: DistrictId;
   /** Üst üste yenilgi (+) ya da galibiyet (-) serisi */
   run?: number;
   /** Küsüp gittiği gün: bir süre sonra geri dönebilir */
   leftDay?: number;
+  /** Abonelik: kaçıncı maçta abonelik isteyecek, abone olduğu gün, üst üste kaçırılan saat */
+  askAt?: number;
+  since?: number;
+  missed?: number;
 }
 export type TraitId = 'sadik' | 'cimri' | 'gurme' | 'asabi' | 'veresiye' | 'titiz';
 
@@ -226,6 +277,8 @@ export interface PitchSlot {
   tezgah?: boolean | 'k';
   /** Mahalle ligi maçıysa fikstür sırası */
   lig?: number;
+  /** Bu maçta sahaya dokunup coşturma sayısı */
+  cheer?: number;
 }
 
 export interface Kompleks { level: number; condition: number; invested: Money; lastMatches: number; lastNet: Money; /** Süren inşaat */ building?: { lv: number; done: number; days: number } }
@@ -244,7 +297,7 @@ export interface Pitch {
   /** Kantin menüsü: fiyat ve stok */
   menu?: Partial<Record<MenuKey, { price: Money; stock: number }>>;
   cancelRule?: 'kabul' | 'bul';
-  /** İptal kartının en son açıldığı gün (kart en çok 3 günde bir gelir) */
+  /** İptal kartının en son açıldığı gün (kart en çok 5 günde bir gelir) */
   cancelCardDay?: number;
   /** LED dönüşümü yapıldı: aydınlatma gideri düşük */
   led?: boolean;
@@ -292,6 +345,8 @@ export interface Vehicle {
   storyLie?: boolean;
   /** Nadir koleksiyon modeli */
   nadir?: string;
+  /** Pert ihalesinden alınmış ağır hasarlı araç */
+  pert?: boolean;
 }
 
 export type SellerType = 'sahibinden' | 'galerici' | 'acil';
@@ -311,7 +366,9 @@ export interface CarOffer {
 
 export type PayMode = 'nakit' | 'senet' | 'kapora' | 'takas';
 
-export interface NegMessage { from: 'npc' | 'me' | 'sys'; text: string }
+/** Reddin gerekçesi: gerçek hesaptan gelir (bkz. negotiation.ts rejectWhy) */
+export type NegWhy = 'butce' | 'kusur' | 'acele_yok' | 'zarar' | 'kirildi' | 'sabir' | 'son_soz';
+export interface NegMessage { from: 'npc' | 'me' | 'sys'; text: string; why?: NegWhy }
 
 export interface Negotiation {
   side: 'alis' | 'satis';
@@ -336,6 +393,9 @@ export interface Negotiation {
   messages: NegMessage[];
   result: null | 'deal' | 'left';
   dealPrice: Money | null;
+  /** Satışta: alıcının bilinen kusur yüzünden tavanından düştüğü tutar ve kusurun adı */
+  defectCut?: Money;
+  defectLabel?: string;
 }
 
 export type StaffRole = 'sahaci' | 'usta' | 'bekci' | 'sosyal' | 'kantinci';
@@ -509,6 +569,8 @@ export interface GameState {
     kinds?: string[];
     /** Şu an "Günü bitir" ile hızlı mı geçiliyor (yalnız advance içinde anlamlı) */
     ff?: boolean;
+    /** Son ilerleme hızlı geçişte miydi: karta harcanan süre de aynı hızda sayılır */
+    lastFf?: boolean;
     /** Bugün hızlı geçerken kaçanlar */
     missed?: Missed;
   };
@@ -529,7 +591,7 @@ export interface GameState {
   career?: {
     xp: number;
     jobsDay: number;
-    jobs: { kind: 'sell' | 'buy' | 'deal' | 'matches' | 'maint' | 'kantin' | 'bizIncome' | 'plusDay' | 'trust' | 'cashAbove'; target: number; done: boolean }[];
+    jobs: { kind: 'sell' | 'buy' | 'deal' | 'matches' | 'maint' | 'kantin' | 'bizIncome' | 'plusDay' | 'trust' | 'cashAbove' | 'cheer' | 'list'; target: number; done: boolean; tip?: string }[];
     sales: number;
     buys: number;
     deals: number;
@@ -543,6 +605,14 @@ export interface GameState {
     /** Günün üç işi tamamlandığında işaretlenen gün */
     allDay?: number;
   };
+  /** Hangi semtte (eski kayıtlarda yok: Eski Çarşı) */
+  district?: DistrictId;
+  /** Önceki semtler: taşınırken yazılır */
+  districtLog?: DistrictRecord[];
+  /** Bu semte gelirken yanında getirdiklerin (ekranda gösterilir) */
+  legacy?: { from: DistrictId; trust: number; capital: number; teams: string[]; club?: string };
+  /** Kulüp kurulurken önerilecek ad, renk ve arma (önceki semtten) */
+  clubPreset?: { name: string; color: string; kit?: ClubKit };
   /** Yeni yapı: oyun 30. günde bitmez, yalnızca batınca biter; her hafta 3 hedef (eski kayıtlarda yok) */
   endless?: boolean;
   /** Şu anki bölüm hedefi (1'den başlar) */
@@ -552,6 +622,10 @@ export interface GameState {
   chests?: number;
   /** Gösterilmiş yeni özellik tanıtımları */
   intros?: string[];
+  /** Kart diyeti: kartlarda üst üste verilen aynı cevap (seçenek sırası ve sayısı) */
+  habits?: Record<string, { i: number; n: number }>;
+  /** Kart diyeti: otomatik kurala dönmüş kartlar (oyun durmaz, seçenek kendiliğinden uygulanır) */
+  rules?: Record<string, { i: number; label: string; title?: string; since: number; n?: number }>;
 }
 
 export type WeekGoalKind = 'net' | 'matches' | 'sales' | 'kantin' | 'trust';
@@ -571,4 +645,32 @@ export interface Lig {
   earn?: Money;
   /** Şampiyonluk sonrası saha talebi artışı bu güne kadar */
   buzzUntil?: number;
+}
+
+export type DistrictId = 'carsi' | 'istasyon' | 'bag' | 'bulvar';
+export interface DistrictRecord { district: DistrictId; days: number; chapters: number; net: Money; rank: string; club?: string; tier?: number }
+/** Taşınırken yeni oyuna geçen miras */
+export interface Legacy {
+  from: DistrictId;
+  to: DistrictId;
+  trust: number;
+  capital: Money;
+  teams: Team[];
+  club?: { name: string; color: string; kit?: ClubKit };
+  history: DistrictRecord[];
+  sahaAdi?: string;
+}
+
+/** Meydan okuma kodundaki takım: kimlik ve kadro gücü; res: rövanşsa ilk maçın skoru (kodu verenin gözünden) */
+export interface DuelTeam {
+  name: string;
+  color: string;
+  c2: string;
+  pattern: KitPattern;
+  crest: CrestShape;
+  symbol: CrestSymbol;
+  pow: number;
+  tier: number;
+  district?: number;
+  res?: { gf: number; ga: number; opp: string };
 }

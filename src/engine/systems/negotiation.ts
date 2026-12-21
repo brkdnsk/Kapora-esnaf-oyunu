@@ -2,10 +2,10 @@ import { patienceMod, rememberSale } from './life';
 import { money, round } from '../format';
 import { addCash, adjTrust, log, queueEvent } from '../helpers';
 import { chance, pick } from '../rng';
-import type { CarOffer, GameState, Negotiation, PayMode, Vehicle } from '../types';
+import type { CarOffer, GameState, Negotiation, NegWhy, PayMode, Vehicle } from '../types';
 import { SELLER_LABEL } from '../content/cars';
 import { addNote } from './finance';
-import { ARCHETYPES, carById, payConsignor, stockCount, type Archetype } from './gallery';
+import { ARCHETYPES, carById, carVisibleValue, payConsignor, stockCount, type Archetype } from './gallery';
 import { peek } from './staff';
 import { ek } from '../tr';
 
@@ -93,6 +93,7 @@ export interface SellCtx {
 export function startSell(s: GameState, c: SellCtx) {
   const v = carById(s, c.carId)!;
   const a = ARCHETYPES[c.arch];
+  const cut = defectCut(v, c.arch, c.max);
   const modes: PayMode[] = ['nakit', 'kapora', 'senet'];
   if (c.trade) modes.push('takas');
   s.negotiation = {
@@ -102,8 +103,8 @@ export function startSell(s: GameState, c: SellCtx) {
     npc: c.buyer,
     arch: c.arch,
     archLabel: a.label,
-    reservation: c.max,
-    current: c.offer,
+    reservation: c.max - cut.amount,
+    current: Math.min(c.offer, c.max - cut.amount),
     lastMine: null,
     patience: Math.max(1, a.patience + patienceMod(s)),
     maxPatience: Math.max(1, a.patience + patienceMod(s)),
@@ -118,11 +119,68 @@ export function startSell(s: GameState, c: SellCtx) {
     messages: [],
     result: null,
     dealPrice: null,
+    defectCut: cut.amount || undefined,
+    defectLabel: cut.label,
   };
   const n = s.negotiation;
   say(n, `"İlan ${money(v.listPrice ?? v.marketValue)} ama ben ${money(c.offer)} veririm."`);
   if (c.trade) say(n, `"Benim ${c.trade.vehicle.title} var, onu ${ek(money(c.trade.value), 'e')} sayarsan farkı nakit veririm."`);
 }
+
+export const DEFECT_TOLERANCE = 1.05;
+/**
+ * Alıcı, tamir edilmemiş bilinen kusuru görür: ilan fiyatı kusuru karşılamıyorsa
+ * (ilan, görünen değerin %5'inden fazla üstündeyse) tavanından düşer. Şüpheci alıcı daha çok düşer.
+ */
+export function defectCut(v: Vehicle, arch: Archetype, max: number): { amount: number; label?: string } {
+  if (!v.revealed.length || !v.listPrice) return { amount: 0 };
+  // makul pay (%5) içinde fiyatlanan araçta alıcı kusuru ayrıca kesmez
+  const over = v.listPrice - carVisibleValue(v) * DEFECT_TOLERANCE;
+  if (over <= 0) return { amount: 0 };
+  const hit = v.revealed.reduce((a, d) => a + d.valueHit, 0);
+  const k = arch === 'supheci' ? 0.45 : 0.3;
+  const amount = round(Math.min(hit * k, over, max * (arch === 'supheci' ? 0.09 : 0.06)), 1000);
+  const worst = v.revealed.slice().sort((a, b) => b.valueHit - a.valueHit)[0];
+  return amount > 0 ? { amount, label: worst.label } : { amount: 0 };
+}
+
+export const WHY_LABEL: Record<NegWhy, string> = {
+  butce: 'Bütçesi yetmiyor',
+  kusur: 'Kusuru gördü',
+  acele_yok: 'Acelesi yok',
+  zarar: 'Zararına satmaz',
+  kirildi: 'Kırıldı',
+  sabir: 'Sabrı tükendi',
+  son_soz: 'Son sözünü söylemişti',
+};
+
+/** Karşı tarafın kabul edeceği sınır: alışta en düşük, satışta en yüksek (nakit bazında) */
+export function acceptLine(n: Negotiation) {
+  return n.side === 'alis' ? n.reservation + (n.current - n.reservation) * greed(n) : n.reservation - (n.reservation - n.current) * greed(n);
+}
+
+/**
+ * Teklif neden reddedildi: yalnız pazarlığın gerçek sayılarından çıkar, zar atmaz.
+ * Aynı durumda aynı teklif hep aynı gerekçeyi alır.
+ */
+export function rejectWhy(n: Negotiation, O: number): { why: NegWhy; text: string } {
+  const near = (a: number, b: number) => Math.abs(a - b) / Math.max(1, b) < 0.03;
+  if (n.side === 'alis') {
+    if (O < n.reservation) {
+      const t = n.arch === 'acil' ? 'Nakde sıkışık ama bu rakam onu zarara sokar.' : n.arch === 'galerici' ? 'Esnaf payını bile kurtarmıyor; altına inmez.' : 'Arabaya verdiği emeği bu rakamda bulamıyor.';
+      return { why: 'zarar', text: `${t}${near(O, n.reservation) ? ' Az kaldı.' : ''}` };
+    }
+    return { why: 'acele_yok', text: `Sabrı var (${n.patience}/${n.maxPatience} tur kaldı), daha fazlasını bekliyor. Birkaç tur sonra bu rakama razı olabilir.` };
+  }
+  if (O > n.reservation) {
+    if (n.defectCut && O <= n.reservation + n.defectCut)
+      return { why: 'kusur', text: `"${n.defectLabel}" gözüne takıldı; kusur olmasa bu rakamı verirdi. Tamir ettirmek ya da ilanı düşürmek işe yarar.` };
+    return { why: 'butce', text: `Cebindeki para bu rakama yetmiyor.${near(O, n.reservation) ? ' Az kaldı.' : ''}` };
+  }
+  return { why: 'acele_yok', text: `Acelesi yok (${n.patience}/${n.maxPatience} tur kaldı), biraz daha bekleyip pazarlık eder. Birkaç tur sonra bu rakama razı olabilir.` };
+}
+
+const sayWhy = (n: Negotiation, r: { why: NegWhy; text: string }) => n.messages.push({ from: 'sys', text: `${WHY_LABEL[r.why]}: ${r.text}`, why: r.why });
 
 // ───────────── pazarlık adımları ─────────────
 function greed(n: Negotiation) {
@@ -155,29 +213,32 @@ export function makeOffer(s: GameState, amountShown: number) {
 
   if (n.side === 'alis') {
     if (O >= n.current) return deal(s, n.current);
-    if (O >= n.reservation + (n.current - n.reservation) * greed(n)) {
+    if (O >= acceptLine(n)) {
       say(n, pick(s, ['"Hadi hayırlı olsun, el sıkışalım."', '"Tamam, sana kıyamadım."', '"Peki, senin olsun."']));
       return deal(s, O);
     }
   } else {
     if (O <= n.current) return deal(s, n.current);
-    if (O <= n.reservation - (n.reservation - n.current) * greed(n)) {
+    if (O <= acceptLine(n)) {
       say(n, pick(s, ['"Tamam, anlaştık. Hayırlı olsun."', '"Peki, uzatmayalım."', '"Olsun, bu araç bana lazım."']));
       return deal(s, O);
     }
   }
 
-  // karşı teklif
+  // karşı teklif: gerekçe bu turdan sonra kalan sabırla söylenir
+  n.patience -= 1;
+  const r = rejectWhy(n, O);
   const gap = Math.abs(n.current - O) / n.current;
   if (gap > 0.12) {
     n.mood -= gap > 0.2 ? 2 : 1;
     say(n, pick(s, n.side === 'alis' ? ['"Abi dalga mı geçiyorsun?"', '"Bu paraya bisiklet alırsın."', '"Ayıp oluyor ama abi."'] : ['"O paraya sıfırını alırım abi."', '"Kardeşim insaf."', '"Hayal kuruyorsun."']));
   }
-  n.patience -= 1;
   if (n.final || n.mood <= 0 || n.patience <= 0) {
     say(n, pick(s, ['"Ben kalkayım, sen düşün."', '"Bu iş olmayacak, kolay gelsin."', '"Anlaşamadık, hayırlı işler."']));
+    sayWhy(n, n.final ? { why: 'son_soz', text: `Son rakamını söylemişti, altına/üstüne çıkmadın. ${r.text}` } : n.mood <= 0 ? { why: 'kirildi', text: 'Teklifler ona çok uzak geldi, keyfi kaçtı.' } : { why: 'sabir', text: `${n.maxPatience} tur pazarlık etti, daha uzatmaz.` });
     return leave(s, true);
   }
+  sayWhy(n, gap > 0.12 ? { ...r, text: `${r.text} Ama teklif çok uzak geldi, keyfi kaçtı.` } : r);
   const target = n.side === 'alis' ? Math.max(n.reservation, O) : Math.min(n.reservation, O);
   let next = round(n.current + (target - n.current) * n.concession, 1000);
   if (next === n.current) next = n.current + (n.side === 'alis' ? -1000 : 1000);
@@ -197,9 +258,10 @@ export function askLastPrice(s: GameState) {
   say(n, '"Son oluru ne?"', 'me');
   n.patience -= 1;
   n.mood -= 1;
-  // huysuz karşı taraf "pazarlıkla mı uğraşıyorsun" deyip kalkabilir
-  if (n.mood <= 1 && chance(s, 0.25)) {
+  // keyfi kaçmış karşı taraf "pazarlıkla mı uğraşıyorsun" deyip kalkar (zar yok: aynı durumda hep aynı)
+  if (n.mood <= 0) {
     say(n, '"Ne pazarlığıyla uğraşıyorsun be kardeşim? Kalk, işim var."');
+    sayWhy(n, { why: 'kirildi', text: 'Keyfi zaten kaçmıştı; "son oluru" sorusu bardağı taşırdı.' });
     leave(s, true);
     return;
   }

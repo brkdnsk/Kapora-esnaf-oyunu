@@ -17,6 +17,7 @@ import { missedToday } from './rhythm';
 import { bizValue } from './business';
 import { chapterDone, chapterNo, chapterOf, chapterReqs, FINAL_CHAPTER, gainXp, perkRent } from './career';
 import { ek } from '../tr';
+import { districtOf } from './tasinma';
 
 export function addNote(
   s: GameState,
@@ -45,7 +46,7 @@ export const totalDebt = (s: GameState) => openNotes(s, 'borc').reduce((a, n) =>
 export const totalReceivable = (s: GameState) => openNotes(s, 'alacak').reduce((a, n) => a + n.amount, 0);
 
 /** Bugünkü saha kirası (arsa hissesine göre azalır) */
-export const rentToday = (s: GameState) => BAL.rent * (1 + 0.25 * (Math.min(9, season(s)) - 1)) * perkRent(s) * (s.difficulty === 'kolay' ? 0.7 : 1) * arsa.rentMul(s);
+export const rentToday = (s: GameState) => BAL.rent * (1 + 0.25 * (Math.min(9, season(s)) - 1)) * perkRent(s) * (s.difficulty === 'kolay' ? 0.7 : 1) * arsa.rentMul(s) * districtOf(s).rent;
 
 export function netWorth(s: GameState) {
   const cars = s.gallery.vehicles
@@ -252,7 +253,7 @@ export function continueSeason(s: GameState, debtMul: number) {
 /** Yeni sezonun senetleri (sezon arttıkça büyür, sonsuz modda sınırlı) */
 export function addSeasonNotes(s: GameState, sn: number, debtMul: number) {
   const k = Math.min(sn, 9);
-  const m = debtMul * (k === 2 ? 0.9 : 1 + 0.3 * (k - 2));
+  const m = debtMul * districtOf(s).debt * (k === 2 ? 0.9 : 1 + 0.3 * (k - 2));
   const d0 = s.day;
   addNote(s, { direction: 'borc', amount: 50000 * m, dueDay: d0 + 6, counterparty: 'Galeri sahibi', reason: 'Dükkân kirası (yıllık zam farkı)' });
   addNote(s, { direction: 'borc', amount: 80000 * m, dueDay: d0 + 13, counterparty: 'Esnaf Kooperatifi', reason: 'Yeni dönem kredi taksiti' });

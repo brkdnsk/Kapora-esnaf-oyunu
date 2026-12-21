@@ -14,9 +14,14 @@ function toHalf(s: GameState) {
   const m = kulup.nextMatch(s.club!)!, home = m.home === s.club!.name;
   kulup.kickoff(s, s.club!, { opp: home ? m.away : m.home, home });
   s.activeEvent = s.eventQueue.shift()!;
+  return pastFirst(s);
+}
+/** İlk yarıdaki kritik an (ve doğurduğu penaltı/frikik) kartlarını geçer: devre arasına gelir */
+function pastFirst(s: GameState) {
+  for (let i = 0; i < 6 && s.activeEvent && s.activeEvent.defId !== 'kulup_devre'; i++) s = step(s, { type: 'RESOLVE', choice: 1 });
   return s;
 }
-const LIVE = ['kulup_devre', 'kulup_penalti', 'kulup_olay'];
+const LIVE = ['kulup_devre', 'kulup_penalti', 'kulup_olay', 'kulup_an', 'kulup_frikik'];
 function finish(s: GameState, pickChoice = 0) {
   for (let i = 0; i < 20 && LIVE.includes(s.activeEvent?.defId ?? ''); i++) s = step(s, { type: 'RESOLVE', choice: pickChoice });
   return s;
@@ -187,7 +192,7 @@ describe('hazırlık maçı', () => {
       for (const p of s.club!.players) { p.age = 19; p.pot = p.power + 10; p.mood = 50; }
       s.club!.players[0].ban = 2; s.club!.players[1].yellow = 3;
       const table = structuredClone(s.club!.table), cash = s.cash, rng = JSON.stringify(s.club!.fixtures);
-      s = step(s, { type: 'CLUB_FRIENDLY', level: 'zor' });
+      s = pastFirst(step(s, { type: 'CLUB_FRIENDLY', level: 'zor' }));
       expect(s.activeEvent!.defId).toBe('kulup_devre');
       s = finish(s);
       const L = s.club!.live!;

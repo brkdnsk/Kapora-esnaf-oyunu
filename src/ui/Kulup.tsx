@@ -136,14 +136,16 @@ export function ClubCard() {
 function FoundSheet({ onClose, disabled }: { onClose: () => void; disabled: string | null }) {
   const dispatch = useGame((x) => x.dispatch);
   const s = useS();
-  const [name, setName] = useState(s.sahaAdi ? `${s.sahaAdi.split(' ')[0]}spor` : 'Esnafspor');
-  const [color, setColor] = useState(kulup.COLORS[0]);
+  const pre = s.clubPreset;
+  const [name, setName] = useState(pre?.name ?? (s.sahaAdi ? `${s.sahaAdi.split(' ')[0]}spor` : 'Esnafspor'));
+  const [color, setColor] = useState(pre?.color ?? kulup.COLORS[0]);
+  const kit = pre?.kit && pre.name === name ? pre.kit : undefined;
   return (
     <Overlay onClose={onClose} className="found-sheet">
       <div className="found-preview" style={{ ['--club' as string]: color }}>
-        <Crest name={name || 'Esnafspor'} color={color} size={86} />
+        <Crest name={name || 'Esnafspor'} color={color} size={86} shape={kit?.crest} accent={kit?.c2} symbol={kit && kit.symbol !== 'harf' ? kit.symbol : undefined} />
         <b>{name || 'Esnafspor'}</b>
-        <small>Mahalle Ligi · yeni kulüp</small>
+        <small>{pre && pre.name === name ? 'Eski semtten gelen arma ve forma' : 'Mahalle Ligi · yeni kulüp'}</small>
       </div>
       <label className="field"><span>Kulüp adı</span><input value={name} maxLength={24} onChange={(e) => setName(e.target.value)} /></label>
       <div className="colors">{kulup.COLORS.map((c) => <button key={c} aria-label={c} className={c === color ? 'on' : ''} style={{ background: c }} onClick={() => setColor(c)} />)}</div>

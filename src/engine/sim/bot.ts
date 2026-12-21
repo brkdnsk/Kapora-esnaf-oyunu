@@ -44,6 +44,12 @@ function pickChoice(s: GameState): number {
     if (doorOfferFair(s, s.activeEvent!.ctx as { carId: string; offer: number }) && ok(0)) return 0;
     return v.choices.length - 1;
   }
+  if (s.activeEvent!.defId === 'pert_ihalesi') {
+    // makul oyuncu: tamir dahil parası ve yakın borcu karşılıyorsa "biraz üstü" teklif verir
+    const c = s.activeEvent!.ctx as { value: number; vehicle: { revealed: { repairCost: number }[] } };
+    const cost = Math.round(c.value * 0.55) + c.vehicle.revealed.reduce((a, d) => a + d.repairCost, 0);
+    return s.cash - debtWithin(s, 7) - 30000 > cost && ok(2) ? 2 : 0;
+  }
   if (s.activeEvent!.defId === 'senet_odenemedi') {
     for (const p of [(l: string) => l.startsWith('Dayını'), (l: string) => l.startsWith('Sarrafı'), (l: string) => l.startsWith('Kasadakini'), (l: string) => l.startsWith('Erteleme'), (l: string) => l.startsWith('Tefeci')]) {
       const i = find(p);
@@ -131,7 +137,7 @@ function plan(s: GameState): Action[] {
   return out;
 }
 
-export interface Tracker { minCash: number; crisisNights: number; firstSaleDay: number | null; seen: Set<string>; cats: Record<string, number>; cards?: Record<string, number> }
+export interface Tracker { minCash: number; crisisNights: number; firstSaleDay: number | null; seen: Set<string>; cats: Record<string, number>; cards?: Record<string, number>; /** kartın açıldığı günler (kart diyeti ölçümü) */ cardDays?: Record<string, number[]> }
 export const newTracker = (): Tracker => ({ minCash: Infinity, crisisNights: 0, firstSaleDay: null, seen: new Set(), cats: {} });
 
 export function playGame(seed: number, policy: Policy = 'usta', difficulty: Difficulty = 'normal', track: Tracker = newTracker(), maxSteps = 30000, seasons = 1, endless = false): GameState {
@@ -152,6 +158,7 @@ export function playFrom(s: GameState, policy: Policy = 'usta', track: Tracker =
     if (track.cards && s.activeEvent && !track.seen.has(s.activeEvent.uid)) {
       track.seen.add(s.activeEvent.uid);
       track.cards[s.activeEvent.defId] = (track.cards[s.activeEvent.defId] ?? 0) + 1;
+      if (track.cardDays) (track.cardDays[s.activeEvent.defId] ??= []).push(s.day);
     }
     if (track.firstSaleDay === null && s.gallery.vehicles[0]?.status === 'satildi') track.firstSaleDay = s.day;
     if (s.activeEvent?.defId === 'senet_odenemedi' && !track.seen.has(s.activeEvent.ctx.noteId + s.day)) {

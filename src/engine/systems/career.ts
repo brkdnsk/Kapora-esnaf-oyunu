@@ -57,8 +57,9 @@ export function gainXp(s: GameState, n: number) {
 }
 
 // ───────────── günün işleri ─────────────
-export type JobKind = 'sell' | 'buy' | 'deal' | 'matches' | 'maint' | 'kantin' | 'bizIncome' | 'plusDay' | 'trust' | 'cashAbove';
-export interface Job { kind: JobKind; target: number; done: boolean }
+export type JobKind = 'sell' | 'buy' | 'deal' | 'matches' | 'maint' | 'kantin' | 'bizIncome' | 'plusDay' | 'trust' | 'cashAbove' | 'cheer' | 'list';
+/** tip: öğretici hedefin nasıl yapılacağı (ilk günler) */
+export interface Job { kind: JobKind; target: number; done: boolean; tip?: string }
 
 const tx = (s: GameState, cat: string, sign: 1 | -1) =>
   s.ledger.tx.filter((t) => t.day === s.day && t.category === cat && Math.sign(t.amount) === sign).reduce((a, t) => a + Math.abs(t.amount), 0);
@@ -75,6 +76,8 @@ export function jobText(j: Job): string {
     case 'plusDay': return 'Günü artıda kapat';
     case 'trust': return `Esnaf güvenini ${ek(j.target, 'e')} çıkar`;
     case 'cashAbove': return `Kasayı ${fmt(j.target)} üstünde kapat`;
+    case 'cheer': return 'Bir maçta tribünü coştur';
+    case 'list': return 'Galerideki aracı ilana koy';
   }
 }
 const fmt = (n: number) => `${Math.round(n).toLocaleString('tr-TR')} ₺`;
@@ -93,8 +96,33 @@ export function jobProgress(s: GameState, j: Job): [number, number] {
     case 'plusDay': return [Math.max(0, s.cash - s.dayStartCash), 1];
     case 'trust': return [Math.floor(s.trust), j.target];
     case 'cashAbove': return [Math.max(0, s.cash), j.target];
+    case 'cheer': return [s.pitch.slots.filter((x) => (x.cheer ?? 0) > 0).length, j.target];
+    case 'list': return [s.gallery.vehicles.some((v) => v.status !== 'satildi' && v.listPrice) ? 1 : 0, 1];
   }
 }
+
+/**
+ * İlk üç günün elle yazılmış öğretici hedefleri: oyunun temel hareketlerini sırayla gösterir
+ * (bakım, maç, coşturma, kantin, artı gün, ilan). Yalnız ilk sezonun ilk bölümünde.
+ */
+export const TUTORIAL_JOBS: Record<number, Job[]> = {
+  1: [
+    { kind: 'maint', target: 1, done: false, tip: 'Tesisler panelinden zemine bakım yap: maçlar daha çok gelir.' },
+    { kind: 'matches', target: 2, done: false, tip: 'Akşam en az iki maç oynansın; saatleri boş bırakma.' },
+    { kind: 'cheer', target: 1, done: false, tip: 'Maç oynanırken sahaya dokun: tribün coşar, bahşiş gelir.' },
+  ],
+  2: [
+    { kind: 'kantin', target: 1000, done: false, tip: 'Maç saatinde tezgâha geç ya da kantinci tut: kantin cirosu artar.' },
+    { kind: 'matches', target: 3, done: false, tip: 'Üç maç: düzenli gelen takım abone olmak ister.' },
+    { kind: 'plusDay', target: 1, done: false, tip: 'Masrafı geliri geçmesin; gün sonunda kasa artıda olsun.' },
+  ],
+  3: [
+    { kind: 'list', target: 1, done: false, tip: 'Galeri artık senin: sedanı fiyatıyla ilana koy, alıcı gelsin.' },
+    { kind: 'cheer', target: 1, done: false, tip: 'Akşam maçında tribünü bir kez daha coştur.' },
+    { kind: 'plusDay', target: 1, done: false, tip: 'Günü artıda kapat; senet günü yaklaşıyor.' },
+  ],
+};
+export const isTutorialDay = (s: GameState) => !s.district && (s.season ?? 1) === 1 && (s.chapter ?? 1) === 1 && !!TUTORIAL_JOBS[s.day];
 /** Gün sonunda değerlendirilen işler */
 const AT_CLOSE: JobKind[] = ['plusDay', 'cashAbove'];
 
@@ -109,6 +137,15 @@ function hash(a: number, b: number) {
 export function rollJobs(s: GameState) {
   const c = ensure(s);
   if (c.jobsDay === s.day) return;
+  if (isTutorialDay(s)) {
+    c.jobs = TUTORIAL_JOBS[s.day].map((j) => ({ ...j }));
+    c.jobsDay = s.day;
+    c.xp0 = c.xp;
+    c.sales = 0;
+    c.buys = 0;
+    c.deals = 0;
+    return;
+  }
   const sn = s.season ?? 1;
   const ownsBiz = Object.keys(s.biz ?? {}).length > 0;
   const pool: Job[] = [

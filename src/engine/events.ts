@@ -1,6 +1,6 @@
 import { diff } from './difficulty';
 import { miss } from './systems/rhythm';
-import { log, pullQueue } from './helpers';
+import { log, pullQueue, setPreQueue } from './helpers';
 import { chance, weightedPick } from './rng';
 import type { GameState } from './types';
 import { eventBlocked } from './systems/tesis';
@@ -20,8 +20,9 @@ import { AKSAM_SENARYO } from './content/senaryo/aksam';
 import { GROWTH_EVENTS } from './content/events8';
 import { BAG_EVENTS } from './content/events9';
 import { TANITIM_EVENTS } from './content/tanitim';
+import { PERT_EVENTS } from './content/events10';
 
-const EVENT_DEFS = [...BASE_DEFS, ...MORE_EVENTS, ...BIZ_EVENTS, ...RHYTHM_EVENTS, ...LIFE_EVENTS, ...RISK_EVENTS, ...MORE_EVENTS2, ...GROWTH_EVENTS, ...BAG_EVENTS, ...TANITIM_EVENTS, ...SAHA_SENARYO, ...MAHALLE_SENARYO, ...GALERI_SENARYO, ...EKIP_SENARYO, ...AKSAM_SENARYO];
+const EVENT_DEFS = [...BASE_DEFS, ...MORE_EVENTS, ...BIZ_EVENTS, ...RHYTHM_EVENTS, ...LIFE_EVENTS, ...RISK_EVENTS, ...MORE_EVENTS2, ...GROWTH_EVENTS, ...BAG_EVENTS, ...TANITIM_EVENTS, ...PERT_EVENTS, ...SAHA_SENARYO, ...MAHALLE_SENARYO, ...GALERI_SENARYO, ...EKIP_SENARYO, ...AKSAM_SENARYO];
 
 export type EventTag = 'saha' | 'galeri' | 'kasa' | 'yan' | 'ekip' | 'genel' | 'hayat';
 
@@ -91,20 +92,78 @@ export function resolveEvent(s: GameState, index: number): number {
   s.activeEvent = null;
   const h0 = s.life?.huzur;
   const title = def.title(ev.ctx, s);
+  noteHabit(s, ev.defId, index, choice.label, title);
   const mins = (choice.apply(s) as number | undefined) ?? 0;
   if (s.life && h0 !== undefined && Math.round(s.life.huzur) !== Math.round(h0)) s.life.why = { d: Math.round(s.life.huzur - h0), text: title, at: s.day * 1440 + s.minute };
   return mins;
 }
 
-const RANDOM_POOL = EVENT_DEFS.filter((d) => d.random);
+// ───────────── kart diyeti ─────────────
+/** Aynı cevap kaç kez üst üste verilince kart otomatik kurala döner */
+export const HABIT_N = 3;
+/**
+ * Otomatik kurala dönebilen kartlar: sık gelen, düşük riskli, seçenekleri hep aynı sırada olanlar.
+ * Hikâye ve büyük para kartları burada yok; onlar hep sorulur.
+ */
+export const RULE_OK = new Set(['elektrik_faturasi', 'haftaya_vereyim', 'eksik_oyuncu', 'file_yirtildi', 'su_kesintisi', 'husnu_komisyon', 'okey_kavgasi', 'veresiye_defteri', 'eski_musteri_mutlu']);
+
+/** Cevabı say: üst üste aynı cevap HABIT_N'e varınca kart otomatik kural olur */
+function noteHabit(s: GameState, id: string, i: number, label: string, title: string) {
+  if (!RULE_OK.has(id)) return;
+  s.habits ??= {};
+  const h = s.habits[id];
+  s.habits[id] = h && h.i === i ? { i, n: h.n + 1 } : { i, n: 1 };
+  if (s.habits[id].n >= HABIT_N && !s.rules?.[id]) {
+    s.rules ??= {};
+    s.rules[id] = { i, label: label.replace(/\s*\([^)]*₺[^)]*\)/g, ''), title, since: s.day, n: 0 };
+    log(s, `Kart diyeti: "${title}" kartında ${HABIT_N} kez üst üste "${label}" dedin. Artık sorulmaz, böyle yapılır (Görevler > Otomatik kurallar).`, 'info');
+  }
+}
+
+/** Kuyruktaki otomatik kurallı kartları sormadan uygula. Seçenek o an yapılamıyorsa kart açılır. */
+export function autoRules(s: GameState) {
+  if (!s.rules) return;
+  for (let k = 0; k < s.eventQueue.length;) {
+    const ev = s.eventQueue[k];
+    const r = s.rules[ev.defId];
+    const def = DEFS[ev.defId];
+    const ch = r && def ? def.choices(ev.ctx, s)[r.i] : undefined;
+    if (!r || !def || !ch || ch.disabled) { k++; continue; }
+    s.eventQueue.splice(k, 1);
+    const title = def.title(ev.ctx, s);
+    ch.apply(s);
+    r.n = (r.n ?? 0) + 1;
+    log(s, `Otomatik: ${title} → ${ch.label}`, 'info');
+  }
+}
+setPreQueue(autoRules);
+
+/** Kuralı kaldır: kart yine sorulur, sayaç sıfırlanır */
+export function clearRule(s: GameState, id: string) {
+  if (!s.rules?.[id]) return false;
+  delete s.rules[id];
+  if (s.habits) delete s.habits[id];
+  return true;
+}
+/** Senaryo kartları (content/senaryo) ayrı kurayla gelir: oyunun para motoru olan eski kartların sıklığına dokunmaz */
+const SENARYO = new Set([...SAHA_SENARYO, ...MAHALLE_SENARYO, ...GALERI_SENARYO, ...EKIP_SENARYO, ...AKSAM_SENARYO].map((d) => d.id));
+const RANDOM_POOL = EVENT_DEFS.filter((d) => d.random && !SENARYO.has(d.id));
+const SENARYO_POOL = EVENT_DEFS.filter((d) => d.random && SENARYO.has(d.id));
+/** Eski kart çıkmayan saatte senaryo kartı gelme şansı */
+export const SENARYO_SANS = 0.1;
 
 export function rollRandomEvents(s: GameState, force = false) {
   // ritim yöneticisi boşlukları doldurduğu için doğal olay şansı biraz düşük
-  if (!force && !chance(s, diff(s).eventChance * 0.68)) return;
+  let pool = RANDOM_POOL;
+  if (!force && !chance(s, diff(s).eventChance * 0.68)) {
+    // eski kart çıkmadı: boş kalan saate arada bir senaryo kartı
+    if (!chance(s, SENARYO_SANS)) return;
+    pool = SENARYO_POOL;
+  }
   // akşam kartları yığılmasın: 18:00 sonrası saatte en fazla bir kart
   const lc = s.rhythm?.lastCard;
   if (!force && s.minute >= 18 * 60 && lc !== undefined && lc > s.day * 1440 + s.minute - 60) return;
-  const candidates = RANDOM_POOL.filter((d) => {
+  const candidates = pool.filter((d) => {
     const r = d.random!;
     if (s.minute < r.from || s.minute > r.to) return false;
     if ((s.cooldowns[d.id] ?? 0) > s.day) return false;
@@ -117,9 +176,9 @@ export function rollRandomEvents(s: GameState, force = false) {
     if (s.eventQueue.some((e) => e.defId === d.id) || s.activeEvent?.defId === d.id) return false;
     return true;
   });
-  // görülen kart geri plana düşer: çok çıkan kartın şansı azalır, görülmemişler öne geçer
+  // senaryo kartlarında görülen geri plana düşer, görülmemişler öne geçer (eski kartlarda bunu kart diyeti yapar)
   const seen = s.seenCards ?? {};
-  const def = weightedPick(s, candidates, (d) => d.random!.weight / (1 + (seen[d.id] ?? 0)));
+  const def = weightedPick(s, candidates, (d) => d.random!.weight / (pool === SENARYO_POOL ? 1 + (seen[d.id] ?? 0) : 1));
   if (!def) return;
   if (def.random!.watch && s.rhythm?.ff) {
     s.cooldowns[def.id] = s.day + Math.max(3, def.random!.cooldown);

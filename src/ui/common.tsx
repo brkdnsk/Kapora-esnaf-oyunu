@@ -93,10 +93,10 @@ export function NetChart({ data, h = 96 }: { data: number[]; h?: number }) {
 }
 
 /** Kart içinden açılan alt paneller: uygulama köküne çizilir ki diğer kartların altında kalmasın */
-export function Overlay({ onClose, children, className = '' }: { onClose: () => void; children: ReactNode; className?: string }) {
+export function Overlay({ onClose, children, className = '', wrap = '' }: { onClose: () => void; children: ReactNode; className?: string; wrap?: string }) {
   const root = document.querySelector('.phone') ?? document.body;
   return createPortal(
-    <div className="overlay" onClick={onClose}>
+    <div className={`overlay ${wrap}`} onClick={onClose}>
       <div className={`sheet ${className}`} onClick={(e) => e.stopPropagation()}>{children}</div>
     </div>,
     root,

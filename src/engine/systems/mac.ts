@@ -5,12 +5,15 @@
  * - Sahadaki 11 `live.xi` içindedir; kulübün kayıtlı kadrosuna dokunulmaz.
  */
 import { clamp, log, uid } from '../helpers';
+import { finishDuel } from './meydan';
 import { pick, rand, randInt, randRange } from '../rng';
 import type { Club, GameState, LeagueTeam, LiveEvent, LiveMatch, Player } from '../types';
 import { CAPTAIN_BONUS, contrib, FORMATIONS, isFit, lineupSlots, type Pos } from './kadro';
 import { finishFriendly } from './hazirlik';
 import { afterMyMatch, endLeagueSeason, LIDER_HOME, nextMatch, weeksOf } from './kulup';
 import { lv } from './tesis';
+import { AN_DAMPEN, applyTalk, planAnlar, startAn } from './kritik';
+import { finishCupMatch, shootoutKick } from './kupa';
 
 export const MAX_SUBS = 3;
 /** Bu kartlar açıkken değişiklik yapılabilir */
@@ -63,26 +66,30 @@ export function livePower(s: GameState, c: Club, L: LiveMatch) {
   const keeper = L.xi!.some((x) => x.pos === 'K' && x.id) ? 1 : NO_KEEPER;
   return avg * short * keeper + lv(s, 'fizyo') * 0.6 + (on.some((x) => x.id === c.captain) ? CAPTAIN_BONUS : 0);
 }
-const oppPower = (c: Club, L: LiveMatch) => (L.pow ?? c.table.find((t) => t.name === L.opp)?.power ?? 45) * Math.pow(0.9, L.oppRed ?? 0);
+export const oppPower = (c: Club, L: LiveMatch) => (L.pow ?? c.table.find((t) => t.name === L.opp)?.power ?? 45) * Math.pow(0.9, L.oppRed ?? 0);
 
 /** 90 dakikalık gol beklentisi */
 export function lambdas(s: GameState, c: Club, L: LiveMatch) {
   const adj = L.adj ?? { att: 0, def: 0, pow: 1 };
   const me = livePower(s, c, L) * adj.pow, op = oppPower(c, L), home = L.home;
-  let lf = (home ? 1.35 : 1.15) * Math.pow(me / op, 1.6) + (home ? 0.15 + (c.lider ? LIDER_HOME : 0) : 0);
-  let la = (home ? 1.15 : 1.35) * Math.pow(op / me, 1.6) + (home ? 0 : 0.15);
+  // kupa tarafsız sahada: iki taraf da deplasman sayılmaz
+  const [bf, ba] = L.cup ? [1.25, 1.25] : home ? [1.35, 1.15] : [1.15, 1.35];
+  let lf = bf * Math.pow(me / op, 1.6) + (L.cup ? 0.07 : home ? 0.15 + (c.lider ? LIDER_HOME : 0) : 0);
+  let la = ba * Math.pow(op / me, 1.6) + (L.cup ? 0.07 : home ? 0 : 0.15);
   const [att, def] = c.tactic === 'hucum' ? [0.35, 0.3] : c.tactic === 'savunma' ? [-0.3, -0.35] : [0, 0];
   const F = FORMATIONS[c.formation ?? '4-4-2'];
   lf += att + adj.att + F.att; la += def + adj.def + F.def;
   return [Math.max(0.1, lf), Math.max(0.1, la)] as const;
 }
 
-const add = (L: LiveMatch, min: number, kind: LiveEvent['kind'], me: boolean, text: string, who?: string) => { L.events.push({ min, kind, me, text, ...(who ? { who } : {}) }); };
+export const add = (L: LiveMatch, min: number, kind: LiveEvent['kind'], me: boolean, text: string, who?: string) => { L.events.push({ min, kind, me, text, ...(who ? { who } : {}) }); };
 
 /** Olaysız geçen dakikalar: goller ve ufak anlar. hi: son olay dakikası */
 function playSpan(s: GameState, c: Club, L: Live, from: number, to: number, hi: number) {
   if (to <= from || hi <= from) return;
-  const [lf, la] = lambdas(s, c, L);
+  // kritik anlar golün bir kısmını kendisi üretir: düz akış o kadar seyrelir
+  const k = L.anlar?.length ? AN_DAMPEN : 1;
+  const [lf, la] = lambdas(s, c, L).map((x) => x * k);
   const on = onPitch(c, L), len = to - from;
   const who = (pos: Pos[]) => { const w = on.filter((x) => pos.includes(x.pos)); const pool = w.length ? w : on; return first(pool[Math.floor(rand(s) * pool.length)]?.p); };
   const at = () => randInt(s, from + 1, hi);
@@ -107,7 +114,7 @@ function playSpan(s: GameState, c: Club, L: Live, from: number, to: number, hi: 
   L.events.push(...ev.sort((a, b) => a.min - b.min));
 }
 
-type Inc = { min: number; kind: 'sari' | 'kirmizi' | 'sakat' | 'rakip' | 'pen'; id?: string };
+type Inc = { min: number; kind: 'sari' | 'kirmizi' | 'sakat' | 'rakip' | 'pen' | 'an'; id?: string; side?: 'hucum' | 'savunma' };
 const CARD_W: Record<Pos, number> = { K: 0.3, D: 1.35, O: 1.1, F: 0.75 };
 function rollIncidents(s: GameState, c: Club, L: Live, from: number, to: number): Inc[] {
   const f = (to - from) / 45, on = onPitch(c, L), out: Inc[] = [];
@@ -132,7 +139,7 @@ function bringOn(c: Club, L: Live, i: number, p: Player, outP?: Player) {
 const bestFor = (ps: Player[], pos: Pos) => [...ps].sort((a, b) => contrib(b, pos) - contrib(a, pos))[0];
 
 /** Hocanın işi: sakatın yerine yedek, kaleci atıldıysa kaleye biri */
-function coachFix(c: Club, L: Live) {
+export function coachFix(c: Club, L: Live) {
   L.xi.forEach((x, i) => {
     if (x.id || x.red || subsLeft(L) <= 0) return;
     const p = bestFor(liveBench(c, L), x.pos);
@@ -159,7 +166,7 @@ function coachFix(c: Club, L: Live) {
   }
 }
 
-function sendOff(c: Club, L: Live, id: string, ban: number) {
+export function sendOff(c: Club, L: Live, id: string, ban: number) {
   const x = L.xi.find((v) => v.id === id)!;
   x.id = null; x.red = true;
   L.out.push(id);
@@ -173,6 +180,7 @@ function applyIncident(s: GameState, c: Club, L: Live, x: Inc): boolean {
     add(L, x.min, 'kirmizi', false, pick(s, [`${L.opp} 10 kişi kaldı! Arkadan dalan oyuncu kırmızıyı gördü.`, `Kırmızı kart! Rakip stoper itirazı uzattı, hakem affetmedi.`]));
     return false;
   }
+  if (x.kind === 'an') return startAn(s, c, L, x.min, x.side!);
   if (x.kind === 'pen') {
     const w = onPitch(c, L).filter((v) => v.pos === 'F' || v.pos === 'O');
     const pool = w.length ? w : onPitch(c, L);
@@ -197,7 +205,7 @@ function applyIncident(s: GameState, c: Club, L: Live, x: Inc): boolean {
     add(L, x.min, 'kirmizi', true, `İkinci sarı! ${n} kırmızı kartla oyun dışı, 10 kişi kaldık.`, n);
   } else if (x.kind === 'kirmizi') {
     sendOff(c, L, p.id, 2);
-    add(L, x.min, 'kirmizi', true, `Direkt kırmızı! ${n} topsuz alanda kendini tutamadı, ${L.friendly ? 'oyundan atıldı' : '2 maç yok'}.`, n);
+    add(L, x.min, 'kirmizi', true, `Direkt kırmızı! ${n} topsuz alanda kendini tutamadı, ${L.friendly || L.duel ? 'oyundan atıldı' : '2 maç yok'}.`, n);
   } else {
     kind = 'sakat';
     L.hurt.push(p.id);
@@ -214,7 +222,7 @@ function applyIncident(s: GameState, c: Club, L: Live, x: Inc): boolean {
 }
 
 /** Maç kartı sıranın başına girer: araya başka kart girip maçı bölmesin */
-function queueLive(s: GameState, defId: string, ctx: Record<string, unknown> = {}) {
+export function queueLive(s: GameState, defId: string, ctx: Record<string, unknown> = {}) {
   s.eventQueue.unshift({ uid: uid(s, 'ev'), defId, ctx });
 }
 
@@ -223,6 +231,7 @@ function run(s: GameState, c: Club, L: Live): boolean {
   const end = L.t! < 45 ? 45 : 90;
   const inc = rollIncidents(s, c, L, L.t!, end);
   if (L.penMin && L.penMin > L.t! && L.penMin < end) inc.push({ min: L.penMin, kind: 'pen' });
+  for (const a of L.anlar ?? []) if (a.min > L.t! && a.min < end && a.min !== L.penMin) inc.push({ min: a.min, kind: 'an', side: a.side });
   inc.sort((a, b) => a.min - b.min);
   for (const x of inc) {
     playSpan(s, c, L, L.t!, x.min, x.min - 1);
@@ -235,19 +244,30 @@ function run(s: GameState, c: Club, L: Live): boolean {
 }
 
 /** Başlama düdüğü: ilk yarı oynanır, devre arası kartı açılır */
-export function kickoff(s: GameState, c: Club, m: { opp: string; home: boolean; pow?: number; friendly?: LiveMatch['friendly'] }) {
+export function kickoff(s: GameState, c: Club, m: { opp: string; home: boolean; pow?: number; friendly?: LiveMatch['friendly']; cup?: LiveMatch['cup']; duel?: LiveMatch['duel'] }) {
   const L = ensureLive(c, { day: s.day, opp: m.opp, home: m.home, gf: 0, ga: 0, phase: 'ilk', events: [], t: 0, ...(m.pow ? { pow: m.pow } : {}), ...(m.friendly ? { friendly: m.friendly } : {}) });
   c.live = L;
-  add(L, 0, 'kenar', true, `${m.friendly ? 'Hazırlık maçı: hakem' : 'Hakem'} düdüğü çaldı! ${c.name} - ${m.opp}${m.home ? ', bizim sahamızda' : ', deplasmanda'}.`);
-  run(s, c, L);
+  if (m.cup) L.cup = m.cup;
+  if (m.duel) L.duel = m.duel;
+  L.anlar = planAnlar(s);
+  const where = m.cup ? ', ilçe stadında' : m.home ? ', bizim sahamızda' : ', deplasmanda';
+  add(L, 0, 'kenar', true, `${m.duel ? 'Dostluk maçı (meydan okuma): hakem' : m.friendly ? 'Hazırlık maçı: hakem' : m.cup ? `Kupa ${['çeyrek finali', 'yarı finali', 'finali'][m.cup.round]}: hakem` : 'Hakem'} düdüğü çaldı! ${c.name} - ${m.opp}${where}.`);
+  if (!run(s, c, L)) halfBreak(s, L);
+}
+
+function halfBreak(s: GameState, L: Live) {
   L.phase = 'devre';
   add(L, 45, 'devre', true, `İlk yarı bitti: ${L.gf}-${L.ga}. Soyunma odasına giriyoruz.`);
   queueLive(s, 'kulup_devre');
 }
 
-function resume(s: GameState, c: Club, L: Live) {
+/** Durmuş maçı kaldığı yerden sürdürür: ilk yarıdaysa devre arasına, ikincideyse sona kadar */
+export function resume(s: GameState, c: Club, L: Live) {
   L.olay = undefined;
-  if (!run(s, c, L)) finishLive(s, c, L);
+  if (L.phase !== 'bitti') L.phase = (L.t ?? 0) < 45 ? 'ilk' : 'devre';
+  if (run(s, c, L)) return;
+  if (L.t === 45 && !L.ht) halfBreak(s, L);
+  else finishLive(s, c, L);
 }
 
 /** Devre arası kararı: 2. yarıyı başlatır */
@@ -257,6 +277,7 @@ export function halftime(s: GameState, choice: 'devam' | 'hucum' | 'kapan' | 'mo
   L.adj = choice === 'hucum' ? { att: 0.4, def: 0.35, pow: 1 } : choice === 'kapan' ? { att: -0.35, def: -0.4, pow: 1 } : choice === 'moral' ? { att: 0, def: 0, pow: 1.05 } : { att: 0, def: 0, pow: 1 };
   if (choice === 'moral') for (const p of c.players) p.mood = clamp(p.mood + 4, 10, 100);
   coachFix(c, L);
+  if (L.talk) applyTalk(s, c, L);
   add(L, 46, 'kenar', true, { devam: 'İkinci yarı başladı, aynı düzen.', hucum: 'İkinci yarı: hücuma kalktık, bekler öne çıktı!', kapan: 'İkinci yarı: geriye yaslandık, skoru koruyacağız.', moral: 'Soyunma odasındaki konuşma işe yaradı, çocuklar ateşli çıktı!' }[choice]);
   L.t = 46;
   if (rand(s) < 0.22) L.penMin = randInt(s, 50, 87);
@@ -296,6 +317,7 @@ export function substitute(s: GameState, out: string, inn: string) {
 /** Penaltı: yön seçilir, kaleci rastgele atlar */
 export function shootPenalty(s: GameState, dir: 'sol' | 'orta' | 'sag') {
   const c = s.club!, L = ensureLive(c, c.live!);
+  if (L.so) return shootoutKick(s, c, L, dir);
   const keeper = pick(s, ['sol', 'sol', 'orta', 'sag', 'sag'] as const);
   const taker = L.pen!.taker;
   const miss = dir !== 'orta' && rand(s) < 0.1;
@@ -313,10 +335,12 @@ export function shootPenalty(s: GameState, dir: 'sol' | 'orta' | 'sag') {
   return { goal, keeper };
 }
 
-function finishLive(s: GameState, c: Club, L: Live) {
-  L.phase = 'bitti';
+export function finishLive(s: GameState, c: Club, L: Live) {
   L.t = 90;
+  if (L.cup) { finishCupMatch(s, c, L); return; }
+  L.phase = 'bitti';
   add(L, 90, 'bitis', true, `Maç bitti: ${c.name} ${L.gf}-${L.ga} ${L.opp}.`);
+  if (L.duel) { finishDuel(s, c, L); return; }
   if (L.friendly) { finishFriendly(s, c, L); return; }
   const f = nextMatch(c)!;
   const h = c.table.find((t) => t.name === f.home)!, a = c.table.find((t) => t.name === f.away)!;

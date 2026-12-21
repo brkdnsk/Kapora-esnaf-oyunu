@@ -1,8 +1,8 @@
 import { AnlikLayer } from './Anlik';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { gallery, gunduz, hourLabel, kulup, mevsim, pitch, skor, weekday, type ExtraKey, type GameState, sponsor } from '../engine';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { cosku, gallery, gunduz, hourLabel, kulup, mevsim, money, pitch, skor, weekday, type ExtraKey, type GameState, sponsor } from '../engine';
 import { useGame, useS } from './store';
-import { sfx } from './sfx';
+import { buzz, sfx } from './sfx';
 import { Gift, Paintbrush } from 'lucide-react';
 import { Ico } from './icons';
 import { Banner, bannerText, DolapSheet, flagPath } from './Dolap';
@@ -244,6 +244,22 @@ export function PitchScene({ onPick, preview, pad = 0, side }: SceneProps) {
   /** Sahne koordinatındaki yüksekliğin ekrandaki yeri */
   const at = (y: number) => `${((y - y0) / H) * 100}%`;
   const pick = (w: string) => () => onPick?.(w);
+  // maç varken sahaya dokunmak tribünü coşturur (maç başına sınırlı); yoksa zemin ekranı açılır
+  const dispatch = useGame((x) => x.dispatch);
+  const [pops, setPops] = useState<{ id: number; x: number; y: number; text: string; big: boolean }[]>([]);
+  const popSeq = useRef(0);
+  const onField = (ev: MouseEvent<SVGGElement>) => {
+    if (bare || !rental) return onPick?.('zemin');
+    const r = box.current!.getBoundingClientRect();
+    const x = ((ev.clientX - r.left) / r.width) * 100, y = ((ev.clientY - r.top) / r.height) * 100;
+    const no = cosku.canCheer(s);
+    const tip = no ? 0 : cosku.cheerTip(s, rental);
+    if (!no) { dispatch({ type: 'CHEER' }); sfx.crowd(true); buzz(20); }
+    const id = ++popSeq.current;
+    const left = cosku.CHEER_MAX - (rental.cheer ?? 0) - (no ? 0 : 1);
+    setPops((p) => [...p.slice(-2), { id, x, y, text: no ? 'Tribün yoruldu' : `+${money(tip)}${left > 0 ? '' : ' · son'}`, big: !no }]);
+    setTimeout(() => setPops((p) => p.filter((q) => q.id !== id)), 1100);
+  };
   const n = mode === 'match' ? 10 : mode === 'school' ? 7 : 2;
   const corners: [number, number, number][] = [[TL - 14, TOP - 6, 0.8], [TR + 14, TOP - 6, 0.8], [BL - 16, BOT + 10, 1], [BR + 16, BOT + 10, 1]];
   const lightsOn = night && (live || s.minute < 24 * 60);
@@ -331,7 +347,7 @@ export function PitchScene({ onPick, preview, pad = 0, side }: SceneProps) {
         )}
 
         {/* saha */}
-        <g onClick={pick('zemin')}>
+        <g onClick={onField} className={rental && !bare ? 'cheerable' : undefined}>
           <path d={fieldPath} fill={grass} />
           <g clipPath="url(#fieldclip)"><path d={STRIPES} fill="#fff" opacity="0.045" /></g>
           {/* yağmur sonrası ıslak parlaklık, kışın kenarlarda kar */}
@@ -440,7 +456,7 @@ export function PitchScene({ onPick, preview, pad = 0, side }: SceneProps) {
         )}
 
         {/* projektörler */}
-        {lightsOn && <g className="beams" clipPath="url(#fieldclip)">
+        {lightsOn && <g className="beams" clipPath="url(#fieldclip)" pointerEvents="none">
           {corners.map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx="150" ry="95" fill="url(#beam)" />)}
         </g>}
         {corners.map(([x, y, sc], i) => (
@@ -524,10 +540,18 @@ export function PitchScene({ onPick, preview, pad = 0, side }: SceneProps) {
         <div className="scene-cap" style={{ top: at(70) }}>
           {live ? <><b>{live.teamName}</b>{tabela ? (
             <span className="skor" aria-label={`Skor ${tabela.a}-${tabela.b}`}><i style={{ background: kitA }} />{tabela.a}<em>–</em>{tabela.b}<i style={{ background: kitB }} /></span>
-          ) : <span>{hourLabel(live.hour)}</span>}</> : <b>Futbol okulu antrenmanda</b>}
+          ) : <span>{hourLabel(live.hour)}</span>}
+          {rental && (rental.cheer ?? 0) < cosku.CHEER_MAX && <small className="cheer-left">Sahaya dokun, coştur · {cosku.CHEER_MAX - (rental.cheer ?? 0)}</small>}</> : <b>Futbol okulu antrenmanda</b>}
         </div>
       )}
       {side && <div className="scene-side" style={{ top: at(70) }}>{side}</div>}
+      {pops.map((p) => (
+        <div key={p.id} className={`cheer-pop ${p.big ? '' : 'tired'}`} style={{ left: `${p.x}%`, top: `${p.y}%` }} aria-live="polite">
+          {p.big && !isEco() && <span className="cheer-hands" aria-hidden><i>👏</i><i>🙌</i><i>👏</i></span>}
+          <b>{p.text}</b>
+        </div>
+      ))}
+
       </>}
     </div>
   );

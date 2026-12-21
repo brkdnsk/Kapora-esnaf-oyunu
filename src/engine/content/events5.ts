@@ -5,6 +5,7 @@ import { chance, randInt } from '../rng';
 import type { GameState } from '../types';
 import { adjHuzur, ensureLife, isDone, markDone, partnerOf } from '../systems/life';
 import { freeSlot } from '../systems/pitch';
+import { dropped } from '../systems/abone';
 import { ek } from '../tr';
 
 const spend = (s: GameState, n: number, text: string) => addCash(s, -n, 'hayat', text);
@@ -212,7 +213,7 @@ export const LIFE_EVENTS: EventDef[] = [
         hint: 'İlk akşam maçı boşalır · kantin dolar · güven ve huzur artar',
         apply: (s) => {
           const slot = s.pitch.slots.find((x) => x.hour >= 19 && x.status === 'rezerve');
-          if (slot) { log(s, `${slot.teamName ?? 'Takım'} maçını başka akşama aldı; ${slot.hour}:00'da saha nişan için süslendi.`, 'info'); freeSlot(slot); slot.status = 'iptal'; }
+          if (slot) { log(s, `${slot.teamName ?? 'Takım'} maçını başka akşama aldı; ${slot.hour}:00'da saha nişan için süslendi.`, 'info'); dropped(s, slot, 'saha nişana verildi'); freeSlot(slot); slot.status = 'iptal'; }
           s.pitch.kantinBoostDays = Math.max(s.pitch.kantinBoostDays, 1);
           adjTrust(s, 2);
           adjHuzur(s, 8);

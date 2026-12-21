@@ -11,7 +11,7 @@ const W = 360, H = 224, TOP = -24, BASE = 176;
 const BUYER_WINDOWS = [[10 * 60 + 30, 12 * 60], [13 * 60 + 30, 15 * 60], [16 * 60 + 30, 18 * 60]];
 
 /** Yandan araba: 96×36 birimlik kutuya çizilir */
-function CarSide({ paint, nadir }: { paint: string; nadir?: boolean }) {
+export function CarSide({ paint, nadir }: { paint: string; nadir?: boolean }) {
   return (
     <g>
       <ellipse cx="48" cy="35" rx="44" ry="3" fill="#000" opacity=".35" />

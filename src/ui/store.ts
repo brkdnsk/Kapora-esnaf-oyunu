@@ -1,10 +1,11 @@
 import { newlyOpened } from './unlocks';
 import { create } from 'zustand';
-import { career, moneyShort, newGame, step, upgradeSave, YENI_GOTO, type Action, type Difficulty, type GameState, type LogEntry, type TxCategory, cleanName } from '../engine';
+import { career, moneyShort, newGame, relocate, step, upgradeSave, YENI_GOTO, type Action, type Difficulty, type GameState, type LogEntry, type TxCategory, cleanName } from '../engine';
 import type { MiniId } from '../engine/systems/mini';
+import type { MomentKind } from './shareCard';
 
 import { buzz, sfx } from './sfx';
-import { recordDay, recordEnd } from './records';
+import { recordDay, recordEnd, recordMove } from './records';
 import { TOUR } from './Rehber';
 import { demoState } from './demo';
 import { awardDefter, loadDefter } from './defterStore';
@@ -37,10 +38,10 @@ function feel(cur: GameState, next: GameState, a: Action): Moment | null {
   }
   if (next.phase === 'over' && cur.phase !== 'over') { (next.outcome?.won ? sfx.win : sfx.bad)(); return null; }
   // akşam maçı başladı: hakem düdüğü (gün hızlı geçerken susar)
-  const ffing = a.type === 'END_DAY' || (a.type === 'TICK' && !!a.ff);
+  const ffing = a.type === 'END_DAY' || a.type === 'CLOSE_DAY' || (a.type === 'TICK' && !!a.ff);
   if (!ffing && next.pitch.slots.some((x) => x.status === 'oynaniyor' && cur.pitch.slots.find((y) => y.hour === x.hour)?.status !== 'oynaniyor')) sfx.whistle(1);
   const dc = next.cash - cur.cash;
-  const passive = a.type === 'TICK' || a.type === 'END_DAY';
+  const passive = a.type === 'TICK' || a.type === 'END_DAY' || a.type === 'CLOSE_DAY';
   if (dc >= (passive ? 2000 : 100)) sfx.coin();
   else if (!passive && dc <= -1000) sfx.spend();
   // telefonla yeni rezervasyon yazıldı
@@ -176,6 +177,14 @@ interface Store {
   openDolap: () => void;
   dispatch: (a: Action) => void;
   newGame: (d?: Difficulty, partner?: string, endless?: boolean, name?: string) => void;
+  /** Taşınma ekranı açık mı */
+  relocateOpen: boolean;
+  /** Paylaşım kartı açık mı: anın türü ya da true (en yenisi) */
+  cardOpen: MomentKind | true | null;
+  setCard: (v: MomentKind | true | null) => void;
+  setRelocate: (v: boolean) => void;
+  /** Tesisi sat, yeni semtte baştan kur */
+  relocate: (capital: boolean) => void;
   loadSave: () => boolean;
   /** Kayıt kodundan gelen oyunu yükle */
   loadState: (s: GameState) => void;
@@ -299,7 +308,7 @@ export const useGame = create<Store>((set, get) => ({
     const next = step(cur, a);
     if (next === cur) return;
     // oyuncunun yaptığı her şeyin sonucu ekranda görünsün; zaman akarken yalnızca kötü haberler
-    const fresh = newLogs(cur, next).filter((e) => (a.type === 'TICK' || a.type === 'END_DAY' ? e.tone === 'bad' || /^(Günün|Rütbe)/.test(e.text) : true));
+    const fresh = newLogs(cur, next).filter((e) => (a.type === 'TICK' || a.type === 'END_DAY' || a.type === 'CLOSE_DAY' ? e.tone === 'bad' || /^(Günün|Rütbe)/.test(e.text) : true));
     // kart seçimi hiçbir şey yazmadıysa en azından ne değiştiğini göster
     if (a.type === 'RESOLVE' && !fresh.length) {
       const parts: string[] = [];
@@ -327,6 +336,7 @@ export const useGame = create<Store>((set, get) => ({
     if ((next.chapter ?? 0) > (cur.chapter ?? 0) && cur.chapter) awardDefter(next);
     if (a.type === 'MAINTAIN' || a.type === 'SET_PRICE' || a.type === 'UPGRADE') get().markTut('saha');
     if (a.type === 'RESOLVE') get().seeHint(cur.activeEvent?.defId ?? '');
+    if (a.type === 'RESOLVE' && a.choice === 1 && cur.activeEvent?.defId === 'bolum_tamam') set({ relocateOpen: true, ff: false });
     const go = a.type === 'RESOLVE' && a.choice === 0 ? YENI_GOTO[cur.activeEvent?.defId ?? ''] : undefined;
     if (go) {
       get().setTab(go.tab);
@@ -345,6 +355,18 @@ export const useGame = create<Store>((set, get) => ({
     set({ state: s, tab: 'saha', panel: null, speed: 1, ff: false, toasts: [], tut: [], tutHidden: false, rehber: reh.tourDone && reh.tourV === TOUR_V ? null : 0, tipsSeen: [], tip: null });
     saveReh({ ...reh, tipsSeen: [] });
     saveTut({ tut: [], tutHidden: false, seenHints: get().seenHints });
+    save(s);
+  },
+  cardOpen: null,
+  setCard: (cardOpen) => set({ cardOpen, ff: cardOpen ? false : get().ff }),
+  relocateOpen: false,
+  setRelocate: (relocateOpen) => set({ relocateOpen, ff: relocateOpen ? false : get().ff }),
+  relocate: (capital) => {
+    const cur = get().state;
+    if (!cur) return;
+    const s = relocate(cur, capital, loadDefter().owned);
+    recordMove(cur, s);
+    set({ state: s, tab: 'saha', panel: null, speed: 1, ff: false, toasts: [], coins: [], relocateOpen: false, careerOpen: false, menu: false, moment: null, rankUp: null, welcome: false, tutHidden: true });
     save(s);
   },
   startDemo: () => {
@@ -390,7 +412,7 @@ export const useGame = create<Store>((set, get) => ({
   },
   welcome: false,
   closeWelcome: () => set({ welcome: false }),
-  quit: () => set({ state: null, panel: null, ff: false, menu: false, ask: null, careerOpen: false, lifeOpen: false, tezgahOpen: false, miniOpen: null, rankUp: null }),
+  quit: () => set({ state: null, panel: null, ff: false, menu: false, ask: null, careerOpen: false, relocateOpen: false, cardOpen: null, lifeOpen: false, tezgahOpen: false, miniOpen: null, rankUp: null }),
   setTab: (tab) => {
     set({ tab, panel: null, newTabs: get().newTabs.filter((t) => t !== tab) });
     if (tab === 'kasa' || tab === 'ekip' || tab === 'galeri') get().markTut(tab);

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
-import { BookMarked, BookOpen, ChevronRight, Download, Play, Upload } from 'lucide-react';
+import { BookMarked, BookOpen, ChevronRight, Download, Lock, Map as MapIco, Play, Upload, X } from 'lucide-react';
 import logo from './assets/logo.svg';
-import { career, defter, DIFFICULTY, money, moneyShort, newGame as makeGame, type Difficulty, type GameState } from '../engine';
+import { career, defter, DIFFICULTY, tasinma, money, moneyShort, newGame as makeGame, type Difficulty, type GameState } from '../engine';
 import { loadDefter } from './defterStore';
 import { DefterSheet } from './Defter';
 import { HelpSheet } from './Help';
@@ -17,6 +17,8 @@ import { SaveCodeSheet } from './Settings';
 import { sfx } from './sfx';
 import { peekSave, useGame } from './store';
 import { getTheme } from './theme';
+import { Overlay } from './common';
+import { DistrictCard, DistrictHistory } from './Tasinma';
 
 /** Dayının devir teslim konuşması: her sahnede saat ilerler, kamera anlattığı yere döner */
 const STORY: { min: number; cam: string; text: string; live?: boolean }[] = [
@@ -51,7 +53,7 @@ export function Intro() {
   const [d, setD] = useState<Difficulty>('normal');
   const [partner, setPartner] = useState('Elif');
   const [name, setName] = useState('');
-  const [sheet, setSheet] = useState<null | 'yardim' | 'kod' | 'defter'>(null);
+  const [sheet, setSheet] = useState<null | 'yardim' | 'kod' | 'defter' | 'semt'>(null);
   const fresh = useMemo(() => makeGame(7), []);
   const b = STORY[beat];
   const scene = useMemo(
@@ -82,7 +84,7 @@ export function Intro() {
               <>
                 <button className="ts-play" onClick={() => loadSave()}>
                   <Ico icon={Play} size={26} />
-                  <span><b>{over ? 'Sonraki sezona geç' : 'Devam et'}</b><small>{saved!.sahaAdi ? `${saved!.sahaAdi} · ` : ''}{saved!.day}. gün · Kasa {moneyShort(saved!.cash)}</small></span>
+                  <span><b>{over ? 'Sonraki sezona geç' : 'Devam et'}</b><small>{saved!.district ? `${tasinma.districtOf(saved!).name} · ` : saved!.sahaAdi ? `${saved!.sahaAdi} · ` : ''}{saved!.day}. gün · Kasa {moneyShort(saved!.cash)}</small></span>
                 </button>
                 <button className="ts-second" onClick={start}>Yeni oyun</button>
               </>
@@ -92,6 +94,7 @@ export function Intro() {
             {demo && <button className="ts-second" onClick={() => startDemo()}>Deneme kaydı: geç oyun (kayıt silinir)</button>}
             <nav className="ts-nav">
               <DefterTile onClick={() => setSheet('defter')} />
+              {(saved?.district || (loadRecords().moves?.length ?? 0) > 0) && <button onClick={() => setSheet('semt')}><Ico icon={MapIco} size={20} /><small>Semt kariyeri</small></button>}
               <button onClick={() => setSheet('kod')}><Ico icon={Upload} size={20} /><small>Kayıt yükle</small></button>
               <button onClick={() => setSheet('yardim')}><Ico icon={BookOpen} size={20} /><small>Nasıl oynanır</small></button>
               <InstallTile />
@@ -134,6 +137,7 @@ export function Intro() {
       {sheet === 'kod' && <SaveCodeSheet onClose={() => setSheet(null)} />}
       {sheet === 'yardim' && <HelpSheet onClose={() => setSheet(null)} />}
       {sheet === 'defter' && <DefterSheet onClose={() => setSheet(null)} />}
+      {sheet === 'semt' && <CareerSummary saved={saved} onClose={() => setSheet(null)} />}
     </div>
   );
 }
@@ -145,6 +149,7 @@ function Records() {
     <div className="ts-rec">
       {r.bestDays > 0 && <span>En uzun <b>{r.bestDays}. gün</b></span>}
       {r.bestChapter > 1 && <span>En iyi <b>{career.chapterOf(r.bestChapter).title}</b></span>}
+      {(r.moves?.length ?? 0) > 0 && <span>Semt <b>{r.moves!.length + 1}/{tasinma.DISTRICT_ORDER.length}</b></span>}
     </div>
   );
 }
@@ -166,5 +171,34 @@ function InstallTile() {
       <button onClick={() => (canPromptInstall() ? void promptInstall() : setTip(!tip))}><Ico icon={Download} size={20} /><small>Telefona yükle</small></button>
       {tip && <p className="ts-tip">Safari'de <b>Paylaş</b> düğmesine dokun, sonra <b>Ana Ekrana Ekle</b>. Oyun internetsiz çalışır.</p>}
     </>
+  );
+}
+
+/** Ana menüde semt kariyeri: geçilen semtler, şu anki semt ve sıradakiler */
+function CareerSummary({ saved, onClose }: { saved: GameState | null; onClose: () => void }) {
+  const r = loadRecords();
+  // cihazdaki kariyer; kayıt kodu başka cihazdan geldiyse kaydın kendi geçmişi
+  const list = (r.moves?.length ?? 0) >= (saved?.districtLog?.length ?? 0) ? r.moves ?? [] : saved?.districtLog ?? [];
+  const curIdx = saved ? tasinma.districtIndex(saved) : -1;
+  const total = list.reduce((a, h) => a + h.days, 0) + (saved?.phase !== 'over' ? saved?.day ?? 0 : 0);
+  return (
+    <Overlay onClose={onClose} className="move-sheet">
+      <div className="sheet-h">
+        <h2><Ico icon={MapIco} size={20} /> Semt kariyeri</h2>
+        <button className="icon-btn" onClick={onClose} aria-label="Kapat"><Ico icon={X} /></button>
+      </div>
+      <div className="kpis">
+        <div><small>Geçilen semt</small><b>{list.length}</b></div>
+        <div><small>Toplam gün</small><b>{total}</b></div>
+      </div>
+      <h4 className="sec">Geçmiş</h4>
+      {list.length ? <DistrictHistory list={list} cur={saved ? tasinma.districtOf(saved).name : undefined} /> : <p className="note">Henüz taşınmadın. İki bölümü bitirince tesisi satıp yeni semtte baştan kurabilirsin.</p>}
+      <h4 className="sec">Semtler</h4>
+      {tasinma.DISTRICT_ORDER.map((id, i) => (
+        i <= Math.max(curIdx, (r.bestDistrict ?? 0)) + 1
+          ? <DistrictCard key={id} id={id} cur={i === curIdx} />
+          : <p key={id} className="note move-lock"><Ico icon={Lock} size={13} /> {i + 1}. semt: önceki semtte iki bölüm bitince açılır.</p>
+      ))}
+    </Overlay>
   );
 }

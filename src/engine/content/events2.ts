@@ -9,6 +9,7 @@ import { addNote } from '../systems/finance';
 import { carVisibleValue } from '../systems/gallery';
 import { randomTeam } from '../systems/pitch';
 import { WEEKDAYS } from '../constants';
+import * as abone from '../systems/abone';
 
 const H = (h: number) => h * 60;
 const live = (s: GameState) => s.pitch.slots.find((x) => x.status === 'oynaniyor');
@@ -18,44 +19,29 @@ const fac = (s: GameState) => s.pitch.facilities;
 export const MORE_EVENTS: EventDef[] = [
   // ───────────── HALI SAHA ─────────────
   {
+    // Abonelik isteği: üçüncü maçından sonra müdavim takım ertesi gün sorar (bkz. systems/abone.ts)
     id: 'sabit_takim_teklifi',
     tag: 'saha',
     icon: '🤝',
-    random: {
-      weight: 3, from: H(11), to: H(18), cooldown: 6, minDay: 2,
-      can: (s) => s.pitch.teams.filter((t) => t.active && t.regular).length < 9,
-      prepare: (s) => {
-        // sadakati yüksek, henüz sabit olmayan bir mahalle takımı
-        const cands = s.pitch.teams.filter((t) => t.active && !t.regular && t.satisfaction >= 55 && (t.played ?? 0) >= 2);
-        if (!cands.length) return null;
-        const tm = pick(s, cands);
-        const wd = randInt(s, 0, 6);
-        const taken = new Set(s.pitch.teams.filter((t) => t.active && t.regular && t.weekday === wd).map((t) => t.hour));
-        const free = [20, 21, 22, 19].filter((h) => !taken.has(h));
-        if (!free.length) return null;
-        return { id: tm.id, name: tm.name, captain: tm.captain, reliability: tm.reliability, wd, hour: free[0] };
-      },
-    },
-    title: () => 'Sabit takım olmak istiyorlar',
-    text: (c) => `${c.captain} (${c.name}): "Abi her ${WEEKDAYS[c.wd]} ${hourLabel(c.hour)} bizim olsun. Düzenli geliriz ama esnaf indirimi yaparsın artık."`,
+    title: () => 'Müdavim takım abone olmak istiyor',
+    text: (c) => `${c.captain} (${c.name}): "Abi ${c.played ?? 3} maçtır buradayız, sahan bize iyi geldi. Her ${WEEKDAYS[c.wd]} ${hourLabel(c.hour)} bizim olsun, kimseye verme. Fiyatı da sabitleyelim, esnaf indirimi yaparsın artık."`,
     choices: (c, s) => {
-      const add = (s: GameState, price: number, rel: number) => {
-        const tm = s.pitch.teams.find((t) => t.id === c.id);
-        if (tm) Object.assign(tm, { regular: true, weekday: c.wd, hour: c.hour, price, reliability: rel, satisfaction: Math.max(tm.satisfaction, 60) });
-        else s.pitch.teams.push({ id: uid(s, 't'), name: c.name, captain: c.captain, regular: true, weekday: c.wd, hour: c.hour, price, reliability: rel, satisfaction: 60, active: true });
-        log(s, `${c.name} artık her ${WEEKDAYS[c.wd]} ${hourLabel(c.hour)} sabit (${money(price)}).`, 'good');
-      };
       const p = s.pitch.basePrice;
+      const sub = abone.subPrice(s);
+      const tm = s.pitch.teams.find((t) => t.id === c.id);
+      const full = (tm?.satisfaction ?? 0) >= abone.FULL_PRICE_SAT;
       return [
-        { label: `Anlaştık, %10 indirim (${money(round(p * 0.9, 100))})`, hint: 'Her hafta garanti gelir, daha az iptal.', apply: (s) => add(s, round(p * 0.9, 100), Math.min(0.95, c.reliability + 0.1)) },
+        { label: `Abone ol, sabit ${money(sub)}`, hint: 'O saat her hafta dolu gelir, fiyat değişmez.', apply: (s) => { abone.subscribe(s, c.id, c.wd, c.hour, sub, (c.reliability ?? 0.85) + 0.08); } },
         {
-          label: `İndirim yok, ${money(p)}`,
+          label: `İndirim yok, sabit ${money(p)}`,
+          hint: full ? 'Sahadan memnunlar, kabul ederler.' : `Sadakatleri ${abone.FULL_PRICE_SAT} altında: indirimsiz kabul etmezler.`,
           apply: (s) => {
-            if (chance(s, 0.55)) add(s, p, c.reliability);
-            else log(s, `${c.captain}: "O zaman biz de bakarız abi." Başka sahaya gittiler.`, 'warn');
+            const t = s.pitch.teams.find((x) => x.id === c.id);
+            if (t && t.satisfaction >= abone.FULL_PRICE_SAT) abone.subscribe(s, c.id, c.wd, c.hour, p, c.reliability ?? 0.85);
+            else abone.refuse(s, c.id, `${c.captain}: "O zaman biz de her hafta bakarız abi." Abonelik olmadı.`);
           },
         },
-        { label: '"Akşamlar dolu abi"', apply: (s) => log(s, `${c.name} kibarca reddedildi.`, 'info') },
+        { label: '"O saat dolu abi"', hint: `Takımın sadakati ${abone.RED_HIT} düşer, birkaç maç sonra yine sorar.`, apply: (s) => abone.refuse(s, c.id) },
       ];
     },
   },

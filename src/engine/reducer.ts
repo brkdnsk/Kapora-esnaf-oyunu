@@ -3,14 +3,14 @@ import { canMini, MINI, playMini, type MiniId } from './systems/mini';
 import { canTakeOpp, canTezgah, doTezgah, takeOpp, touch } from './systems/rhythm';
 import { advance, maybeFinalize, startNextDay } from './clock';
 import { DAY_END } from './constants';
-import { ensureDefsLoaded, resolveEvent } from './events';
+import { clearRule, ensureDefsLoaded, resolveEvent } from './events';
 import { addCash, CARD_REST, cleanName, log, pullQueue } from './helpers';
 import type { BizId, Branch, ExtraKey, FacilityKey, GameState, PayMode, SemtId } from './types';
 import * as tesis from './systems/tesis';
 import * as sube from './systems/sube';
 import * as kulup from './systems/kulup';
 import * as transfer from './systems/transfer';
-import type { ClubKit, Formation } from './types';
+import type { ClubKit, Formation, HalfTalk } from './types';
 import * as biz from './systems/business';
 import * as neg from './systems/negotiation';
 import * as staff from './systems/staff';
@@ -30,8 +30,13 @@ import * as malzeme from './systems/malzeme';
 import type { GearId } from './systems/malzeme';
 import type { AnlikId } from './systems/anlik';
 import * as koleksiyon from './systems/koleksiyon';
-import { canMaintain, canUpgrade, doMaintain, doUpgrade, PRICE_MAX, PRICE_MIN } from './systems/pitch';
+import { canMaintain, canUpgrade, doMaintain, doUpgrade } from './systems/pitch';
+import * as tasinma from './systems/tasinma';
+import * as meydan from './systems/meydan';
 import * as kantin from './systems/kantin';
+import * as abone from './systems/abone';
+import * as cosku from './systems/cosku';
+import * as kapanis from './systems/kapanis';
 import type { MenuKey } from './types';
 
 export type Action =
@@ -46,6 +51,10 @@ export type Action =
   | { type: 'SET_PRICE'; price: number }
   | { type: 'SET_BOOKING_POLICY'; policy: 'sor' | 'yaz' | 'kapora' }
   | { type: 'SET_CANCEL_RULE'; rule: 'kabul' | 'bul' }
+  | { type: 'ABONE_CANCEL'; id: string }
+  | { type: 'CHEER' }
+  | { type: 'CLOSE_DAY' }
+  | { type: 'RULE_CLEAR'; id: string }
   | { type: 'MAINTAIN'; key: FacilityKey }
   | { type: 'BIZ_OPEN'; id: BizId; senet: boolean }
   | { type: 'BIZ_UPGRADE'; id: BizId }
@@ -92,7 +101,9 @@ export type Action =
   | { type: 'CLUB_XI_SWAP'; a: string; b: string }
   | { type: 'CLUB_XI_AUTO' }
   | { type: 'CLUB_SUB'; out: string; in: string }
+  | { type: 'CLUB_TALK'; talk: HalfTalk | null }
   | { type: 'CLUB_FRIENDLY'; level: kulup.FriendlyLevel }
+  | { type: 'CLUB_DUEL'; code: string }
   | { type: 'CLUB_GUIDE_SEEN' }
   | { type: 'CLUB_TRAIN'; id: string }
   | { type: 'CLUB_CAPTAIN'; id: string }
@@ -205,7 +216,8 @@ function stepInner(prev: GameState, action: Action): GameState {
     const chained = !!s.eventQueue[0] && !waiting.has(s.eventQueue[0].uid);
     s.cardRest = s.day * 1440 + s.minute + CARD_REST;
     pullQueue(s, chained);
-    if (minutes > 0) advance(s, minutes);
+    // Günü bitir ile geçerken karta harcanan süre de hızlı geçer (kapı müşterisi, telefon beklemez)
+    if (minutes > 0) advance(s, minutes, !!s.rhythm?.lastFf);
     maybeFinalize(s);
     return s;
   }
@@ -213,6 +225,12 @@ function stepInner(prev: GameState, action: Action): GameState {
   if (action.type === 'CLUB_SUB') {
     if (!kulup.LIVE_SUB_CARDS.includes(s.activeEvent?.defId ?? '') || kulup.canSub(s, action.out, action.in)) return prev;
     kulup.substitute(s, action.out, action.in);
+    return s;
+  }
+  // Devre arası konuşması: plan kartından önce seçilir, kart kapanınca uygulanır
+  if (action.type === 'CLUB_TALK') {
+    if (s.activeEvent?.defId !== 'kulup_devre' || !s.club?.live || (action.talk && !kulup.TALKS[action.talk])) return prev;
+    kulup.setTalk(s, action.talk);
     return s;
   }
   // Karar bekleyen olay varken başka iş yapılamaz.
@@ -243,9 +261,25 @@ function stepInner(prev: GameState, action: Action): GameState {
     case 'END_DAY':
       advance(s, DAY_END - s.minute);
       break;
+    case 'RULE_CLEAR':
+      if (!clearRule(s, action.id)) return prev;
+      log(s, 'Otomatik kural kaldırıldı; kart yine sorulacak.', 'info');
+      break;
+    case 'CLOSE_DAY':
+      // tek dokunuşla gün sonu: hızlı geçiş gibi dükkânın başında değilsin (kaçanlar raporda)
+      if (!kapanis.canCloseDay(s)) return prev;
+      advance(s, DAY_END - s.minute, true);
+      break;
     case 'SET_PRICE':
-      s.pitch.basePrice = Math.max(PRICE_MIN, Math.min(PRICE_MAX, Math.round(action.price / 100) * 100));
+      s.pitch.basePrice = Math.max(tasinma.priceMin(s), Math.min(tasinma.priceMax(s), Math.round(action.price / 100) * 100));
       for (const sl of s.pitch.slots) if (sl.status === 'bos') sl.price = s.pitch.basePrice;
+      break;
+    case 'CHEER':
+      if (cosku.canCheer(s)) return prev;
+      cosku.cheer(s);
+      break;
+    case 'ABONE_CANCEL':
+      if (!abone.cancel(s, action.id)) return prev;
       break;
     case 'SET_CANCEL_RULE':
       s.pitch.cancelRule = action.rule;
@@ -343,6 +377,13 @@ function stepInner(prev: GameState, action: Action): GameState {
       kulup.startFriendly(s, action.level);
       pullQueue(s, true);
       break;
+    case 'CLUB_DUEL': {
+      const r = meydan.decodeDuel(action.code);
+      if (!r.ok || meydan.canDuel(s, r.team)) return prev;
+      meydan.startDuel(s, r.team);
+      pullQueue(s, true);
+      break;
+    }
     case 'CLUB_GUIDE_SEEN':
       if (!s.club || s.club.guide) return prev;
       s.club.guide = true;

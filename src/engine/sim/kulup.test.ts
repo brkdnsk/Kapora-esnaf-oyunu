@@ -21,7 +21,7 @@ function play(seed: number, active: boolean) {
   const end = s.day + DAYS;
   for (let g = 0; g < 20000 && s.day < end && s.phase !== 'over'; g++) {
     if (s.phase === 'dayEnd') {
-      for (const t of s.ledger.tx) if (t.day === s.day && (t.category === 'kulup' || /Kulüp maçı|Federasyon/.test(t.text))) { net += t.amount; const k = /maaş/.test(t.text) ? 'maaş' : /sponsor/.test(t.text) ? 'sponsor' : /ödül/.test(t.text) ? 'ödül' : /Transfer|Satış/.test(t.text) ? 'transfer' : /antrenman/.test(t.text) ? 'antrenman' : /Hazırlık/.test(t.text) ? 'hazırlık' : 'gişe'; parts[k] = (parts[k] ?? 0) + t.amount / DAYS; if (/Transfer|Satış/.test(t.text)) trans += t.amount; }
+      for (const t of s.ledger.tx) if (t.day === s.day && (t.category === 'kulup' || /Kulüp maçı|Federasyon/.test(t.text))) { net += t.amount; const k = /maaş/.test(t.text) ? 'maaş' : /sponsor/.test(t.text) ? 'sponsor' : /Kupa/.test(t.text) ? 'kupa' : /ödül/.test(t.text) ? 'ödül' : /Transfer|Satış/.test(t.text) ? 'transfer' : /antrenman/.test(t.text) ? 'antrenman' : /Hazırlık/.test(t.text) ? 'hazırlık' : 'gişe'; parts[k] = (parts[k] ?? 0) + t.amount / DAYS; if (/Transfer|Satış/.test(t.text)) trans += t.amount; }
       s.cash = 2_000_000; s.protests = 0; s.trust = 70;
       s = step(s, { type: 'START_NEXT_DAY' });
       s.ledger.notes = [];

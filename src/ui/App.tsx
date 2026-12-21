@@ -7,7 +7,7 @@ import type { LucideIcon } from 'lucide-react';
 import { Award, BookOpen, Flower2, Leaf, Snowflake, Sun, Car, MoonStar, SunMedium, CarFront, FastForward, Goal, HardHat, Home, Menu, MessageSquare, Moon, Pause, Play, Scale, Store, Volume2, VolumeX, Save, Wallet, FileText, Handshake, Smile } from 'lucide-react';
 import { clean, Ico } from './icons';
 import { CoinFlyers } from './Coins';
-import { biz, career, clock, DAY_END, DIFFICULTY, finance, gallery, mevsim, sonsuz, money, moneyShort, weekday, type GameState } from '../engine';
+import { biz, career, clock, DAY_END, DIFFICULTY, finance, gallery, kapanis, mevsim, sonsuz, money, moneyShort, weekday, type GameState } from '../engine';
 import { useGame, useS, type Tab } from './store';
 import { isMuted, setMuted } from './sfx';
 import { SahaView } from './views/Saha';
@@ -16,9 +16,11 @@ import { KasaView } from './views/Kasa';
 import { IslerView } from './views/Isler';
 import { EkipView } from './views/Ekip';
 import { DayReportSheet, EndScreen, EventSheet } from './Sheets';
+import { RelocateSheet } from './Tasinma';
+import { KartSheet } from './Kart';
 import { NegotiationSheet } from './Negotiation';
 import { HelpSheet } from './Help';
-import { CareerSheet, RankStrip, RankUpSheet } from './Career';
+import { CareerSheet, GoalStrip, RankStrip, RankUpSheet } from './Career';
 import { ActionDock, TezgahGame } from './Tezgah';
 import { HuzurPill, HuzurWhy, LifeSheet } from './Life';
 import { getTheme, setTheme } from './theme';
@@ -32,7 +34,7 @@ function useTicker() {
   const speed = useGame((x) => x.speed);
   const ff = useGame((x) => x.ff);
   const dispatch = useGame((x) => x.dispatch);
-  const paused = useGame((x) => x.menu || x.welcome || !!x.ask || x.careerOpen || x.lifeOpen || x.tezgahOpen || !!x.miniOpen || x.rankUp !== null || x.rehber !== null || x.tip !== null);
+  const paused = useGame((x) => x.menu || x.welcome || !!x.ask || x.careerOpen || x.relocateOpen || !!x.cardOpen || x.lifeOpen || x.tezgahOpen || !!x.miniOpen || x.rankUp !== null || x.rehber !== null || x.tip !== null);
   const [hidden, setHidden] = useState(document.hidden);
   useEffect(() => {
     const on = () => setHidden(document.hidden);
@@ -145,6 +147,7 @@ function TopBar() {
         <HuzurPill />
       </div>
       <HuzurWhy />
+      <GoalStrip />
       <div className="tb-stats">
         <div className={`stat cash ${s.cash < 0 ? 'bad' : ''} ${moving ? `flow-${moving}` : ''}`}>
           <span className="res-ico coin" aria-hidden>₺</span>
@@ -276,6 +279,15 @@ function BottomNav() {
     if (cur !== undefined && seen[tab] !== cur) setSeen((x) => ({ ...x, [tab]: cur }));
   }, [tab, cur, seen]);
   const b = badges(s, seen, newTabs);
+  // maç ve karar kalmadıysa tek dokunuşla gün sonu; önemli bir şey varsa önce sorar
+  const chk = kapanis.closeCheck(s);
+  const closable = chk.block === null;
+  const confirm = useGame((x) => x.confirm);
+  const dispatch = useGame((x) => x.dispatch);
+  const closeDay = () => {
+    if (!chk.warn.length) return dispatch({ type: 'CLOSE_DAY' });
+    confirm({ title: 'Gün kapansın mı?', text: chk.warn.join(' '), ok: 'Yine de kapat', onOk: () => dispatch({ type: 'CLOSE_DAY' }) });
+  };
   return (
     <nav className="bottomnav">
       {TABS.map((t) => (
@@ -285,10 +297,17 @@ function BottomNav() {
         </button>
       ))}
       {ff && <p className="ff-note">Hızlı geçiyorsun: kapıya gelen müşteri, telefon ve maç sonu teklifleri seni bulamaz.</p>}
-      <button className={`endday ${ff ? 'on' : ''} ${evening ? 'pulse' : ''}`} onClick={() => setFF(!ff)} aria-label={ff ? 'Durdur' : 'Günü bitir'}>
-        <span><Ico icon={ff ? Pause : Moon} size={20} /></span>
-        <small>{ff ? 'Durdur' : 'Günü bitir'}</small>
-      </button>
+      {closable && !ff ? (
+        <button className="endday close pulse" onClick={closeDay} aria-label="Günü kapat">
+          <span><Ico icon={MoonStar} size={20} /></span>
+          <small>Günü kapat</small>
+        </button>
+      ) : (
+        <button className={`endday ${ff ? 'on' : ''} ${evening ? 'pulse' : ''}`} onClick={() => setFF(!ff)} aria-label={ff ? 'Durdur' : 'Günü bitir'}>
+          <span><Ico icon={ff ? Pause : Moon} size={20} /></span>
+          <small>{ff ? 'Durdur' : 'Günü bitir'}</small>
+        </button>
+      )}
     </nav>
   );
 }
@@ -300,6 +319,8 @@ function Game() {
   const menu = useGame((x) => x.menu);
   const welcome = useGame((x) => x.welcome);
   const careerOpen = useGame((x) => x.careerOpen);
+  const relocateOpen = useGame((x) => x.relocateOpen);
+  const cardOpen = useGame((x) => x.cardOpen);
   const lifeOpen = useGame((x) => x.lifeOpen);
   const tezgahOpen = useGame((x) => x.tezgahOpen);
   return (
@@ -324,6 +345,8 @@ function Game() {
       {menu && <MenuSheet />}
       {welcome && !menu && <WelcomeBack />}
       {careerOpen && <CareerSheet />}
+      {relocateOpen && <RelocateSheet />}
+      {cardOpen && <KartSheet />}
       {lifeOpen && <LifeSheet />}
       <RankUpSheet />
       {tezgahOpen && <TezgahGame />}
@@ -336,6 +359,7 @@ function Game() {
 }
 
 export default function App() {
-  const has = useGame((x) => !!x.state);
-  return <div className="phone">{has ? <Game /> : <Intro />}</div>;
+  // taşınınca yeni oyun: ekran baştan kurulur (kasa eski rakamdan akmasın)
+  const seed = useGame((x) => x.state?.seed);
+  return <div className="phone">{seed !== undefined ? <Game key={seed} /> : <Intro />}</div>;
 }

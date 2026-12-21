@@ -11,6 +11,7 @@ import { applyInjuries, crowd, isMatchDay, rivalName, teamPower } from './kulup'
 import { isFit } from './kadro';
 import { kickoff, playedIds } from './mac';
 import { weekOf } from './sonsuz';
+import { isCupDay } from './kupa';
 
 export type FriendlyLevel = 'kolay' | 'denk' | 'zor';
 /** pow: bizim güce göre rakip; xp: gelişim; crowd: lig maçı gişesinin payı */
@@ -45,6 +46,7 @@ export function canFriendly(s: GameState): string | null {
   const c = s.club;
   if (!c) return 'Önce kulüp kur';
   if (isMatchDay(s)) return 'Bugün lig maçı var';
+  if (isCupDay(s)) return 'Bugün kupa maçı var';
   if (c.live?.day === s.day) return 'Bugün maç oynandı';
   const r = friendlyRights(s);
   if (r.free + r.extra <= 0) return `Bu haftaki hak kullanıldı, ${r.resetIn} gün sonra yenilenir`;

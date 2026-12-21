@@ -1,5 +1,5 @@
 import { NameCard } from '../SahaAdi';
-import { career, clock, gunduz, hourLabel, kompleks, kulup, lig, money, moneyShort, pitch, sube, tesis, weekday, malzeme } from '../../engine';
+import { career, clock, gunduz, hourLabel, kompleks, kulup, lig, money, moneyShort, pitch, sube, tesis, weekday, malzeme, tasinma } from '../../engine';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Building2, CircleCheck, ClipboardList, Lock, Settings2, Shield, Trophy, Warehouse, X } from 'lucide-react';
 import { PitchScene } from '../Scene';
@@ -15,7 +15,8 @@ import { Btn, Card, LogFeed, Overlay } from '../common';
 import { useGame, useS, type SahaPanel } from '../store';
 import { ActionDock } from '../Tezgah';
 import { TutorialCard } from '../Tutorial';
-import { JobsCard, useJobCheer, WeeklyCard } from '../Career';
+import { JobsCard, RulesCard, useJobCheer, WeeklyCard } from '../Career';
+import { AboneChip, AboneSheet } from '../Abone';
 
 
 function Ticker() {
@@ -57,15 +58,16 @@ function Slots() {
   const s = useS();
   const [sel, setSel] = useState<number | null>(null);
   const [settings, setSettings] = useState(false);
+  const [subs, setSubs] = useState(false);
   const filled = s.pitch.slots.filter((x) => x.status !== 'bos' && x.status !== 'iptal').length;
   const cur = s.pitch.slots.find((x) => x.hour === sel);
   const day = s.pitch.slots.some((x) => x.hour < 19);
   const nextH = pitch.nextDayHour(s);
   return (
-    <Card title={day ? 'Bugünkü maçlar' : 'Bu akşam'} right={<><span className="chip">{filled}/{s.pitch.slots.length} dolu</span><button className="icon-btn" onClick={() => setSettings(true)} aria-label="Saha ayarları"><Ico icon={Settings2} size={16} /></button></>}>
+    <Card title={day ? 'Bugünkü maçlar' : 'Bu akşam'} right={<><AboneChip onOpen={() => setSubs(true)} /><span className="chip">{filled}/{s.pitch.slots.length} dolu</span><button className="icon-btn" onClick={() => setSettings(true)} aria-label="Saha ayarları"><Ico icon={Settings2} size={16} /></button></>}>
       <div className="strip" style={{ gridTemplateColumns: `repeat(${s.pitch.slots.length}, 1fr)` }}>
         {s.pitch.slots.map((sl) => (
-          <button key={sl.hour} className={sl.status} onClick={() => setSel(sel === sl.hour ? null : sl.hour)}>
+          <button key={sl.hour} className={`${sl.status}${sl.regular ? ' abone' : ''}`} onClick={() => setSel(sel === sl.hour ? null : sl.hour)}>
             <time>{hourLabel(sl.hour).slice(0, 2)}</time>
             <small>{sl.status === 'bos' ? (sl.callPending ? 'Telefon' : 'Boş') : sl.status === 'oynaniyor' ? 'Sahada' : sl.status === 'oynandi' ? '✓ ' + money(sl.price).replace(/\s₺/, '') : sl.status === 'iptal' ? 'İptal' : sl.status === 'gelmedi' ? 'Gelmedi' : sl.teamName.split(' ')[0]}</small>
           </button>
@@ -76,9 +78,10 @@ function Slots() {
       {cur && (
         <div className="strip-detail">
           <b>{hourLabel(cur.hour)} · {cur.teamName || 'Boş saat'}</b>
-          <span>{cur.status === 'bos' ? `Talep ${pitch.demand(s, cur.hour) > 1.1 ? 'yüksek' : pitch.demand(s, cur.hour) > 0.7 ? 'orta' : 'düşük'}, fiyat ${money(s.pitch.basePrice)}` : `${money(cur.price)}${cur.regular ? ', sabit takım' : ''}${cur.deposit > 0 ? ', kaporalı' : ''}${cur.captain ? `, kaptan ${cur.captain}` : ''}`}</span>
+          <span>{cur.status === 'bos' ? `Talep ${pitch.demand(s, cur.hour) > 1.1 ? 'yüksek' : pitch.demand(s, cur.hour) > 0.7 ? 'orta' : 'düşük'}, fiyat ${money(s.pitch.basePrice)}` : `${money(cur.price)}${cur.regular ? ', abone takım (sabit fiyat)' : ''}${cur.deposit > 0 ? ', kaporalı' : ''}${cur.captain ? `, kaptan ${cur.captain}` : ''}`}</span>
         </div>
       )}
+      {subs && <AboneSheet onClose={() => setSubs(false)} />}
       {settings && (
         <Overlay onClose={() => setSettings(false)}>
             <PriceControl />
@@ -94,8 +97,8 @@ function PriceEstimate() {
   const s = useS();
   const p = s.pitch.basePrice;
   const e = pitch.estimate(s, p);
-  const lo = pitch.estimate(s, Math.max(pitch.PRICE_MIN, p - 200));
-  const hi = pitch.estimate(s, Math.min(pitch.PRICE_MAX, p + 200));
+  const lo = pitch.estimate(s, Math.max(tasinma.priceMin(s), p - 200));
+  const hi = pitch.estimate(s, Math.min(tasinma.priceMax(s), p + 200));
   const pct = (x: number) => `%${Math.round(x * 100)}`;
   const over = Math.max(0, p / 2500 - 1) * 40 - Math.max(0, pitch.quality(s) - 50) * 0.5;
   return (
@@ -121,12 +124,12 @@ function PriceControl() {
   return (
     <Card title="Saatlik ücret" right={<small className="muted">Yeni rezervasyonlara uygulanır</small>}>
       <div className="stepper">
-        <Btn onClick={() => set(p - 100)} disabled={p <= pitch.PRICE_MIN}>−100</Btn>
+        <Btn onClick={() => set(p - 100)} disabled={p <= tasinma.priceMin(s)}>−100</Btn>
         <div className="stepper-v">
           <b>{money(p)}</b>
           <small>{p < 2300 ? 'Ucuz, çok arar' : p > 3000 ? 'Pahalı, az arar' : 'Piyasa fiyatı'}</small>
         </div>
-        <Btn onClick={() => set(p + 100)} disabled={p >= pitch.PRICE_MAX}>+100</Btn>
+        <Btn onClick={() => set(p + 100)} disabled={p >= tasinma.priceMax(s)}>+100</Btn>
       </div>
       <PriceEstimate />
       <h4 className="mini-h">Telefonla gelen rezervasyonlar</h4>
@@ -163,7 +166,7 @@ function PriceControl() {
           </button>
         ))}
       </div>
-      <p className="note">İptal kararı en çok 3 günde bir sana sorulur; arada bu kural işler. Kaporayı iade eder, takımın gönlü kalmaz.</p>
+      <p className="note">İptal kararı en çok 5 günde bir sana sorulur; arada bu kural işler. Kaporayı iade eder, takımın gönlü kalmaz.</p>
     </Card>
   );
 }
@@ -219,7 +222,7 @@ function Panel({ k, onOpen }: { k: SahaPanel; onOpen: (k: string) => void }) {
       </header>
       <div className="saha-panel-b" key={k}>
         <div className="stack">
-          {k === 'isler' && <><JobsCard /><WeeklyCard /><EventsCard /></>}
+          {k === 'isler' && <><JobsCard /><WeeklyCard /><RulesCard /><EventsCard /></>}
           {k === 'tesis' && <><TesisGrid onOpen={onOpen} /><MalzemeCard /></>}
           {k === 'lig' && <><LigCard /><TakimlarCard /></>}
           {k === 'kulup' && <ClubCard />}
