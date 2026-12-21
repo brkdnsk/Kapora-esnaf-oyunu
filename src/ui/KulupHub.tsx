@@ -546,6 +546,21 @@ function CupCard() {
   );
 }
 
+/** Galibiyetin parası: prim, seri ve maç havası tek satırda */
+function PrimRow() {
+  const s = useS();
+  const c = s.club!;
+  const { amount, firm } = kulup.winBonus(s, c);
+  const st = (c.streak ?? 0) % kulup.STREAK_EVERY, hype = Math.round((c.hype ?? 0) * 100);
+  return (
+    <div className="prim-row" aria-label="Galibiyet primi ve seri">
+      <span><small>Galibiyet primi</small><b>{money(amount)}</b><em>{firm ?? 'mahalle esnafı'}</em></span>
+      <span><small>Seri</small><b className="prim-dots">{Array.from({ length: kulup.STREAK_EVERY }, (_, i) => <i key={i} className={i < st ? 'on' : ''} />)}</b><em>{kulup.STREAK_EVERY - st} galibiyette seri primi</em></span>
+      <span><small>Maç havası</small><b>{hype ? `+%${hype}` : '—'}</b><em>iç saha seyircisi</em></span>
+    </div>
+  );
+}
+
 function LigPane({ onPlay }: { onPlay: () => void }) {
   const s = useS();
   const c = s.club!;
@@ -554,6 +569,7 @@ function LigPane({ onPlay }: { onPlay: () => void }) {
   return (
     <>
       <VsCard s={s} c={c} />
+      <PrimRow />
       <FriendlyCard onPlay={onPlay} />
       <DuelCard onPlay={onPlay} />
       <CupCard />

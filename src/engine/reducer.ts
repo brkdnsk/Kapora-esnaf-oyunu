@@ -36,6 +36,7 @@ import * as meydan from './systems/meydan';
 import * as kantin from './systems/kantin';
 import * as abone from './systems/abone';
 import * as cosku from './systems/cosku';
+import * as odul from './systems/odul';
 import * as kapanis from './systems/kapanis';
 import type { MenuKey } from './types';
 
@@ -53,6 +54,7 @@ export type Action =
   | { type: 'SET_CANCEL_RULE'; rule: 'kabul' | 'bul' }
   | { type: 'ABONE_CANCEL'; id: string }
   | { type: 'CHEER' }
+  | { type: 'AD_BONUS' }
   | { type: 'CLOSE_DAY' }
   | { type: 'RULE_CLEAR'; id: string }
   | { type: 'MAINTAIN'; key: FacilityKey }
@@ -168,6 +170,8 @@ function stepInner(prev: GameState, action: Action): GameState {
     if (s.phase === 'dayEnd') startNextDay(s);
     return s;
   }
+  // gün sonu raporundayken: ödüllü reklam bonusu
+  if (action.type === 'AD_BONUS') return s.phase === 'dayEnd' && odul.claimAdBonus(s) ? s : prev;
   if (s.phase !== 'playing') return prev;
 
   // Pazarlık masasındayken sadece pazarlık aksiyonları

@@ -1,4 +1,4 @@
-import { ajanda, tasinma, career, DIFFICULTY, finance, getEventView, hourLabel, life, lig, money, moneyShort, signedMoney, sonsuz, type GameState, type TxCategory } from '../engine';
+import { ajanda, odul, tasinma, career, DIFFICULTY, finance, getEventView, hourLabel, life, lig, money, moneyShort, signedMoney, sonsuz, type GameState, type TxCategory } from '../engine';
 import { ArrowRight, Building2, CarFront, Gift, Heart, Home, Infinity as InfinityIco, Medal, Shield, Share2, Smile, Sun, TrendingDown, Trophy, Users, type LucideIcon, PhoneMissed, Lightbulb, UserX, MapPin } from 'lucide-react';
 import { eventIcon, Ico } from './icons';
 import { Btn, useTween } from './common';
@@ -7,6 +7,8 @@ import { useGame, useS } from './store';
 import { FirstHint } from './Tutorial';
 import { CareerRoad } from './Career';
 import { AJANDA_ICON } from './Ajanda';
+import { useState } from 'react';
+import { ADS_ENABLED, showRewarded } from './ads';
 
 const CAT: Record<TxCategory, string> = {
   saha: 'Saha kirası', kantin: 'Kantin', arac: 'Galeri', tamir: 'Tamir', bakim: 'Bakım', yatirim_tesis: 'Tesis yatırımı',
@@ -43,6 +45,27 @@ export function EventSheet() {
         <p className="ev-foot">Kasa {money(s.cash)} · Güven {Math.round(s.trust)}</p>
       </div>
     </div>
+  );
+}
+
+/** İsteğe bağlı: reklam izle, gün sonu bonusunu al. Günde bir kez. */
+function AdBonusRow() {
+  const s = useS();
+  const dispatch = useGame((x) => x.dispatch);
+  const [busy, setBusy] = useState(false);
+  if (!ADS_ENABLED || !s.report) return null;
+  const got = s.report.adBonus;
+  if (got) return <div className="ad-bonus done"><Ico icon={Gift} size={15} /> Gün sonu bonusu alındı: <b>{money(got)}</b></div>;
+  const amount = odul.adBonusAmount(s);
+  return (
+    <button className="ad-bonus" disabled={busy} onClick={async () => {
+      setBusy(true);
+      const ok = await showRewarded();
+      setBusy(false);
+      if (ok) { dispatch({ type: 'AD_BONUS' }); sfx.coin(); }
+    }}>
+      <Ico icon={Gift} size={15} /> Reklam izle, <b>+{money(amount)}</b> gün sonu bonusu al
+    </button>
   );
 }
 
@@ -139,6 +162,7 @@ export function DayReportSheet() {
             ))}
           </div>
         )}
+        <AdBonusRow />
         <button className="btn ghost sm report-card" onClick={() => setCard(true)}><Ico icon={Share2} size={15} /> Günün kartını paylaş</button>
         <Btn kind="primary big" onClick={() => dispatch({ type: 'START_NEXT_DAY' })}>
           <Ico icon={Sun} /> {r.day + 1}. güne başla

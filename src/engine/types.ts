@@ -122,6 +122,10 @@ export interface Club {
   tactic: 'savunma' | 'dengeli' | 'hucum';
   lastResult?: { opp: string; gf: number; ga: number; week: number; goals: string[] };
   sponsor: Money;
+  /** Üst üste lig galibiyeti */
+  streak?: number;
+  /** Mahallede maç havası: galibiyetle artar, sonraki iç saha maçının seyircisini büyütür (0..HYPE_MAX) */
+  hype?: number;
   history: { season: number; tier: number; pos: number }[];
   /** Canlı maç: dakika dakika olaylar, devre arası ve penaltı kararı */
   live?: LiveMatch;
@@ -481,6 +485,8 @@ export interface DayReport {
   turned?: number;
   /** Net durum düştüyse: nedeni ve öneri (en çok iki satır) */
   why?: string[];
+  /** Ödüllü reklamla alınan gün sonu bonusu (alındıysa tutar) */
+  adBonus?: Money;
 }
 
 export interface Outcome { won: boolean; title: string; text: string; netWorth: Money }

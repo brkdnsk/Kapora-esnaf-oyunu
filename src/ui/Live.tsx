@@ -105,30 +105,16 @@ function TalkRow({ s }: { s: GameState }) {
   );
 }
 
-/** Geri sayım: süre dolunca varsayılan seçilir. Çubuk CSS ile akar, her karede render yok */
-function useCountdown(sec: number, onEnd: () => void, on = true) {
-  const cb = useRef(onEnd);
-  cb.current = onEnd;
-  useEffect(() => {
-    if (!on) return;
-    const id = setTimeout(() => cb.current(), sec * 1000);
-    return () => clearTimeout(id);
-  }, [sec, on]);
-}
-const Timer = ({ sec }: { sec: number }) => <div className="an-timer"><i style={{ animationDuration: `${sec}s` }} /></div>;
-
-/** Kritik an: üç seçenek, kısa sayaç, seçince küçük top animasyonu */
+/** Kritik an: üç seçenek, süre yok; acelesi olan otomatik oynatır. Seçince küçük top animasyonu */
 function AnPanel({ s, onPick }: { s: GameState; onPick: (i: number) => void }) {
   const L = s.club!.live!, an = L.an!;
   const ev = s.activeEvent!;
   const view = getEventView(s)!;
   const hucum = an.side === 'hucum';
-  useCountdown(kulup.AN_SECONDS, () => onPick(an.def));
   return (
     <div className={`live-dec an ${hucum ? 'att' : 'def'}`} key={ev.uid}>
       <h3>{hucum ? 'Top bizde!' : 'Rakip geliyor!'} <small>{an.min}'</small></h3>
       <p>{view.text}</p>
-      <Timer sec={kulup.AN_SECONDS} />
       <div className="ht-grid three">
         {view.choices.map((ch, i) => (
           <button key={i} className={`choice ${i === an.def ? 'def' : ''}`} onClick={() => onPick(i)}>
@@ -137,7 +123,7 @@ function AnPanel({ s, onPick }: { s: GameState; onPick: (i: number) => void }) {
           </button>
         ))}
       </div>
-      <small className="an-def">Karar vermezsen: {view.choices[an.def]?.label}</small>
+      <button className="an-auto" onClick={() => onPick(an.def)}>Otomatik oynat: {view.choices[an.def]?.label}</button>
     </div>
   );
 }
@@ -171,7 +157,6 @@ function FrikikPanel({ s, onShot }: { s: GameState; onShot: (q: number) => void 
   const [x, setX] = useState(0);
   const t0 = useRef(performance.now());
   useEffect(() => { t0.current = performance.now(); }, [phase]);
-  useCountdown(kulup.FK_SECONDS, () => onShot(1));
   const lock = () => {
     if (phase === 'aim') { setX(tri(t0.current) * 2 - 1); setPhase('power'); return; }
     const p = tri(t0.current);
@@ -182,7 +167,6 @@ function FrikikPanel({ s, onShot }: { s: GameState; onShot: (q: number) => void 
     <div className="live-dec pen fk">
       <h3>Frikik!</h3>
       <p>{taker} topun başında. {phase === 'aim' ? 'Nişan kırmızı bölgenin dışına, köşeye gelince dokun.' : 'Güç yeşil bölgedeyken dokun.'}</p>
-      <Timer sec={kulup.FK_SECONDS} />
       <div className="pen-goal">
         <svg viewBox="0 0 300 120" aria-hidden>
           <rect x="20" y="10" width="260" height="100" fill="none" stroke="currentColor" strokeWidth="5" />
@@ -195,6 +179,7 @@ function FrikikPanel({ s, onShot }: { s: GameState; onShot: (q: number) => void 
       </div>
       {phase === 'power' && <div className="fk-power"><i className="fk-pow" style={{ animationDuration: `${FK_PERIOD}s` }} /><b style={{ left: `${FK_LO * 100}%`, width: `${(FK_HI - FK_LO) * 100}%` }} /></div>}
       <button className="btn primary big" onClick={lock}>{phase === 'aim' ? 'Yön tamam' : 'Vur!'}</button>
+      <button className="an-auto" onClick={() => onShot(1)}>Bırak, {taker.split(' ')[0]} kendi vursun</button>
     </div>
   );
 }

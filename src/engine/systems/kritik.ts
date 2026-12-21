@@ -14,9 +14,6 @@ import { add, coachFix, ensureLive, onPitch, oppPower, queueLive, resume, sendOf
 
 /** Kritik an olan maçta düz akıştaki gol beklentisi bu kadarla çarpılır (anlar golü kendisi üretir) */
 export const AN_DAMPEN = 0.82;
-/** Karar süresi (saniye, arayüz) */
-export const AN_SECONDS = 8;
-export const FK_SECONDS = 9;
 
 export type AnSide = 'hucum' | 'savunma';
 /** Durumlar: metin, doğru seçenek */

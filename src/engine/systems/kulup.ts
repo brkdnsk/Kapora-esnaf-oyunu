@@ -322,9 +322,44 @@ export function clubHourly(s: GameState, H: number) {
   kickoff(s, c, { opp: home ? m.away : m.home, home });
 }
 
+/** Galibiyet primi: lig basamağıyla büyür; forma sponsoru varsa daha cömert */
+export const WIN_BONUS_BASE = 150, WIN_BONUS_TIER = 200, WIN_BONUS_FORMA = 1.5, DRAW_SHARE = 1 / 3;
+/** Seri: her 3 galibiyette bir seri primi (3 maçlık prim) ve forma sponsoruna %10 zam */
+export const STREAK_EVERY = 3, STREAK_RAISE = 0.1;
+/** Maç havası: galibiyet +0,06, beraberlik −0,03, mağlubiyette yarıya iner */
+export const HYPE_WIN = 0.06, HYPE_DRAW = -0.03, HYPE_MAX = 0.2;
+
+export function winBonus(s: GameState, c: Club) {
+  const forma = s.sponsor?.active.find((d) => d.slot === 'forma');
+  return { amount: Math.round(((WIN_BONUS_BASE + c.tier * WIN_BONUS_TIER) * (forma ? WIN_BONUS_FORMA : 1)) / 10) * 10, firm: forma?.firm };
+}
+
+/** Lig sonucu parası ve havası: prim, seri, seyirci havası. RNG kullanmaz. */
+export function resultMoney(s: GameState, c: Club, gf: number, ga: number) {
+  const { amount, firm } = winBonus(s, c);
+  const from = firm ? `${firm} (forma sponsoru)` : 'Mahalle esnafı';
+  if (gf > ga) {
+    addCash(s, amount, 'kulup', `Galibiyet primi: ${from}`);
+    c.streak = (c.streak ?? 0) + 1;
+    c.hype = Math.min(HYPE_MAX, (c.hype ?? 0) + HYPE_WIN);
+    if (c.streak % STREAK_EVERY === 0) {
+      addCash(s, amount * STREAK_EVERY, 'kulup', `Seri primi: üst üste ${c.streak} galibiyet`);
+      const deal = s.sponsor?.active.find((d) => d.slot === 'forma');
+      if (deal) deal.daily = Math.round((deal.daily * (1 + STREAK_RAISE)) / 10) * 10;
+      log(s, `Üst üste ${c.streak} galibiyet! ${deal ? `${deal.firm} günlük ödemeyi ${money(deal.daily)}'ye çıkardı, ` : ''}seri primi ${money(amount * STREAK_EVERY)}.`, 'good');
+    }
+  } else {
+    c.streak = 0;
+    if (gf === ga) {
+      addCash(s, Math.round((amount * DRAW_SHARE) / 10) * 10, 'kulup', `Beraberlik primi: ${from}`);
+      c.hype = Math.max(0, (c.hype ?? 0) + HYPE_DRAW);
+    } else c.hype = (c.hype ?? 0) / 2;
+  }
+}
+
 /** İç saha lig maçının seyircisi ve bilet fiyatı */
 export const crowd = (s: GameState, c: Club, good: boolean) => ({
-  fans: Math.round((60 + c.tier * 70) * (hasTribun(s) ? 1 + lv(s, 'tribun') * 0.5 : NO_TRIBUN_FANS) * (good ? 1.1 : 0.9) * (c.lider ? LIDER_FANS : 1)),
+  fans: Math.round((60 + c.tier * 70) * (hasTribun(s) ? 1 + lv(s, 'tribun') * 0.5 : NO_TRIBUN_FANS) * (good ? 1.1 : 0.9) * (c.lider ? LIDER_FANS : 1) * (1 + (c.hype ?? 0))),
   // çift devrede ev maçı oranı 4/7'den yarıya indi, üst lig gişesi geç geliyor: taban bilet 40'tan 60'a çıktı
   ticket: 60 + c.tier * 25,
 });
@@ -338,6 +373,7 @@ export function afterMyMatch(s: GameState, c: Club, L: LiveMatch) {
   const played = playedIds(L);
   for (const p of c.players) p.mood = clamp(p.mood + d + (played.has(p.id) ? 2 : -3), 10, 100);
   applyInjuries(s, c, L);
+  // gişe bu maçın havasıyla; prim ve yeni hava sonra (sonraki iç saha maçına)
   if (home) {
     const { fans, ticket } = crowd(s, c, gf >= ga);
     addCash(s, fans * ticket, 'kulup', `${c.name} maç bileti (${fans} seyirci)`);
@@ -353,6 +389,7 @@ export function afterMyMatch(s: GameState, c: Club, L: LiveMatch) {
       } else L.heat = Math.min(100, L.heat + (gf < ga ? 12 : gf === ga ? 6 : 2));
     }
   }
+  resultMoney(s, c, gf, ga);
   const res = gf > ga ? 'kazandı' : gf === ga ? 'berabere kaldı' : 'kaybetti';
   log(s, `${c.name} ${gf}-${ga} ${opp} karşısında ${res}.${scorers.length ? ` Goller: ${scorers.join(', ')}.` : ''}`, gf > ga ? 'good' : gf === ga ? 'info' : 'bad');
 }

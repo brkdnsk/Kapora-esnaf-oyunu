@@ -1272,7 +1272,8 @@ button.pc.empty { cursor: pointer; }
 .live-dec.an.att h3 { color: var(--good); }
 .live-dec.an.def h3 { color: var(--bad); }
 .live-dec.an .choice.def { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--gold) 45%, transparent); }
-.an-def { font-size: 11.5px; color: var(--muted); text-align: center; }
+.an-auto { align-self: center; background: none; border: 1px dashed var(--line, rgba(255,255,255,.18)); color: var(--muted); font: inherit; font-size: 12px; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.an-auto:active { transform: scale(.97); }
 .an-timer { height: 4px; border-radius: 4px; background: var(--panel-2); overflow: hidden; }
 .an-timer i { display: block; height: 100%; background: var(--gold); transform-origin: left; animation: an-time linear forwards; }
 @keyframes an-time { from { transform: scaleX(1); } to { transform: scaleX(0); } }
@@ -1400,3 +1401,24 @@ button.pc.empty { cursor: pointer; }
 .kart-code small { color: var(--muted); font-size: 11.5px; }
 /* canlı maçın (z 60) ve bitiş ekranının üstünde açılır */
 .overlay.kart-top { z-index: 85; }
+
+/* Galibiyet primi satırı */
+.prim-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.prim-row > span { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border-radius: 12px; background: var(--panel-2); text-align: center; min-width: 0; }
+.prim-row small { font-size: 10.5px; color: var(--muted); }
+.prim-row b { font-size: 15px; color: var(--gold); }
+.prim-row em { font-style: normal; font-size: 10px; color: var(--muted); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.prim-dots { display: flex; gap: 4px; height: 19px; align-items: center; }
+.prim-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--line, rgba(255,255,255,.15)); }
+.prim-dots i.on { background: var(--gold); box-shadow: 0 0 6px var(--gold); }
+
+/* Ödüllü reklam: gün sonu bonusu ve yer tutucu */
+.ad-bonus { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--gold); background: color-mix(in srgb, var(--gold) 12%, transparent); color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.ad-bonus b { color: var(--gold); }
+.ad-bonus:disabled { opacity: .6; }
+.ad-bonus.done { border-style: dashed; cursor: default; background: none; color: var(--muted); }
+.ad-ph { z-index: 200; align-items: center; justify-content: center; }
+.ad-box { display: flex; flex-direction: column; align-items: center; gap: 10px; width: min(300px, 86%); padding: 22px 18px; border-radius: 18px; background: var(--panel); text-align: center; }
+.ad-box > b { font-size: 18px; }
+.ad-box p { margin: 0; font-size: 13px; color: var(--muted); }
+.ad-box .an-timer { width: 100%; }

@@ -16,6 +16,7 @@ import { KasaView } from './views/Kasa';
 import { IslerView } from './views/Isler';
 import { EkipView } from './views/Ekip';
 import { DayReportSheet, EndScreen, EventSheet } from './Sheets';
+import { AdPlaceholder } from './AdPlaceholder';
 import { RelocateSheet } from './Tasinma';
 import { KartSheet } from './Kart';
 import { NegotiationSheet } from './Negotiation';
@@ -341,6 +342,7 @@ function Game() {
       {s.negotiation && <NegotiationSheet />}
       {liveOpen(s) ? <LiveMatch /> : s.activeEvent && !s.negotiation && <EventSheet />}
       {s.phase === 'dayEnd' && <DayReportSheet />}
+      <AdPlaceholder />
       {s.phase === 'over' && <EndScreen />}
       {menu && <MenuSheet />}
       {welcome && !menu && <WelcomeBack />}
