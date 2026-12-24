@@ -143,7 +143,16 @@ function startMatch(s: GameState, slot: PitchSlot) {
     queueEvent(s, 'eksik_oyuncu', { hour: slot.hour });
   }
   const zemin = s.pitch.facilities.zemin.condition;
-  if (zemin < 45 && chance(s, ((45 - zemin) / 220) * tesis.injuryMul(s))) queueEvent(s, 'sakatlik', { hour: slot.hour });
+  if (zemin < 45 && chance(s, ((45 - zemin) / 220) * tesis.injuryMul(s))) {
+    // aynı kart her akşam gelmesin: arada sakatlık yalnız deftere düşer
+    if ((s.cooldowns.sakatlik ?? 0) <= s.day) {
+      s.cooldowns.sakatlik = s.day + 6;
+      queueEvent(s, 'sakatlik', { hour: slot.hour });
+    } else {
+      adjSat(s, -2);
+      log(s, `Yine sakatlık: zemin %${Math.round(zemin)}. Bakım yapılmadıkça sürer.`, 'warn');
+    }
+  }
 }
 
 function endMatch(s: GameState, slot: PitchSlot) {

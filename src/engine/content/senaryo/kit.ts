@@ -136,6 +136,7 @@ export function K(id: string, tag: EventTag, saat: [number, number], title: stri
           label: fill(x.l, c),
           hint: x.h ?? ([hintOf(x.fx), x.risk ? 'şansa bağlı' : ''].filter(Boolean).join(' · ') || undefined),
           disabled: cost < 0 && s.cash < -cost ? 'Kasada yeterli para yok' : null,
+          safe: cost === 0 && !x.risk && !((x.fx?.sat ?? 0) < 0 || (x.fx?.trust ?? 0) < 0 || (x.fx?.huzur ?? 0) < 0 || (x.fx?.zemin ?? 0) < 0),
           apply: (s) => {
             const t = fill(title, c);
             let m = x.fx ? run(s, { ...x.fx, msg: x.fx.msg && fill(x.fx.msg, c) }, t) : 0;

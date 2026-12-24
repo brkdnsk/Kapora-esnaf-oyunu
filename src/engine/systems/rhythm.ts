@@ -38,6 +38,8 @@ export function ensure(s: GameState) {
     s.rhythm.opps = [];
     s.rhythm.door = 0;
     s.rhythm.forced = 0;
+    s.rhythm.quiet = 0;
+    s.rhythm.senaryo = 0;
     s.rhythm.kinds = [];
     s.rhythm.missed = undefined;
   }

@@ -30,6 +30,8 @@ export interface Choice {
   label: string;
   hint?: string;
   disabled?: string | null;
+  /** Parasız, risksiz, olumsuz etkisiz: küçük olay sormadan böyle hallolabilir */
+  safe?: boolean;
   /** Durumu değiştirir; harcanan oyun dakikasını döndürebilir. */
   apply: (s: GameState) => number | void;
 }
@@ -168,8 +170,17 @@ const RANDOM_POOL = EVENT_DEFS.filter((d) => d.random && !SENARYO.has(d.id));
 const SENARYO_POOL = EVENT_DEFS.filter((d) => d.random && SENARYO.has(d.id));
 /** Eski kart çıkmayan saatte senaryo kartı gelme şansı */
 export const SENARYO_SANS = 0.1;
+/** Günde karar isteyen kart bütçesi: aşılınca yeni olay kartı çıkmaz, küçük olaylar tek satırlık haber olur */
+export const KART_BUTCE = 4;
+/** Günde soru olarak gelen senaryo kartı; fazlası kendiliğinden hallolur */
+export const SENARYO_SORU = 1;
+/** Günde kendiliğinden hallolan küçük olay üst sınırı */
+export const SESSIZ_MAX = 2;
+
+export const cardsToday = (s: GameState) => (s.rhythm?.cardsDay === s.day ? s.rhythm.cards ?? 0 : 0) + s.eventQueue.length;
 
 export function rollRandomEvents(s: GameState, force = false) {
+  const full = cardsToday(s) >= KART_BUTCE;
   // ritim yöneticisi boşlukları doldurduğu için doğal olay şansı biraz düşük
   let pool = RANDOM_POOL;
   if (!force && !chance(s, diff(s).eventChance * 0.68)) {
@@ -177,6 +188,9 @@ export function rollRandomEvents(s: GameState, force = false) {
     if (!chance(s, SENARYO_SANS)) return;
     pool = SENARYO_POOL;
   }
+  if (full && pool === RANDOM_POOL) return;
+  const quiet = pool === SENARYO_POOL && (full || (s.rhythm?.senaryo ?? 0) >= SENARYO_SORU);
+  if (quiet && (s.rhythm?.quiet ?? 0) >= SESSIZ_MAX) return;
   // akşam kartları yığılmasın: 18:00 sonrası saatte en fazla bir kart
   const lc = s.rhythm?.lastCard;
   if (!force && s.minute >= 18 * 60 && lc !== undefined && lc > s.day * 1440 + s.minute - 60) return;
@@ -213,6 +227,16 @@ export function rollRandomEvents(s: GameState, force = false) {
     def.choices(ctx, s)[0]?.apply(s);
     return;
   }
+  if (quiet) {
+    // küçük olay: parasız bir yol varsa sormadan hallolur, yoksa bugün hiç yaşanmaz
+    const c = def.choices(ctx, s).find((x) => x.safe && !x.disabled);
+    if (!c) return;
+    c.apply(s);
+    log(s, `Kendiliğinden halloldu: ${def.title(ctx, s)} → ${c.label}`, 'info');
+    if (s.rhythm) s.rhythm.quiet = (s.rhythm.quiet ?? 0) + 1;
+    return;
+  }
+  if (pool === SENARYO_POOL && s.rhythm) s.rhythm.senaryo = (s.rhythm.senaryo ?? 0) + 1;
   s.eventQueue.push({ uid: `ev${++s.uidCounter}`, defId: def.id, ctx });
   if (s.rhythm) s.rhythm.lastCard = s.day * 1440 + s.minute;
 }

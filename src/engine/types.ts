@@ -572,6 +572,11 @@ export interface GameState {
     /** Bugün çıkanlar: kapı müşterisi, zorla olay, balon türleri */
     door?: number;
     forced?: number;
+    /** Bugün karar istemiş kart sayısı ve kendiliğinden hallolan küçük olaylar */
+    cards?: number;
+    cardsDay?: number;
+    quiet?: number;
+    senaryo?: number;
     kinds?: string[];
     /** Şu an "Günü bitir" ile hızlı mı geçiliyor (yalnız advance içinde anlamlı) */
     ff?: boolean;
