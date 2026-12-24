@@ -523,6 +523,8 @@ export interface GameState {
   log: LogEntry[];
   phase: 'playing' | 'dayEnd' | 'over';
   closing: boolean;
+  /** Otomatik bakım açık mı (systems/otobakim) */
+  autoMaint?: boolean;
   /** Bu ana kadar sıradaki kart bekletilir (gün*1440+dakika) */
   cardRest?: number;
   /** Oyuncunun sahasına verdiği isim */

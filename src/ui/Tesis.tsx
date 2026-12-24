@@ -118,6 +118,11 @@ export function TesisGrid({ onOpen }: { onOpen: (k: FacilityKey | ExtraKey) => v
       {ranks.some((r) => r > ri + 1) && (
         <p className="t-more"><Ico icon={Lock} size={13} /> Daha üst rütbelerde {tesis.EXTRA_KEYS.filter((k) => tesis.EXTRAS[k].rank > ri + 1).length} tesis daha açılacak</p>
       )}
+      <button className={`oto-row ${s.autoMaint ? 'on' : ''}`} role="switch" aria-checked={!!s.autoMaint} onClick={() => dispatch({ type: 'SET_AUTO_MAINT', on: !s.autoMaint })}>
+        <Ico icon={Wrench} size={17} />
+        <span><b>Otomatik bakım</b><small>Yıpranan tesis her sabah bakıma girer. %15 pahalı, vakit almaz.</small></span>
+        <i className="oto-sw" />
+      </button>
       {ownedX.length > 0 && (
         <Btn kind="ghost" onClick={() => dispatch({ type: 'EXTRA_MAINT' })} disabled={tesis.canMaintainExtras(s)}>
           <Ico icon={Wrench} size={14} /> Ek tesislere toplu bakım{mc ? ` · ${money(mc)}` : ''}

@@ -14,6 +14,7 @@ import { borrow as dayiBorrow, canBorrow as dayiCan, isDayi, loanAmount as dayiA
 import { bookSlot, demand, freeSlot, randomTeam, slotAt, teamOf } from '../systems/pitch';
 import { priceMul, TRAITS } from '../systems/takim';
 import { dropped } from '../systems/abone';
+import { setOto } from '../systems/otobakim';
 import { ek } from '../tr';
 
 const H = (h: number) => h * 60;
@@ -231,8 +232,9 @@ export const EVENT_DEFS: EventDef[] = [
     tag: 'saha',
     icon: '🩹',
     title: () => 'Sakatlık',
-    text: (c) => `${hourLabel(c.hour)} maçında bir oyuncu bileğini burktu. Oyuncular "bu zemin bitmiş" diye söyleniyor.`,
-    choices: () => [
+    text: (c) => `${hourLabel(c.hour)} maçında bir oyuncu bileğini burktu. Oyuncular "bu zemin bitmiş" diye söyleniyor. Zemin bakımsız kaldıkça bu tekrarlar.`,
+    choices: (_c, s) => [
+      ...(s.autoMaint ? [] : [{ label: 'Bakımı otomatiğe al', hint: 'Yıpranan tesis her sabah bakıma girer · %15 pahalı, vakit almaz', apply: (s: GameState) => { setOto(s, true); adjSat(s, -2); } }]),
       { label: 'Buz + taksi parası (500 ₺)', apply: (s) => { addCash(s, -500, 'saha', 'Sakatlık taksi'); adjTrust(s, 1); adjSat(s, -2); } },
       { label: 'Acile kendin götür (90 dk)', hint: 'Mahallede duyulur.', apply: (s) => { adjTrust(s, 3); adjSat(s, -1); return 90; } },
       { label: '"Geçmiş olsun" de geç', apply: (s) => { adjSat(s, -5); adjTrust(s, -2); } },

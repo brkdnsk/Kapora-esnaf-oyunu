@@ -1,5 +1,5 @@
-import { ajanda, odul, tasinma, career, DIFFICULTY, finance, getEventView, hourLabel, life, lig, money, moneyShort, signedMoney, sonsuz, type GameState, type TxCategory } from '../engine';
-import { ArrowRight, Building2, CarFront, Gift, Heart, Home, Infinity as InfinityIco, Medal, Shield, Share2, Smile, Sun, TrendingDown, Trophy, Users, type LucideIcon, PhoneMissed, Lightbulb, UserX, MapPin } from 'lucide-react';
+import { ajanda, odul, otobakim, tasinma, career, DIFFICULTY, finance, getEventView, hourLabel, life, lig, money, moneyShort, signedMoney, sonsuz, type GameState, type TxCategory } from '../engine';
+import { ArrowRight, Building2, CarFront, Gift, Heart, Home, Infinity as InfinityIco, Medal, Shield, Share2, Smile, Sun, TrendingDown, Trophy, Users, type LucideIcon, PhoneMissed, Lightbulb, Wrench, UserX, MapPin } from 'lucide-react';
 import { eventIcon, Ico } from './icons';
 import { Btn, useTween } from './common';
 import { sfx } from './sfx';
@@ -69,6 +69,27 @@ function AdBonusRow() {
   );
 }
 
+/** Bugün kaçırdıkların: ne ters gitti ve tek dokunuşla ne yapılabilir */
+function KacanBox({ s }: { s: GameState }) {
+  const dispatch = useGame((x) => x.dispatch);
+  // rapor açıkken satırlar değişmesin (düğmeye basınca satır kaybolmasın)
+  const [list] = useState(() => otobakim.kacanlar(s));
+  if (!list.length) return null;
+  return (
+    <div className="kacan">
+      <h4 className="report-sub">Bugün kaçırdıkların</h4>
+      {list.map((k) => (
+        <div key={k.text} className="kacan-row">
+          <span><b>{k.text}</b><small>{k.sub}</small></span>
+          {k.fix && (s.autoMaint
+            ? <em><Ico icon={Wrench} size={14} /> Sabah bakıma giriyor</em>
+            : <button className="btn sm" onClick={() => dispatch({ type: 'SET_AUTO_MAINT', on: true })}>Bakımı otomatiğe al</button>)}
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function DayReportSheet() {
   const s = useS();
   const dispatch = useGame((x) => x.dispatch);
@@ -134,6 +155,7 @@ export function DayReportSheet() {
             ))}
           </div>
         </div>
+        <KacanBox s={s} />
         <NightSummary s={s} day={r.day} />
         {s.career && (
           <div className="day-career">

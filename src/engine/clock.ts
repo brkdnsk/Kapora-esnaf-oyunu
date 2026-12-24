@@ -26,6 +26,7 @@ import * as teshis from './systems/teshis';
 import { turnedToday } from './systems/pitch';
 import { kontratMorning, kontratSlots } from './systems/kontrat';
 import { sponsorDailyClose, sponsorMorning } from './systems/sponsor';
+import { otoMorning } from './systems/otobakim';
 import * as ajanda from './systems/ajanda';
 
 function onBoundary(s: GameState, ff: boolean) {
@@ -128,6 +129,7 @@ export function startNextDay(s: GameState) {
   galleryMorning(s);
   pertMorning(s);
   staffMorning(s);
+  otoMorning(s);
   rollJobs(s);
   queueIntro(s);
   const due = openNotes(s, 'borc').filter((n) => n.dueDay === s.day);

@@ -36,6 +36,7 @@ import * as meydan from './systems/meydan';
 import * as kantin from './systems/kantin';
 import * as abone from './systems/abone';
 import * as cosku from './systems/cosku';
+import { setOto } from './systems/otobakim';
 import * as odul from './systems/odul';
 import * as kapanis from './systems/kapanis';
 import type { MenuKey } from './types';
@@ -51,6 +52,7 @@ export type Action =
   | { type: 'CONTINUE_SEASON' }
   | { type: 'SET_PRICE'; price: number }
   | { type: 'SET_BOOKING_POLICY'; policy: 'sor' | 'yaz' | 'kapora' }
+  | { type: 'SET_AUTO_MAINT'; on: boolean }
   | { type: 'SET_CANCEL_RULE'; rule: 'kabul' | 'bul' }
   | { type: 'ABONE_CANCEL'; id: string }
   | { type: 'CHEER' }
@@ -172,6 +174,12 @@ function stepInner(prev: GameState, action: Action): GameState {
   }
   // gün sonu raporundayken: ödüllü reklam bonusu
   if (action.type === 'AD_BONUS') return s.phase === 'dayEnd' && odul.claimAdBonus(s) ? s : prev;
+  // gün sonu raporundan da açılabilir
+  if (action.type === 'SET_AUTO_MAINT') {
+    if (s.phase === 'over' || !!s.autoMaint === action.on) return prev;
+    setOto(s, action.on);
+    return s;
+  }
   if (s.phase !== 'playing') return prev;
 
   // Pazarlık masasındayken sadece pazarlık aksiyonları
