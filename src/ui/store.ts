@@ -1,3 +1,4 @@
+import { countFF } from './testOzeti';
 import { newlyOpened } from './unlocks';
 import { create } from 'zustand';
 import { career, moneyShort, newGame, relocate, step, upgradeSave, YENI_GOTO, type Action, type Difficulty, type GameState, type LogEntry, type TxCategory, cleanName } from '../engine';
@@ -418,7 +419,7 @@ export const useGame = create<Store>((set, get) => ({
     if (tab === 'kasa' || tab === 'ekip' || tab === 'galeri') get().markTut(tab);
   },
   setSpeed: (speed) => set({ speed }),
-  setFF: (ff) => set({ ff }),
+  setFF: (ff) => { if (ff) countFF(); set({ ff }); },
 }));
 
 export const useS = () => useGame((x) => x.state!);

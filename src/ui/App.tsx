@@ -4,7 +4,7 @@ import { Signpost } from 'lucide-react';
 import { useTween } from './common';
 import { useEffect, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Award, BookOpen, Flower2, Leaf, Snowflake, Sun, Car, MoonStar, SunMedium, CarFront, FastForward, Goal, HardHat, Home, Menu, MessageSquare, Moon, Pause, Play, Scale, Store, Volume2, VolumeX, Save, Wallet, FileText, Handshake, Smile } from 'lucide-react';
+import { Award, Shield, BookOpen, Flower2, Leaf, Snowflake, Sun, Car, MoonStar, SunMedium, CarFront, FastForward, Goal, HardHat, Home, Menu, MessageSquare, Moon, Pause, Play, Scale, Store, Volume2, VolumeX, Save, Wallet, FileText, Handshake, Smile } from 'lucide-react';
 import { clean, Ico } from './icons';
 import { CoinFlyers } from './Coins';
 import { biz, career, clock, DAY_END, DIFFICULTY, finance, gallery, kapanis, mevsim, sonsuz, money, moneyShort, weekday, type GameState } from '../engine';
@@ -28,6 +28,10 @@ import { getTheme, setTheme } from './theme';
 import { LiveMatch, liveOpen } from './Live';
 import { SaveCodeSheet, SoundSheet, WelcomeBack } from './Settings';
 import { DayiTip, DayiTour } from './Rehber';
+import { TestSheet } from './TestSheet';
+import { startSay } from './testOzeti';
+import { GAME_URL } from './paylas';
+import { isNative } from './native';
 import { MiniHost } from './MiniGames';
 
 function useTicker() {
@@ -51,17 +55,16 @@ function useTicker() {
   }, [running, ff, speed, dispatch]);
 }
 
-const FEEDBACK_URL = 'https://github.com/brkdnsk/Kapora-esnaf-oyunu/issues/new';
-
 function MenuSheet() {
   const { setMenu, quit, setCareer } = useGame();
   const s = useS();
   const [m, setM] = useState(isMuted());
   const [th, setTh] = useState(getTheme());
   const [help, setHelp] = useState<null | 'nasil' | 'sozluk'>(null);
-  const [sub, setSub] = useState<null | 'ses' | 'kod' | 'ad'>(null);
+  const [sub, setSub] = useState<null | 'ses' | 'kod' | 'ad' | 'gorus'>(null);
   if (help) return <HelpSheet start={help} onClose={() => setHelp(null)} />;
   if (sub === 'ses') return <SoundSheet onClose={() => { setSub(null); setM(isMuted()); }} />;
+  if (sub === 'gorus') return <TestSheet onClose={() => setSub(null)} />;
   if (sub === 'ad') return <NameSheet onClose={() => setSub(null)} />;
   if (sub === 'kod') return <SaveCodeSheet state={s} onClose={() => setSub(null)} />;
   return (
@@ -82,7 +85,8 @@ function MenuSheet() {
           <button className="menu-item" onClick={() => setSub('ses')}><Ico icon={m ? VolumeX : Volume2} size={20} /><span>Ses, müzik, hafif mod</span></button>
           <button className="menu-item" onClick={() => setSub('kod')}><Ico icon={Save} size={20} /><span>Kayıt kodu (yedek)</span></button>
           <button className="menu-item" onClick={() => { const n = th === 'light' ? 'dark' : 'light'; setTheme(n); setTh(n); }}><Ico icon={th === 'light' ? SunMedium : MoonStar} size={20} /><span>Tema: {th === 'light' ? 'Gündüz' : 'Gece'}</span></button>
-          <a className="menu-item" href={FEEDBACK_URL} target="_blank" rel="noreferrer"><Ico icon={MessageSquare} size={20} /><span>Geri bildirim</span></a>
+          <button className="menu-item" onClick={() => setSub('gorus')}><Ico icon={MessageSquare} size={20} /><span>Görüş gönder</span></button>
+          <a className="menu-item" href={isNative ? `${GAME_URL}gizlilik.html` : './gizlilik.html'} target="_blank" rel="noreferrer"><Ico icon={Shield} size={20} /><span>Gizlilik</span></a>
         </div>
         <button className="btn ghost big" onClick={() => quit()}><Ico icon={Home} /> Ana menüye dön</button>
       </div>
@@ -321,6 +325,7 @@ function BottomNav() {
 
 function Game() {
   useTicker();
+  useEffect(startSay, []);
   const s = useS();
   const tab = useGame((x) => x.tab);
   const menu = useGame((x) => x.menu);

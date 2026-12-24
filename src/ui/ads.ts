@@ -4,9 +4,13 @@
  * oyun tarafı (düğmeler, ödüller, sınırlar) değişmez.
  */
 import { useSyncExternalStore } from 'react';
+import { isNative } from './native';
 
-/** Reklam düğmeleri görünsün mü. Kapatmak için false yeter. */
-export const ADS_ENABLED = true;
+/** Gerçek reklam ağı: mağaza eklentisi açılışta kendini buraya kaydeder; sonuna kadar izlenirse true döner */
+let provider: (() => Promise<boolean>) | null = null;
+export const setRewardedProvider = (f: (() => Promise<boolean>) | null) => { provider = f; };
+/** Reklam düğmeleri görünsün mü. Uygulamada gerçek ağ bağlanana kadar gizli: deneme reklamı mağazaya çıkmaz. */
+export const adsEnabled = () => !!provider || !isNative;
 /** Yer tutucunun süresi (saniye) */
 export const PLACEHOLDER_SEC = 5;
 
@@ -17,6 +21,7 @@ const emit = () => subs.forEach((f) => f());
 
 /** Reklamı göster; sonuna kadar izlenirse true */
 export function showRewarded(): Promise<boolean> {
+  if (provider) return provider().catch(() => false);
   if (pending) return Promise.resolve(false);
   return new Promise((resolve) => {
     pending = { resolve };

@@ -1,14 +1,15 @@
 import { ajanda, odul, otobakim, tasinma, career, DIFFICULTY, finance, getEventView, hourLabel, life, lig, money, moneyShort, signedMoney, sonsuz, type GameState, type TxCategory } from '../engine';
-import { ArrowRight, Building2, CarFront, Gift, Heart, Home, Infinity as InfinityIco, Medal, Shield, Share2, Smile, Sun, TrendingDown, Trophy, Users, type LucideIcon, PhoneMissed, Lightbulb, Wrench, UserX, MapPin } from 'lucide-react';
+import { ArrowRight, Building2, CarFront, Gift, Heart, Home, Infinity as InfinityIco, Medal, Shield, Share2, Smile, Sun, TrendingDown, Trophy, Users, type LucideIcon, PhoneMissed, Lightbulb, MessageSquare, Wrench, UserX, MapPin } from 'lucide-react';
 import { eventIcon, Ico } from './icons';
 import { Btn, useTween } from './common';
 import { sfx } from './sfx';
 import { useGame, useS } from './store';
 import { FirstHint } from './Tutorial';
+import { TestSheet } from './TestSheet';
 import { CareerRoad } from './Career';
 import { AJANDA_ICON } from './Ajanda';
 import { useState } from 'react';
-import { ADS_ENABLED, showRewarded } from './ads';
+import { adsEnabled, showRewarded } from './ads';
 
 const CAT: Record<TxCategory, string> = {
   saha: 'Saha kirası', kantin: 'Kantin', arac: 'Galeri', tamir: 'Tamir', bakim: 'Bakım', yatirim_tesis: 'Tesis yatırımı',
@@ -53,7 +54,7 @@ function AdBonusRow() {
   const s = useS();
   const dispatch = useGame((x) => x.dispatch);
   const [busy, setBusy] = useState(false);
-  if (!ADS_ENABLED || !s.report) return null;
+  if (!adsEnabled() || !s.report) return null;
   const got = s.report.adBonus;
   if (got) return <div className="ad-bonus done"><Ico icon={Gift} size={15} /> Gün sonu bonusu alındı: <b>{money(got)}</b></div>;
   const amount = odul.adBonusAmount(s);
@@ -268,6 +269,7 @@ function LifeStory({ s }: { s: GameState }) {
 
 export function EndScreen() {
   const s = useS();
+  const [gorus, setGorus] = useState(false);
   const { newGame, quit, dispatch, newRecord, defterGain, setRelocate, setCard } = useGame();
   const o = s.outcome!;
   const nextSn = finance.season(s) + 1;
@@ -301,7 +303,9 @@ export function EndScreen() {
         <Btn kind="ghost" onClick={() => setCard('son')}><Ico icon={Share2} size={16} /> Hikâye kartını paylaş</Btn>
         {!o.won && <p className="note center">{s.day} gün ayakta kaldın. Emeğin boşa gitmedi: ana menüdeki Usta defterinden kalıcı avantaj alabilirsin.</p>}
         <Btn kind={o.won ? 'ghost' : 'primary big'} onClick={() => newGame()}>Yeniden başla</Btn>
+        <Btn kind="ghost" onClick={() => setGorus(true)}><Ico icon={MessageSquare} size={16} /> Görüş gönder</Btn>
         <Btn kind="ghost" onClick={() => quit()}>Ana menü</Btn>
+        {gorus && <TestSheet onClose={() => setGorus(false)} />}
       </div>
     </div>
   );
