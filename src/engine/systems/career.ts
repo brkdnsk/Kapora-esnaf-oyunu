@@ -17,6 +17,10 @@ export const RANKS: Rank[] = [
   { name: 'Esnaf', xp: 1800, perk: 'Alıcılar %10 daha sık uğrar.' },
   { name: 'Esnaf ağası', xp: 2800, perk: 'Her gece +1 esnaf güveni.' },
   { name: 'Çarşı reisi', xp: 4000, perk: 'Dükkân kirası %20 indirimli.' },
+  { name: 'Semt büyüğü', xp: 6000, perk: 'Alıcılar artık %20 daha sık uğrar.' },
+  { name: 'Şehir esnafı', xp: 9000, perk: 'Dükkân kirası %35 indirimli.' },
+  { name: 'Duayen', xp: 13000, perk: 'Ekspertiz yarı fiyatına.' },
+  { name: 'Yaşayan efsane', xp: 18000, perk: 'Her gece +2 esnaf güveni.' },
 ];
 
 export const xpOf = (s: GameState) => s.career?.xp ?? 0;
@@ -36,9 +40,9 @@ export function rankProgress(s: GameState) {
 }
 
 // ayrıcalıklar (diğer sistemler çağırır)
-export const perkExpertise = (s: GameState) => (rankIndex(s) >= 2 ? 0.7 : 1);
-export const perkBuyers = (s: GameState) => (rankIndex(s) >= 3 ? 1.1 : 1);
-export const perkRent = (s: GameState) => (rankIndex(s) >= 5 ? 0.8 : 1);
+export const perkExpertise = (s: GameState) => (rankIndex(s) >= 8 ? 0.5 : rankIndex(s) >= 2 ? 0.7 : 1);
+export const perkBuyers = (s: GameState) => (rankIndex(s) >= 6 ? 1.2 : rankIndex(s) >= 3 ? 1.1 : 1);
+export const perkRent = (s: GameState) => (rankIndex(s) >= 7 ? 0.65 : rankIndex(s) >= 5 ? 0.8 : 1);
 
 function ensure(s: GameState) {
   s.career ??= { xp: 0, jobsDay: 0, jobs: [], sales: 0, buys: 0, deals: 0 };
@@ -238,7 +242,7 @@ export function careerDayClose(s: GameState) {
   checkJobs(s, false);
   checkJobs(s, true);
   if (s.cash > s.dayStartCash) gainXp(s, 5);
-  if (rankIndex(s) >= 4) adjTrust(s, 1);
+  if (rankIndex(s) >= 4) adjTrust(s, rankIndex(s) >= 9 ? 2 : 1);
 }
 
 // ───────────── bölümler ─────────────

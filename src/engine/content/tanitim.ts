@@ -7,6 +7,7 @@ import { clubLocked } from '../systems/kulup';
 import { LIG_COST, LIG_MIN_DAY } from '../systems/lig';
 import { MEVSIM, mevsimOf } from '../systems/mevsim';
 import { branchLocked } from '../systems/sube';
+import { DONEM_SENET } from '../systems/finance';
 import { chapterNo, chapterOf } from '../systems/career';
 import { nextDistrict, RELOCATE_FROM_CHAPTER } from '../systems/tasinma';
 
@@ -73,11 +74,14 @@ const BOLUM: EventDef = {
   tag: 'genel',
   icon: '🏆',
   title: (c) => (c.finale ? 'Şehrin efsanesi oldun!' : `${c.n}. bölüm tamam: ${c.title}`),
-  text: (c) => {
+  text: (c, s) => {
     const next = chapterOf(c.n + 1);
+    // yeni dönem senetleri aynı gece geldiyse net bir anda eksiye döner: oyuncu bunu kayıp sanmasın
+    const fresh = s.ledger.notes.filter((n) => n.status === 'acik' && n.direction === 'borc' && n.dueDay > s.day && DONEM_SENET.includes(n.reason)).reduce((a, n) => a + n.amount, 0);
+    const note = fresh > 0 && !c.finale ? ` Yeni ayın senetleri (${money(fresh)}) de bugün yazıldı; net durumun o yüzden düşük görünür. Kaybetmedin, bu ay kazandıkça ödersin.` : '';
     return c.finale
       ? `Dayının borç batağındaki dükkânını çarşının en büyük işine çevirdin. Net durumun ${money(c.nw)}. Kariyer tamam; bundan sonrası rekor: ${next.goal}`
-      : `Dayın sırtını sıvazladı: "Aferin yeğenim." Net durumun ${money(c.nw)}. Hediye ${money(c.bonus)} ve bir sandık. Sıradaki hedef: ${next.title}. ${next.goal}`;
+      : `Dayın sırtını sıvazladı: "Aferin yeğenim." Net durumun ${money(c.nw)}. Hediye ${money(c.bonus)} ve bir sandık. Sıradaki hedef: ${next.title}. ${next.goal}${note}`;
   },
   // iki bölümden sonra: tesisi satıp yeni semtte baştan kurma seçeneği (arayüz taşınma ekranını açar)
   choices: (_c, s) => {

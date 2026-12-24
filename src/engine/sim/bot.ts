@@ -122,7 +122,7 @@ function plan(s: GameState): Action[] {
   }
   // al-sat: acil satılık / sahibinden, önce ekspertiz
   const stock = s.gallery.vehicles.filter((v) => v.status !== 'satildi').length;
-  if (s.day <= 24 && stock < s.gallery.capacity) {
+  if ((s.day - 1) % 30 < 24 && stock < s.gallery.capacity) {
     const cands = s.gallery.offers
       .filter((o) => o.sellerType !== 'galerici')
       .sort((a, b) => carVisibleValue(b.vehicle) / b.ask - carVisibleValue(a.vehicle) / a.ask);

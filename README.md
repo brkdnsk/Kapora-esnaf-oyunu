@@ -78,6 +78,6 @@ src/ui/                React arayüz (Zustand store, 9:16 kabuk, alttan açılan
 ## Kariyer
 
 - **Bölümler:** 1. Batmamak (net ≥ 0) → 2. Borçtan kurtul (120 bin) → 3. Büyü (2 dükkân, 200 bin) → 4. Çarşının ağası (3 dükkân, 300 bin). Sonra serbest sezonlar.
-- **Rütbe:** Çırak → Kalfa → Usta → Esnaf → Esnaf ağası → Çarşı reisi. Puan; satış, alış, dükkân, günün işleri ve bölüm zaferinden gelir. Her rütbe kalıcı bir ayrıcalık verir (`src/engine/systems/career.ts`).
+- **Rütbe:** Çırak → Kalfa → Usta → Esnaf → Esnaf ağası → Çarşı reisi → Semt büyüğü → Şehir esnafı → Duayen → Yaşayan efsane. Puan; satış, alış, dükkân, günün işleri ve bölüm zaferinden gelir. Her rütbe kalıcı bir ayrıcalık verir (`src/engine/systems/career.ts`).
 - **Günün işleri:** her sabah 3 küçük hedef; hepsi biterse dayıdan harçlık.
 - `npx vitest run src/engine/sim/career.test.ts`: 4 bölümlük kariyer simülasyonu.

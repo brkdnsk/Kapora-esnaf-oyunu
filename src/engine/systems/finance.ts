@@ -46,7 +46,13 @@ export const totalDebt = (s: GameState) => openNotes(s, 'borc').reduce((a, n) =>
 export const totalReceivable = (s: GameState) => openNotes(s, 'alacak').reduce((a, n) => a + n.amount, 0);
 
 /** Bugünkü saha kirası (arsa hissesine göre azalır) */
-export const rentToday = (s: GameState) => BAL.rent * (1 + 0.25 * (Math.min(9, season(s)) - 1)) * perkRent(s) * (s.difficulty === 'kolay' ? 0.7 : 1) * arsa.rentMul(s) * districtOf(s).rent;
+/** Kasadan önümüzdeki `days` günün borç senetleri ayrılınca boşta kalan para (eksi olabilir) */
+export const freeCash = (s: GameState, days = 7) => s.cash - openNotes(s, 'borc').filter((n) => n.dueDay <= s.day + days).reduce((a, n) => a + n.amount, 0);
+
+/** Uzun oyun: her 30 günde kira ve senet büyümesi. Dikkatli oynayan borcu çevirebilsin diye yumuşak; 9. dönemde durur. */
+export const DONEM = { kira: 0.15, ilk: 0.8, sonra: 0.8, adim: 0.15 };
+const kiraMul = (sn: number) => 1 + DONEM.kira * (Math.min(9, sn) - 1);
+export const rentToday = (s: GameState) => BAL.rent * kiraMul(season(s)) * perkRent(s) * (s.difficulty === 'kolay' ? 0.7 : 1) * arsa.rentMul(s) * districtOf(s).rent;
 
 export function netWorth(s: GameState) {
   const cars = s.gallery.vehicles
@@ -245,20 +251,23 @@ export function continueSeason(s: GameState, debtMul: number) {
   s.endless = true;
   s.chapter = sn;
   addSeasonNotes(s, sn, debtMul);
-  log(s, `${sn}. bölüm başladı: ${chapterOf(sn).goal} Kira %${25 * (sn - 1)} zamlandı.`, 'good');
+  log(s, `${sn}. bölüm başladı: ${chapterOf(sn).goal} Kira ilk günlere göre %${Math.round((kiraMul(sn) - 1) * 100)} yukarıda.`, 'good');
   log(s, MEVSIM[mevsimOf(s)].intro, 'info');
   log(s, 'Artık oyun bölüm sonunda bitmiyor: bölümler hedef, her hafta üç hedef, her 30 günde yeni senetler. Batana kadar sürer.', 'good');
 }
 
+/** Dönem senetlerinin açıklamaları (bölüm kartı bunları toplar) */
+export const DONEM_SENET = ['Dükkân kirası (yıllık zam farkı)', 'Yeni dönem kredi taksiti', 'Toplu araç senedi', 'Vergi ve SGK yapılandırması'];
+
 /** Yeni sezonun senetleri (sezon arttıkça büyür, sonsuz modda sınırlı) */
 export function addSeasonNotes(s: GameState, sn: number, debtMul: number) {
   const k = Math.min(sn, 9);
-  const m = debtMul * districtOf(s).debt * (k === 2 ? 0.9 : 1 + 0.3 * (k - 2));
+  const m = debtMul * districtOf(s).debt * (k === 2 ? DONEM.ilk : DONEM.sonra + DONEM.adim * (k - 2));
   const d0 = s.day;
-  addNote(s, { direction: 'borc', amount: 50000 * m, dueDay: d0 + 6, counterparty: 'Galeri sahibi', reason: 'Dükkân kirası (yıllık zam farkı)' });
-  addNote(s, { direction: 'borc', amount: 80000 * m, dueDay: d0 + 13, counterparty: 'Esnaf Kooperatifi', reason: 'Yeni dönem kredi taksiti' });
-  addNote(s, { direction: 'borc', amount: 80000 * m, dueDay: d0 + 20, counterparty: 'Oto pazarı Cevdet', reason: 'Toplu araç senedi' });
-  addNote(s, { direction: 'borc', amount: 50000 * m, dueDay: d0 + 27, counterparty: 'Vergi dairesi', reason: 'Vergi ve SGK yapılandırması' });
+  addNote(s, { direction: 'borc', amount: 50000 * m, dueDay: d0 + 6, counterparty: 'Galeri sahibi', reason: DONEM_SENET[0] });
+  addNote(s, { direction: 'borc', amount: 80000 * m, dueDay: d0 + 13, counterparty: 'Esnaf Kooperatifi', reason: DONEM_SENET[1] });
+  addNote(s, { direction: 'borc', amount: 80000 * m, dueDay: d0 + 20, counterparty: 'Oto pazarı Cevdet', reason: DONEM_SENET[2] });
+  addNote(s, { direction: 'borc', amount: 50000 * m, dueDay: d0 + 27, counterparty: 'Vergi dairesi', reason: DONEM_SENET[3] });
 }
 
 /** Bölüm hedefi tuttu: puan, harçlık, kutlama kartı; sıradaki bölüm başlar (oyun sürer) */
