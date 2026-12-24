@@ -1,6 +1,6 @@
 import { diff } from './difficulty';
 import { miss } from './systems/rhythm';
-import { log, pullQueue, setPreQueue } from './helpers';
+import { adjSat, log, pullQueue, setPreQueue } from './helpers';
 import { chance, weightedPick } from './rng';
 import type { GameState } from './types';
 import { eventBlocked } from './systems/tesis';
@@ -68,6 +68,23 @@ export interface EventView {
   choices: { label: string; hint?: string; disabled?: string | null }[];
 }
 
+/**
+ * Kartın seçenekleri. Hepsi kapalıysa (çoğunlukla kasa boşken) oyun kilitlenmesin diye
+ * parasız bir çıkış eklenir; indeksler değişmez, çıkış hep sonuncudur.
+ */
+export function choicesOf(s: GameState, def: EventDef, ctx: any): Choice[] {
+  const list = def.choices(ctx, s);
+  if (list.some((c) => !c.disabled)) return list;
+  return [...list, {
+    label: 'Param yok, idare et',
+    hint: 'bedava · memnuniyet biraz düşer',
+    apply: (g) => {
+      adjSat(g, -1);
+      log(g, `${def.title(ctx, g)}: kasada para yoktu, idare ettin.`, 'warn');
+    },
+  }];
+}
+
 export function getEventView(s: GameState): EventView | null {
   const ev = s.activeEvent;
   if (!ev) return null;
@@ -78,7 +95,7 @@ export function getEventView(s: GameState): EventView | null {
     tag: def.tag,
     title: def.title(ev.ctx, s),
     text: def.text(ev.ctx, s),
-    choices: def.choices(ev.ctx, s).map(({ label, hint, disabled }) => ({ label, hint, disabled })),
+    choices: choicesOf(s, def, ev.ctx).map(({ label, hint, disabled }) => ({ label, hint, disabled })),
   };
 }
 
@@ -87,7 +104,7 @@ export function resolveEvent(s: GameState, index: number): number {
   const ev = s.activeEvent;
   if (!ev) return 0;
   const def = DEFS[ev.defId];
-  const choice = def.choices(ev.ctx, s)[index];
+  const choice = choicesOf(s, def, ev.ctx)[index];
   if (!choice || choice.disabled) return 0;
   s.activeEvent = null;
   const h0 = s.life?.huzur;
