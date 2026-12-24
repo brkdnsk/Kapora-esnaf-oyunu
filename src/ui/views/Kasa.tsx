@@ -10,6 +10,7 @@ export function KasaView() {
   const borc = finance.openNotes(s, 'borc');
   const alacak = finance.openNotes(s, 'alacak');
   const today = s.ledger.tx.filter((t) => t.day === s.day).slice().reverse();
+  const free = finance.freeCash(s, 7);
   const nw = finance.netWorth(s);
   return (
     <div className="stack">
@@ -19,6 +20,10 @@ export function KasaView() {
           <div><small>Toplam borç</small><b className={finance.totalDebt(s) > 0 ? 'bad' : 'good'}>{money(finance.totalDebt(s))}</b></div>
           <div><small>Alacak</small><b className="good">{money(finance.totalReceivable(s))}</b></div>
           <div><small>Net durum</small><b className={nw >= 0 ? 'good' : 'bad'}>{money(nw)}</b></div>
+        </div>
+        <div className="free-row">
+          <span><b>{free < 0 ? 'Bu hafta açık var' : 'Boşta kalan'}</b><small>Kasadan 7 günün senetleri ayrılınca. Harcarken buna bak.</small></span>
+          <b className={free < 0 ? 'bad' : 'good'}>{money(free)}</b>
         </div>
         <p className="note">
           Protesto: <b className={s.protests ? 'bad' : ''}>{s.protests}/2</b>. İkinci protesto icra demek. Senetler gece 24:00'te kasadan otomatik ödenir.

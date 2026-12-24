@@ -39,7 +39,7 @@ export const TOUR: Step[] = [
   { sel: '.places button[data-hub="isler"]', text: 'Günün üç işi burada. Üçünü de bitirirsen dayından harçlık. Yanındaki simgelerden tesislerine bakarsın; gün geçtikçe yenileri açılır.' },
   { sel: '.scene', text: 'Mahallen burası. Sahaya, kantine, soyunma odasına dokunursan bakım yaptırırsın; sokaktaki dükkânlara da dokunabilirsin. Ara ara sahnede küçük işler belirir: yetişip dokunursan bahşiş, güven, memnuniyet getirir.' },
   { sel: '.endday', text: 'Akşam işin bitince günü buradan akıtırsın. Ama hızlı geçerken kapıya gelen müşteriyi, telefonla arayan takımı kaçırırsın.' },
-  { sel: '.tb-speed button:nth-child(2)', tap: true, text: 'Hazırsan zamanı başlat: oynat tuşuna bas. Karar kartı çıkınca saat kendiliğinden durur, acele etme. Ben arada uğrarım.' },
+  { sel: '.tb-speed button:nth-child(1)', tap: true, text: 'Hazırsan zamanı başlat: oynat tuşuna bas. Karar kartı çıkınca saat kendiliğinden durur, acele etme. Ben arada uğrarım.' },
 ];
 
 interface Box { x: number; y: number; w: number; h: number }

@@ -119,7 +119,7 @@ b { font-weight: 700; }
   padding: 6px 8px 6px 30px; box-shadow: none; min-height: 44px;
   display: flex; flex-direction: column; justify-content: center;
 }
-.stat small { color: var(--muted); font-size: 10.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: clip; text-transform: none; }
+.stat small { color: var(--muted); font-size: 11.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: clip; text-transform: none; }
 .stat b { font-size: 17px; color: var(--text); line-height: 1.05; white-space: nowrap; }
 .stat.bad b { color: var(--bad); }
 .stat.warn { border-color: var(--warn); box-shadow: none; }
@@ -318,7 +318,7 @@ b { font-weight: 700; }
 .neg-av.sell { background: var(--good-bg); color: var(--good); }
 .neg-av em {
   position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%);
-  font-style: normal; font-family: var(--body-font); font-weight: 700; font-size: 10px; padding: 0 6px; border-radius: 5px;
+  font-style: normal; font-family: var(--body-font); font-weight: 700; font-size: 11.5px; padding: 0 6px; border-radius: 5px;
   background: var(--gold); color: var(--gold-ink); white-space: nowrap; line-height: 1.5; box-shadow: none;
 }
 .neg-meter .mood { color: var(--gold-text); }
@@ -492,7 +492,7 @@ b { font-weight: 700; }
 .strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .strip button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 2px 7px; border-radius: 10px; border: 1px solid var(--card-line); background: var(--panel-2); color: var(--text); min-width: 0; }
 .strip time { font: 700 15px var(--head-font); }
-.strip small { font-size: 10.5px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 3px; }
+.strip small { font-size: 11.5px; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 3px; }
 .strip .rezerve { border-color: color-mix(in srgb, var(--info) 50%, transparent); background: var(--info-bg); }
 .strip .rezerve small { color: var(--info); }
 .strip .oynaniyor { border-color: var(--gold); background: color-mix(in srgb, var(--gold) 16%, var(--panel-2)); }
@@ -534,12 +534,12 @@ b { font-weight: 700; }
 .seg.sm button { font-size: 12.5px; padding: 7px 4px; }
 .tires { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; align-items: center; }
 .tires > div { background: var(--panel-2); border-radius: 10px; padding: 6px; text-align: center; display: flex; flex-direction: column; }
-.tires small { color: var(--muted); font-size: 11px; } .tires b { font: 800 15px var(--head-font); }
+.tires small { color: var(--muted); font-size: 11.5px; } .tires b { font: 800 15px var(--head-font); }
 .tires b.good { color: var(--good); } .tires b.bad { color: var(--bad); }
 .tires .btn, .tires .chip { grid-column: 1 / -1; }
 .addons { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .addon { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 8px; border-radius: 10px; border: 1px solid var(--card-line); background: var(--panel-2); color: var(--text); min-width: 0; }
-.addon b { font-size: 12px; } .addon small { font-size: 10.5px; color: var(--muted); line-height: 1.25; flex: 1; }
+.addon b { font-size: 12px; } .addon small { font-size: 11.5px; color: var(--muted); line-height: 1.25; flex: 1; }
 .addon em { font: 700 13px var(--head-font); font-style: normal; color: var(--gold-text); }
 .addon.has { border-color: color-mix(in srgb, var(--good) 50%, transparent); background: var(--good-bg); }
 .addon.has em { color: var(--good); }

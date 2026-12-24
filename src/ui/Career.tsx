@@ -36,14 +36,14 @@ export function GoalStrip() {
   const tut = career.isTutorialDay(s);
   return (
     <button className={`goal-strip ${all ? 'all' : ''}`} onClick={() => { setTab('saha'); openHub('isler'); }} aria-label="Günün hedefleri">
-      <span className="gs-h">{tut ? `${s.day}. gün dersi` : 'Günün hedefi'}</span>
+      <span className="gs-h">{tut ? 'Ders' : 'Hedef'} {done}/{c.jobs.length}</span>
       <span className="gs-list">
-        {c.jobs.map((j, i) => {
+        {c.jobs.filter((j) => (all ? true : j === (c.jobs.find((x) => !x.done)))).slice(0, 1).map((j, i) => {
           const [v, t] = career.jobProgress(s, j);
           return (
             <span key={i} className={`gs-goal ${j.done ? 'done' : ''}`}>
-              <Ico icon={j.done ? CircleCheck : Circle} size={12} />
-              <em>{career.jobText(j)}</em>
+              <Ico icon={j.done ? CircleCheck : Circle} size={14} />
+              <em>{all ? 'Günün hedefleri tamam' : career.jobText(j)}</em>
               {!j.done && t > 1 && t < 1000 && <small>{Math.min(v, t)}/{t}</small>}
             </span>
           );

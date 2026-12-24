@@ -33,10 +33,10 @@ function Ticker() {
   const l = recent[i];
   if (!l) return null;
   return (
-    <div className={`ticker ${l.tone}`} onClick={() => openHub('isler')}>
+    <div className={`ticker ${l.tone}`} role="button" aria-label="Tüm olaylar" onClick={() => openHub('isler')}>
       <time>{clock(l.minute)}</time>
       <span key={`${l.day}-${l.minute}-${i}`}>{clean(l.text)}</span>
-      <button aria-label="Tüm olaylar">Tümü</button>
+      <small className="tick-more">Tümü</small>
     </div>
   );
 }
@@ -64,7 +64,7 @@ function Slots() {
   const day = s.pitch.slots.some((x) => x.hour < 19);
   const nextH = pitch.nextDayHour(s);
   return (
-    <Card title={day ? 'Bugünkü maçlar' : 'Bu akşam'} right={<><AboneChip onOpen={() => setSubs(true)} /><span className="chip">{filled}/{s.pitch.slots.length} dolu</span><button className="icon-btn" onClick={() => setSettings(true)} aria-label="Saha ayarları"><Ico icon={Settings2} size={16} /></button></>}>
+    <Card title={day ? 'Bugünkü maçlar' : 'Bu akşam'} right={<><span className="chip">{filled}/{s.pitch.slots.length} saat dolu</span><button className="icon-btn" onClick={() => setSettings(true)} aria-label="Saha ayarları"><Ico icon={Settings2} size={16} /></button></>}>
       <div className="strip" style={{ gridTemplateColumns: `repeat(${s.pitch.slots.length}, 1fr)` }}>
         {s.pitch.slots.map((sl) => (
           <button key={sl.hour} className={`${sl.status}${sl.regular ? ' abone' : ''}`} onClick={() => setSel(sel === sl.hour ? null : sl.hour)}>
@@ -85,6 +85,7 @@ function Slots() {
       {settings && (
         <Overlay onClose={() => setSettings(false)}>
             <PriceControl />
+            <AboneChip onOpen={() => { setSettings(false); setSubs(true); }} />
             <Btn kind="ghost" onClick={() => setSettings(false)}>Tamam</Btn>
         </Overlay>
       )}

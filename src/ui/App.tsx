@@ -116,9 +116,13 @@ function TopBar() {
   const mev = mevsim.mevsimOf(s);
   const mevLabel = mevsim.MEVSIM[mev].label;
   const { speed, setSpeed, setMenu, setTab } = useGame();
+  const lastSpeed = useRef<1 | 2>(1);
+  if (speed) lastSpeed.current = speed;
   const next = finance.openNotes(s, 'borc')[0];
   const dueIn = next ? next.dueDay - s.day : null;
   const nextAmt = next ? finance.openNotes(s, 'borc').filter((n) => n.dueDay === next.dueDay).reduce((a, n) => a + n.amount, 0) : 0;
+  // 7 günün senetleri ayrılınca gerçekten harcanabilir para
+  const free = finance.freeCash(s, 7);
   const progress = (s.minute - 480) / (DAY_END - 480);
   // kasa rakamı akarak değişir; akarken yeşil/kırmızı parlar
   const cashShown = useTween(s.cash, 650);
@@ -133,11 +137,12 @@ function TopBar() {
         <div className="tb-clock">{clock(s.minute)}</div>
         <button className="tb-menu" onClick={() => setMenu(true)} aria-label="Menü"><Ico icon={Menu} size={18} /></button>
         <div className="tb-speed">
-          {([0, 1, 2] as const).map((v) => (
-            <button key={v} className={speed === v ? 'on' : ''} onClick={() => setSpeed(v)} aria-label={['Duraklat', 'Normal', 'Hızlı'][v]}>
-              <Ico icon={[Pause, Play, FastForward][v]} size={14} />
-            </button>
-          ))}
+          <button className={speed ? 'on' : 'stop'} onClick={() => setSpeed(speed ? 0 : lastSpeed.current)} aria-label={speed ? 'Duraklat' : 'Oynat'}>
+            <Ico icon={speed ? Pause : Play} size={18} />
+          </button>
+          <button className={speed === 2 ? 'on' : ''} onClick={() => setSpeed(speed === 2 ? 1 : 2)} aria-label={speed === 2 ? 'Normal hıza dön' : 'Hızlandır'}>
+            <Ico icon={FastForward} size={18} />
+          </button>
         </div>
       </div>
       <div className="tb-progress">
@@ -150,12 +155,13 @@ function TopBar() {
       <HuzurWhy />
       <GoalStrip />
       <div className="tb-stats">
-        <div className={`stat cash ${s.cash < 0 ? 'bad' : ''} ${moving ? `flow-${moving}` : ''}`}>
+        <button className={`stat cash ${s.cash < 0 ? 'bad' : ''} ${moving ? `flow-${moving}` : ''}`} onClick={() => setTab('kasa')} aria-label="Kasa ve boşta kalan para">
           <span className="res-ico coin" aria-hidden>₺</span>
           <small>Kasa</small>
           <b className={moneyShort(s.cash).length > 8 ? 'long' : ''}>{moneyShort(Math.round(cashShown))}</b>
+          {next && free !== s.cash && <em className={`free ${free < 0 ? 'bad' : ''}`}>{free < 0 ? 'Açık' : 'Boşta'} {moneyShort(Math.abs(free)).replace(/\s*₺/, '')}</em>}
           <CashDelta cash={s.cash} />
-        </div>
+        </button>
         <button className={`stat due ${dueIn !== null && dueIn <= 1 ? 'warn' : ''} ${next && s.cash < nextAmt ? 'short' : ''}`} onClick={() => setTab('kasa')} aria-label="Sıradaki borç senedi">
           <span className="res-ico doc" aria-hidden><Ico icon={FileText} size={13} /></span>
           <small>{next ? (dueIn === 0 ? 'Borç bu gece!' : dueIn === 1 ? 'Borç yarın' : `Borç · ${dueIn} gün`) : 'Borç yok'}</small>

@@ -7,14 +7,14 @@ import { useGame, useS } from './store';
 
 const SHORT = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 
-/** Saha kartının köşesindeki abone sayacı: dokununca aboneler listesi */
+/** Saha ayarlarındaki abone düğmesi: aboneler listesi */
 export function AboneChip({ onOpen }: { onOpen: () => void }) {
   const s = useS();
   const n = abone.subscribers(s).length;
   const today = abone.subscribers(s).filter((t) => t.weekday === weekday(s.day)).length;
   return (
-    <button className={`chip abone-chip ${today ? 'good' : ''}`} onClick={onOpen} aria-label="Abone takımlar">
-      <Ico icon={Repeat} size={12} /> {n} abone
+    <button className={'btn ghost abone-chip'} onClick={onOpen} aria-label="Abone takımlar">
+      <Ico icon={Repeat} size={16} /> Abone takımlar: {n}{today ? ` · bugün ${today} maç` : ''}
     </button>
   );
 }
