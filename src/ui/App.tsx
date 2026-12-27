@@ -27,6 +27,7 @@ import { HuzurPill, HuzurWhy, LifeSheet } from './Life';
 import { getTheme, setTheme } from './theme';
 import { LiveMatch, liveOpen } from './Live';
 import { SaveCodeSheet, SoundSheet, WelcomeBack } from './Settings';
+import { tabOpen } from './unlocks';
 import { DayiTip, DayiTour } from './Rehber';
 import { TestSheet } from './TestSheet';
 import { startSay } from './testOzeti';
@@ -152,10 +153,11 @@ function TopBar() {
       <div className="tb-progress">
         <i style={{ width: `${progress * 100}%` }} />
       </div>
-      <div className="tb-row">
+      {/* ilk gün yalnız ders satırı görünür; rütbe ve huzur ikinci gün gelir */}
+      {(s.day > 1 || (s.season ?? 1) > 1) && <div className="tb-row">
         <RankStrip />
         <HuzurPill />
-      </div>
+      </div>}
       <HuzurWhy />
       <GoalStrip />
       <div className="tb-stats">
@@ -163,7 +165,8 @@ function TopBar() {
           <span className="res-ico coin" aria-hidden>₺</span>
           <small>Kasa</small>
           <b className={moneyShort(s.cash).length > 8 ? 'long' : ''}>{moneyShort(Math.round(cashShown))}</b>
-          {next && free !== s.cash && <em className={`free ${free < 0 ? 'bad' : ''}`}>{free < 0 ? 'Açık' : 'Boşta'} {moneyShort(Math.abs(free)).replace(/\s*₺/, '')}</em>}
+          {/* ilk iki gün sıradaki senet yeter; bütün haftanın açığı yeni oyuncuyu korkutmasın */}
+          {next && free !== s.cash && !(s.day < 3 && (s.season ?? 1) === 1) && <em className={`free ${free < 0 ? 'bad' : ''}`}>{free < 0 ? 'Açık' : 'Boşta'} {moneyShort(Math.abs(free)).replace(/\s*₺/, '')}</em>}
           <CashDelta cash={s.cash} />
         </button>
         <button className={`stat due ${dueIn !== null && dueIn <= 1 ? 'warn' : ''} ${next && s.cash < nextAmt ? 'short' : ''}`} onClick={() => setTab('kasa')} aria-label="Sıradaki borç senedi">
@@ -290,6 +293,7 @@ function BottomNav() {
     if (cur !== undefined && seen[tab] !== cur) setSeen((x) => ({ ...x, [tab]: cur }));
   }, [tab, cur, seen]);
   const b = badges(s, seen, newTabs);
+  const tabs = TABS.filter((t) => tabOpen(s, t.id) || t.id === tab);
   // maç ve karar kalmadıysa tek dokunuşla gün sonu; önemli bir şey varsa önce sorar
   const chk = kapanis.closeCheck(s);
   const closable = chk.block === null;
@@ -300,8 +304,8 @@ function BottomNav() {
     confirm({ title: 'Gün kapansın mı?', text: chk.warn.join(' '), ok: 'Yine de kapat', onOk: () => dispatch({ type: 'CLOSE_DAY' }) });
   };
   return (
-    <nav className="bottomnav">
-      {TABS.map((t) => (
+    <nav className="bottomnav" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr) 1.25fr` }}>
+      {tabs.map((t) => (
         <button key={t.id} data-tab={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)} aria-label={t.label}>
           <span><Ico icon={t.icon} size={21} />{b[t.id] && tab !== t.id && <i className={`badge ${b[t.id]!.kind}`}>{b[t.id]!.n || ''}</i>}</span>
           <small>{t.label}</small>

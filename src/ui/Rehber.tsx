@@ -27,19 +27,12 @@ interface Step { sel?: string; text: string; tap?: boolean; alt?: string }
 
 /** İlk açılış: dayı ilk günü oyuncuya elleriyle yaptırır */
 export const TOUR: Step[] = [
-  { text: 'Hoş geldin yeğenim! Halı sahayı sana bıraktım, üç gün sonra galeriyi de. Borçlarım da seninle geldi. İlk hedefin: 30. günü artıda bitirmek. Gel, ilk günü birlikte yapalım; sen dokun, ben anlatayım.' },
-  { sel: '.tb-stats .stat.cash', text: 'Bu kasan. Maç parası, kantin, araç satışı buraya girer; masraflar buradan çıkar.' },
-  { sel: '.tb-stats .stat:nth-child(2)', text: 'Bu da sıradaki borç senedin: ne zaman, ne kadar. Günü gelince gece kasadan kendiliğinden düşer. Alttaki çubuk dolu ve yeşilse kasan yetiyor; kırmızıysa para bulman lazım. Ödeyemezsen protesto, ikincisinde icra.' },
-  { sel: '.bottomnav button[data-tab="kasa"]', text: 'Bütün borçların, alacakların ve paranın nereye gittiği Hesap sekmesinde. Borç kutusuna dokunsan da oraya gidersin.' },
-  { sel: '.card .strip', tap: true, text: 'Bu akşamın maç saatleri. Asıl para 19:00\'dan sonra. Bir saate dokun, bak kim gelecek.' },
+  { text: 'Hoş geldin yeğenim! Halı saha artık senin, borçlarım da. Hedefin 30. günü artıda bitirmek. Bugün yalnız sahayı öğreneceğiz; gerisi gün gün açılır.' },
+  { sel: '.tb-stats .stat:nth-child(2)', text: 'Tek düşmanın bu: sıradaki borç senedi. Günü gelince gece kasadan düşer. Soldaki kasan yetiyorsa korkma.' },
   { sel: '.icon-btn[aria-label="Saha ayarları"]', tap: true, text: 'Kazancı en çok fiyat belirler. Şu çark simgesine dokun.' },
-  { sel: '.overlay .stepper', tap: true, alt: 'Böyle kalsın', text: 'Saat ücretini −100 / +100 ile değiştir. Ucuz koyarsan çok arar ama az kazanırsın; pahalı koyarsan saatler boş kalır.' },
-  { sel: '.overlay .price-est', text: 'Bu çubuk, bu fiyatla bu akşamın ne kadar dolacağını tahmin eder. Ayarı her zaman buradan değiştirebilirsin.' },
+  { sel: '.overlay .stepper', tap: true, alt: 'Böyle kalsın', text: '−100 / +100 ile dene. Ucuzsa çok ararlar ama az kazanırsın, pahalıysa saatler boş kalır. Alttaki çubuk akşamın ne kadar dolacağını gösterir.' },
   { sel: '.overlay .sheet > .btn:last-child', tap: true, text: 'Tamam deyip kapat.' },
-  { sel: '.places button[data-hub="isler"]', text: 'Günün üç işi burada. Üçünü de bitirirsen dayından harçlık. Yanındaki simgelerden tesislerine bakarsın; gün geçtikçe yenileri açılır.' },
-  { sel: '.scene', text: 'Mahallen burası. Sahaya, kantine, soyunma odasına dokunursan bakım yaptırırsın; sokaktaki dükkânlara da dokunabilirsin. Ara ara sahnede küçük işler belirir: yetişip dokunursan bahşiş, güven, memnuniyet getirir.' },
-  { sel: '.endday', text: 'Akşam işin bitince günü buradan akıtırsın. Ama hızlı geçerken kapıya gelen müşteriyi, telefonla arayan takımı kaçırırsın.' },
-  { sel: '.tb-speed button:nth-child(1)', tap: true, text: 'Hazırsan zamanı başlat: oynat tuşuna bas. Karar kartı çıkınca saat kendiliğinden durur, acele etme. Ben arada uğrarım.' },
+  { sel: '.tb-speed button:nth-child(1)', tap: true, text: 'Hepsi bu. Oynat tuşuna bas, dükkânı açalım. Karar kartı çıkınca saat durur, acele etme. Ben arada uğrarım.' },
 ];
 
 interface Box { x: number; y: number; w: number; h: number }
@@ -174,17 +167,20 @@ export const TIPS: Tip[] = [
     text: 'Sedan parası kasada ama hepsi senin değil yeğenim: Cevdet\'in senetleri bunun içinden ödenecek. Harcamadan önce Hesap sekmesindeki senetlere bak; kalanla sahayı büyüt.',
   },
   { id: 'galeri', when: (s) => gallery.galleryOpen(s), text: 'Galeri artık senin. Sedanı fiyatına göre koy: ucuz koyan hızlı satar, pahalı koyan bekler. Alıcılar öğleden sonra uğrar. Oto pazarına gelecek hafta ineriz.' },
-  { id: 'sabah', when: (s) => s.day === 1 && s.minute >= 9 * 60, text: 'Sabahları saha boş olur, asıl kalabalık akşam. Boş vakitte sahaya bir bakım yaptır, Cemil\'le de bir tanış.' },
+  { id: 'sabah', when: (s) => s.day === 1 && s.minute >= 9 * 60, text: 'Sabahları saha boş olur, asıl kalabalık akşam. Boş vakitte sahnede zemine dokun, bir bakım yaptır.' },
+  { id: 'gorev', when: (s) => s.day === 1 && s.minute >= 12 * 60, text: 'Yukarıdaki satır günün dersi. Üç işi de bitirirsen benden harçlık. Listenin tamamı sahanın altındaki Görevler simgesinde.' },
+  { id: 'bitir', when: (s) => s.day === 1 && s.minute >= 20 * 60 + 30, text: 'Beklemek istemezsen sağ alttan günü bitir. Ama hızlı geçerken kapıya geleni, telefonla arayanı kaçırırsın.' },
+  { id: 'cemil', when: (s) => s.day === 2 && s.minute >= 9 * 60 + 30, text: 'Ekip sekmesi açıldı: Cemil\'le bir tanış. Morali düşerse iş aksar.' },
   { id: 'aksam', when: (s) => s.day === 1 && s.minute >= 19 * 60, text: 'İşte maç saati! Takımlar geldi, kantin de işler. Gözün sahada olsun; maç arası kavga da çıkar, bahşiş de.' },
   { id: 'gece', when: (s) => s.day === 1 && s.minute >= 22 * 60 + 30, text: 'Gün bitiyor. Gece senetler düşer, sonra rapor gelir: nereden kazandın, nereye gitti, hepsi orada.' },
-  { id: 'hafta', when: (s) => s.day === 3 && !!s.weekly, text: 'Sahanın altındaki Görevler simgesinde bu haftanın üç hedefi var. Üçünü birden bitirirsen sandık açarsın; içinden forma, bayrak çıkar.' },
+  { id: 'hafta', when: (s) => s.day === 5 && !!s.weekly, text: 'Sahanın altındaki Görevler simgesinde bu haftanın üç hedefi var. Üçünü birden bitirirsen sandık açarsın; içinden forma, bayrak çıkar.' },
   // ilk on gün: dayı ileride açılacak işlerden birer cümleyle haber verir
-  { id: 'ufuk_lig', when: (s) => s.day === 4 && s.minute >= 13 * 60, text: 'Takımların çoğalınca bir mahalle ligi kur yeğenim. Fikstürlü maç kantini doldurur, şampiyona da kupa töreni yaparsın. Lig simgesi sahanın altında.' },
+  { id: 'ufuk_lig', when: (s) => s.day === 7 && s.minute >= 13 * 60, text: 'Takımların çoğalınca bir mahalle ligi kur yeğenim. Fikstürlü maç kantini doldurur, şampiyona da kupa töreni yaparsın. Lig simgesi sahanın altında.' },
   { id: 'ufuk_penalti', when: (s) => s.day === 5 && s.minute >= 13 * 60, text: 'Cuma akşamları gençler penaltı gecesi ister. Giriş parasını alırsın, açılış şutu senden; kaleci okur, hep aynı köşeye vurma.' },
   { id: 'ufuk_turnuva', when: (s) => s.day === 6 && s.minute >= 13 * 60, text: 'Tribünü kurup ışığı bir kademe yükseltirsen hafta sonu turnuvası düzenlersin. Gündüz boş duran saha o gün para basar.' },
-  { id: 'ufuk_okul', when: (s) => s.day === 7 && s.minute >= 13 * 60, text: 'Hafta içi dörtle beş arası saha boş. Futbol okulu açarsan çocukların aidatı o saati doldurur; Tesisler\'de duruyor.' },
-  { id: 'ufuk_kulup', when: (s) => s.day === 9 && s.minute >= 13 * 60, text: 'Bir gün kendi kulübünü kurarsın: forma senin, kadro senin, lig maçı senin sahanda. Kulüp simgesinde şartları yazıyor.' },
-  { id: 'isler', when: (s) => s.day >= 2 && s.minute >= 12 * 60, text: 'İşler sekmesine bir bak: bölüm hedefin orada, Dayı\'nın kasası da. Dükkânlar birkaç gün sonra açılır; ama önce senetleri düşün, borçla büyüyen batar.' },
+  { id: 'ufuk_okul', when: (s) => s.day === 10 && s.minute >= 13 * 60, text: 'Hafta içi dörtle beş arası saha boş. Futbol okulu açarsan çocukların aidatı o saati doldurur; Tesisler\'de duruyor.' },
+  { id: 'ufuk_kulup', when: (s) => s.day === 8 && s.minute >= 13 * 60, text: 'Bir gün kendi kulübünü kurarsın: forma senin, kadro senin, lig maçı senin sahanda. Kulüp simgesinde şartları yazıyor.' },
+  { id: 'isler', when: (s) => s.day >= 4 && s.minute >= 12 * 60, text: 'İşler sekmesine bir bak: bölüm hedefin orada, Dayı\'nın kasası da. Dükkânlar birkaç gün sonra açılır; ama önce senetleri düşün, borçla büyüyen batar.' },
 ];
 
 export function DayiTip() {

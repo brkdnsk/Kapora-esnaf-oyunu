@@ -33,6 +33,8 @@ export * as takim from './systems/takim';
 export * as abone from './systems/abone';
 export * as cosku from './systems/cosku';
 export * as otobakim from './systems/otobakim';
+export * as gunkarar from './systems/gunkarar';
+export * as yarin from './systems/yarin';
 export * as odul from './systems/odul';
 export * as kapanis from './systems/kapanis';
 export * as ilan from './systems/ilan';

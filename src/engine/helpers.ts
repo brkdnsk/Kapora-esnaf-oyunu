@@ -46,8 +46,8 @@ export function pullQueue(s: GameState, force = false) {
   const resting = (s.cardRest ?? 0) > s.day * 1440 + s.minute;
   if (resting && !force && !s.closing && s.minute < DAY_END - CARD_REST && !URGENT.has(s.eventQueue[0].defId)) return;
   s.activeEvent = s.eventQueue.shift()!;
-  // günlük kart sayacı: maç içi ve senet kartları sayılmaz
-  if (s.rhythm && !URGENT.has(s.activeEvent.defId)) {
+  // günlük kart sayacı: maç içi, senet ve günün kararı sayılmaz (karar, para getiren kartların yerini yemesin)
+  if (s.rhythm && !URGENT.has(s.activeEvent.defId) && s.activeEvent.defId !== 'gunun_karari') {
     if (s.rhythm.cardsDay !== s.day) { s.rhythm.cardsDay = s.day; s.rhythm.cards = 0; }
     s.rhythm.cards = (s.rhythm.cards ?? 0) + 1;
   }

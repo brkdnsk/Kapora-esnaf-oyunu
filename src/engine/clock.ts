@@ -27,6 +27,8 @@ import { turnedToday } from './systems/pitch';
 import { kontratMorning, kontratSlots } from './systems/kontrat';
 import { sponsorDailyClose, sponsorMorning } from './systems/sponsor';
 import { otoMorning } from './systems/otobakim';
+import { kararHourly, kararMorning } from './systems/gunkarar';
+import { randevuHourly, randevuNight } from './systems/yarin';
 import * as ajanda from './systems/ajanda';
 
 function onBoundary(s: GameState, ff: boolean) {
@@ -40,6 +42,8 @@ function onBoundary(s: GameState, ff: boolean) {
     lifeHourly(s, H);
     gunduzHourly(s, H);
     clubHourly(s, H);
+    kararHourly(s, H);
+    randevuHourly(s, H);
   }
   if (m < DAY_END) {
     pitchHalfHourly(s);
@@ -90,6 +94,7 @@ export function maybeFinalize(s: GameState) {
   carsiWeekly(s);
   lifeDailyClose(s);
   finishReport(s, hl);
+  randevuNight(s);
   if (s.report) {
     if (turned > 0) s.report.turned = turned;
     const w = teshis.why(s, s.report, snap);
@@ -131,6 +136,7 @@ export function startNextDay(s: GameState) {
   staffMorning(s);
   otoMorning(s);
   rollJobs(s);
+  kararMorning(s);
   queueIntro(s);
   const due = openNotes(s, 'borc').filter((n) => n.dueDay === s.day);
   for (const n of due) log(s, `Bugün senet var: ${n.counterparty} ${money(n.amount)}. Gece 24:00'te ödenir.`, 'warn');

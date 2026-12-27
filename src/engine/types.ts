@@ -523,6 +523,10 @@ export interface GameState {
   log: LogEntry[];
   phase: 'playing' | 'dayEnd' | 'over';
   closing: boolean;
+  /** Günün kararı: görülenler (gün) ve yarın sabah açıklanacak seçim (systems/gunkarar) */
+  karar?: { seen: Record<string, number>; bekleyen?: { id: string; i: number; day: number; tuttu: boolean } };
+  /** Yarın araca bakmaya gelecek müşteri (systems/yarin) */
+  randevu?: { day: number; hour: number; carId: string; buyer: string };
   /** Otomatik bakım açık mı (systems/otobakim) */
   autoMaint?: boolean;
   /** Bu ana kadar sıradaki kart bekletilir (gün*1440+dakika) */

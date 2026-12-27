@@ -5,6 +5,7 @@ import { chance, weightedPick } from './rng';
 import type { GameState } from './types';
 import { eventBlocked } from './systems/tesis';
 import { galleryOpen } from './systems/gallery';
+import type { KararSonuc } from './systems/gunkarar';
 import { EVENT_DEFS as BASE_DEFS } from './content/events';
 import { MORE_EVENTS } from './content/events2';
 import { BIZ_EVENTS } from './content/events3';
@@ -20,9 +21,10 @@ import { AKSAM_SENARYO } from './content/senaryo/aksam';
 import { GROWTH_EVENTS } from './content/events8';
 import { BAG_EVENTS } from './content/events9';
 import { TANITIM_EVENTS } from './content/tanitim';
+import { KARAR_EVENTS } from './content/kararkart';
 import { PERT_EVENTS } from './content/events10';
 
-const EVENT_DEFS = [...BASE_DEFS, ...MORE_EVENTS, ...BIZ_EVENTS, ...RHYTHM_EVENTS, ...LIFE_EVENTS, ...RISK_EVENTS, ...MORE_EVENTS2, ...GROWTH_EVENTS, ...BAG_EVENTS, ...TANITIM_EVENTS, ...PERT_EVENTS, ...SAHA_SENARYO, ...MAHALLE_SENARYO, ...GALERI_SENARYO, ...EKIP_SENARYO, ...AKSAM_SENARYO];
+const EVENT_DEFS = [...BASE_DEFS, ...MORE_EVENTS, ...BIZ_EVENTS, ...RHYTHM_EVENTS, ...LIFE_EVENTS, ...RISK_EVENTS, ...MORE_EVENTS2, ...GROWTH_EVENTS, ...BAG_EVENTS, ...TANITIM_EVENTS, ...PERT_EVENTS, ...KARAR_EVENTS, ...SAHA_SENARYO, ...MAHALLE_SENARYO, ...GALERI_SENARYO, ...EKIP_SENARYO, ...AKSAM_SENARYO];
 
 export type EventTag = 'saha' | 'galeri' | 'kasa' | 'yan' | 'ekip' | 'genel' | 'hayat';
 
@@ -57,6 +59,10 @@ export interface EventDef {
   choices: (ctx: any, s: GameState) => Choice[];
   /** Karar gerektirmeyen haber: oyunu durdurmaz, akışa düşer */
   news?: boolean;
+  /** Etiket yerine yazılacak özel başlık */
+  chip?: string;
+  /** Kartın tepesinde önceki kararın sonucu */
+  top?: (ctx: any) => KararSonuc | null;
 }
 
 export const DEFS: Record<string, EventDef> = Object.fromEntries(EVENT_DEFS.map((d) => [d.id, d]));
@@ -67,6 +73,8 @@ export interface EventView {
   tag: EventTag;
   title: string;
   text: string;
+  chip?: string;
+  top?: KararSonuc | null;
   choices: { label: string; hint?: string; disabled?: string | null }[];
 }
 
@@ -97,6 +105,8 @@ export function getEventView(s: GameState): EventView | null {
     tag: def.tag,
     title: def.title(ev.ctx, s),
     text: def.text(ev.ctx, s),
+    chip: def.chip,
+    top: def.top?.(ev.ctx),
     choices: choicesOf(s, def, ev.ctx).map(({ label, hint, disabled }) => ({ label, hint, disabled })),
   };
 }
@@ -172,15 +182,17 @@ const SENARYO_POOL = EVENT_DEFS.filter((d) => d.random && SENARYO.has(d.id));
 export const SENARYO_SANS = 0.1;
 /** Günde karar isteyen kart bütçesi: aşılınca yeni olay kartı çıkmaz, küçük olaylar tek satırlık haber olur */
 export const KART_BUTCE = 4;
-/** Günde soru olarak gelen senaryo kartı; fazlası kendiliğinden hallolur */
-export const SENARYO_SORU = 1;
+/** İlk üç gün daha sakin */
+export const kartButce = (s: GameState) => (s.district || (s.season ?? 1) > 1 ? KART_BUTCE : Math.min(KART_BUTCE, s.day));
+/** Gün aşırı bir senaryo kartı soru olarak gelir (öteki gün yalnız günün kararı); fazlası kendiliğinden hallolur */
+export const senaryoSoru = (s: GameState) => s.day % 2;
 /** Günde kendiliğinden hallolan küçük olay üst sınırı */
 export const SESSIZ_MAX = 2;
 
-export const cardsToday = (s: GameState) => (s.rhythm?.cardsDay === s.day ? s.rhythm.cards ?? 0 : 0) + s.eventQueue.length;
+export const cardsToday = (s: GameState) => (s.rhythm?.cardsDay === s.day ? s.rhythm.cards ?? 0 : 0) + s.eventQueue.filter((e) => e.defId !== 'gunun_karari').length;
 
 export function rollRandomEvents(s: GameState, force = false) {
-  const full = cardsToday(s) >= KART_BUTCE;
+  const full = cardsToday(s) >= kartButce(s);
   // ritim yöneticisi boşlukları doldurduğu için doğal olay şansı biraz düşük
   let pool = RANDOM_POOL;
   if (!force && !chance(s, diff(s).eventChance * 0.68)) {
@@ -189,7 +201,7 @@ export function rollRandomEvents(s: GameState, force = false) {
     pool = SENARYO_POOL;
   }
   if (full && pool === RANDOM_POOL) return;
-  const quiet = pool === SENARYO_POOL && (full || (s.rhythm?.senaryo ?? 0) >= SENARYO_SORU);
+  const quiet = pool === SENARYO_POOL && (full || (s.rhythm?.senaryo ?? 0) >= senaryoSoru(s));
   if (quiet && (s.rhythm?.quiet ?? 0) >= SESSIZ_MAX) return;
   // akşam kartları yığılmasın: 18:00 sonrası saatte en fazla bir kart
   const lc = s.rhythm?.lastCard;

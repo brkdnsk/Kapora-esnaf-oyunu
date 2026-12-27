@@ -13,7 +13,7 @@ export type SponsorCond = 'yok' | 'memnuniyet' | 'kalite' | 'guven';
 export interface SponsorDeal { id: string; slot: SponsorSlot; firm: string; daily: number; days: number; cond: SponsorCond; min: number; until?: number; offerUntil?: number }
 export interface SponsorState { offers: SponsorDeal[]; active: SponsorDeal[]; seq: number; total: number }
 
-export const SPONSOR_DAY = 4;
+export const SPONSOR_DAY = 6;
 const FIRMS: Record<SponsorSlot, string[]> = {
   pankart: ['Hüsnü Market', 'Yıldız Fırını', 'Kardeşler Oto Yıkama', 'Çınar Eczanesi', 'Lezzet Döner', 'Mahalle Kırtasiye', 'Demir Nalbur', 'Sahil Kuruyemiş', 'Güven Emlak', 'Bereket Kasabı'],
   forma: ['Anadolu Sigorta Acentesi', 'Kent Optik', 'Hızlı Kargo', 'Boğaz Su', 'Mavi İnşaat', 'Doğan Elektrik', 'Ekspres Lojistik', 'Çarşı Kuyumcusu'],

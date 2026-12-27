@@ -1,5 +1,5 @@
-import { ajanda, odul, otobakim, tasinma, career, DIFFICULTY, finance, getEventView, hourLabel, life, lig, money, moneyShort, signedMoney, sonsuz, type GameState, type TxCategory } from '../engine';
-import { ArrowRight, Building2, CarFront, Gift, Heart, Home, Infinity as InfinityIco, Medal, Shield, Share2, Smile, Sun, TrendingDown, Trophy, Users, type LucideIcon, PhoneMissed, Lightbulb, MessageSquare, Wrench, UserX, MapPin } from 'lucide-react';
+import { odul, yarin, otobakim, tasinma, career, DIFFICULTY, finance, getEventView, hourLabel, life, lig, money, moneyShort, signedMoney, sonsuz, type GameState, type TxCategory } from '../engine';
+import { ArrowRight, Building2, CarFront, Gift, Heart, Home, Infinity as InfinityIco, Medal, Shield, Share2, Smile, Sun, TrendingDown, Trophy, Users, type LucideIcon, PhoneMissed, Lightbulb, MessageSquare, Wrench, UserX, MapPin, Scale, Sunrise, Unlock } from 'lucide-react';
 import { eventIcon, Ico } from './icons';
 import { Btn, useTween } from './common';
 import { sfx } from './sfx';
@@ -7,6 +7,7 @@ import { useGame, useS } from './store';
 import { FirstHint } from './Tutorial';
 import { TestSheet } from './TestSheet';
 import { CareerRoad } from './Career';
+import { isOpen, opensTomorrow } from './unlocks';
 import { AJANDA_ICON } from './Ajanda';
 import { useState } from 'react';
 import { adsEnabled, showRewarded } from './ads';
@@ -25,11 +26,18 @@ export function EventSheet() {
   if (!v) return null;
   return (
     <div className="overlay">
-      <div className="sheet event" key={v.uid}>
+      <div className={`sheet event ${s.activeEvent!.defId === 'gunun_karari' ? 'karar' : ''}`} key={v.uid}>
+        {v.top && (
+          <div className={`dun-karar ${v.top.tone}`}>
+            <small>Dünkü kararın: {v.top.label}</small>
+            <p>{v.top.text}</p>
+            {v.top.delta && <b>{v.top.delta}</b>}
+          </div>
+        )}
         <div className="ev-head">
           <span className={`ev-icon tag-${v.tag}`}><Ico icon={eventIcon(s.activeEvent!.defId, v.tag)} size={26} /></span>
           <div>
-            <span className={`chip tag-${v.tag}`}>{TAG[v.tag]}</span>
+            <span className={`chip tag-${v.tag}`}>{v.chip ?? TAG[v.tag]}</span>
             <h2>{v.title}</h2>
           </div>
         </div>
@@ -185,12 +193,33 @@ export function DayReportSheet() {
             ))}
           </div>
         )}
+        <YarinBox s={s} />
         <AdBonusRow />
         <button className="btn ghost sm report-card" onClick={() => setCard(true)}><Ico icon={Share2} size={15} /> Günün kartını paylaş</button>
         <Btn kind="primary big" onClick={() => dispatch({ type: 'START_NEXT_DAY' })}>
           <Ico icon={Sun} /> {r.day + 1}. güne başla
         </Btn>
       </div>
+    </div>
+  );
+}
+
+const YARIN_ICO: Record<yarin.YarinKind, LucideIcon> = { karar: Scale, randevu: CarFront, mac: Shield, kupa: Trophy, lig: Trophy, tamir: Wrench, insaat: Building2, sandik: Gift, ozelgun: Sun };
+/** Yarın ne var: en çok üç satır, en çok merak ettiren önce */
+function YarinBox({ s }: { s: GameState }) {
+  const open = opensTomorrow(s).filter((u) => u.id !== 'gidisat').map((u) => ({ icon: Unlock, title: `Yeni açılıyor: ${u.label}`, sub: u.text }));
+  const rows = yarin.yarin(s).map((l) => ({ icon: l.ajanda ? AJANDA_ICON[l.ajanda] : YARIN_ICO[l.kind], title: l.title, sub: l.sub }));
+  const list = [...rows.slice(0, 1), ...open.slice(0, 1), ...rows.slice(1), ...open.slice(1)].slice(0, 3);
+  if (!list.length) return null;
+  return (
+    <div className="yarin">
+      <h4><Ico icon={Sunrise} size={15} /> Yarın</h4>
+      {list.map((x) => (
+        <div key={x.title} className="yarin-row">
+          <Ico icon={x.icon} size={17} />
+          <span><b>{x.title}</b>{x.sub && <small>{x.sub}</small>}</span>
+        </div>
+      ))}
     </div>
   );
 }
@@ -213,7 +242,7 @@ function NightSummary({ s, day }: { s: GameState; day: number }) {
     const { gf, ga, opp } = c.lastResult;
     rows.push({ icon: Shield, text: `${c.name} – ${opp}`, val: `${gf}–${ga} ${gf > ga ? 'galibiyet' : gf === ga ? 'beraberlik' : 'yenilgi'}`, tone: gf > ga ? 'good' : gf < ga ? 'bad' : undefined });
   }
-  if (s.endless && s.weekly) {
+  if (s.endless && s.weekly && isOpen(s, 'haftalik')) {
     const n = s.weekly.goals.filter((g) => g.done).length;
     rows.push({ icon: InfinityIco, text: `${s.weekly.week + 1}. haftanın hedefleri`, val: `${n}/${s.weekly.goals.length}`, tone: n === s.weekly.goals.length ? 'good' : undefined });
   }
@@ -229,12 +258,11 @@ function NightSummary({ s, day }: { s: GameState; day: number }) {
   if (tn) {
     const cheap = s.pitch.basePrice < 3400;
     const sub = tn < 3 ? undefined
+      : !isOpen(s, 'kompleks') ? (cheap ? 'Talep fazla: fiyatı biraz artırabilirsin.' : undefined)
       : !s.pitch.kompleks?.level ? (cheap ? 'Talep fazla: ikinci saha ya da küçük bir zam düşün.' : 'Talep fazla: ikinci saha düşün.')
       : cheap ? 'Talep fazla: fiyatı biraz artırabilirsin.' : undefined;
     rows.push({ icon: UserX, text: `Dolu diye ~${tn} takım döndü`, val: `≈${moneyShort(tn * s.pitch.basePrice)}`, tone: 'gold', sub });
   }
-  const yk = ajanda.kindOn(s, day + 1);
-  if (yk) rows.push({ icon: AJANDA_ICON[yk], text: `Yarın: ${ajanda.AJANDA[yk].title}`, sub: ajanda.AJANDA[yk].tip, tone: 'gold' });
   if (!rows.length) return null;
   return (
     <div className="night-sum">

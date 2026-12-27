@@ -15,7 +15,7 @@ function ffDay(s: GameState, seen: string[]) {
     }
     s = step(s, { type: 'TICK', minutes: 10, ff: true });
     // hızlı akış sırasında çıkan kartlar (karar süresinde oyuncu zaten dükkânda)
-    if (s.activeEvent) seen.push(s.activeEvent.defId);
+    if (s.activeEvent && !s.activeEvent.ctx.randevu) seen.push(s.activeEvent.defId);
   }
   return s;
 }
@@ -36,7 +36,7 @@ describe('günü bitir', () => {
         }
       }
     }
-    expect(seen).not.toContain('kapi_musterisi');
+    expect(seen).not.toContain('kapi_musterisi'); // randevulu müşteri hariç: o söz verdiği saatte gelir
     expect(seen).not.toContain('rezervasyon_talebi');
     expect(missed).toBeGreaterThan(0);
     expect(seen.length).toBeGreaterThan(0);

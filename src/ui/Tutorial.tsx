@@ -2,7 +2,7 @@ import { useGame, useS } from './store';
 import { useState } from 'react';
 import { Lightbulb, NotebookPen, X } from 'lucide-react';
 import { Ico } from './icons';
-import { gallery } from '../engine';
+import { career, gallery } from '../engine';
 
 /** Dayının defteri: ilk günlerde yol gösteren, kendiliğinden işaretlenen yapılacaklar listesi */
 export const TUT_STEPS: { id: string; title: string; tip: string; tab?: string }[] = [
@@ -18,11 +18,12 @@ export function TutorialCard({ compact }: { compact?: boolean }) {
   const s = useS();
   const { tut, tutHidden, hideTut, setTab } = useGame();
   const [open, setOpen] = useState(false);
-  if (tutHidden || s.day > gallery.GALLERY_DAY + 1) return null;
+  // ilk üç günün dersleri üst barda; aynı şeyi iki yerde söyleme
+  if (tutHidden || career.isTutorialDay(s) || s.day > gallery.GALLERY_DAY + 1) return null;
   const done = new Set(tut);
   if (s.day > 1) done.add('gun');
   // galeri adımları dayın galeriyi devrettiği gün başlar
-  const left = TUT_STEPS.filter((x) => !done.has(x.id) && (x.tab !== 'galeri' || gallery.galleryOpen(s)) && (x.id !== 'pazar' || gallery.marketOpen(s)));
+  const left = TUT_STEPS.filter((x) => !done.has(x.id) && (x.tab !== 'galeri' || gallery.galleryOpen(s)) && (x.id !== 'ekip' || s.day > 1) && (x.id !== 'pazar' || gallery.marketOpen(s)));
   if (!left.length) return null;
   const cur = left[0];
   // küçük hâlde ilk dokunuş açıklamayı açar, ikincisi ilgili ekrana götürür

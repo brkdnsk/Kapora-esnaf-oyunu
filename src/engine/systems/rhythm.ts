@@ -6,7 +6,7 @@
 import { money, round } from '../format';
 import { addCash, adjSat, adjTrust, log, queueEvent, uid } from '../helpers';
 import { pick, rand, randInt, randRange } from '../rng';
-import type { GameState, Missed } from '../types';
+import type { GameState, Missed, Vehicle } from '../types';
 import { generateOffer } from '../content/cars';
 import { carVisibleValue, galleryOpen, marketOpen } from './gallery';
 import { rollRandomEvents } from '../events';
@@ -70,6 +70,7 @@ function listedCar(s: GameState) {
 }
 
 function spawnOpp(s: GameState) {
+  if (s.day === 1) return false; // ilk gün sakin: yalnız saha ve günün kararı
   const r = ensure(s);
   const kinds: OppKind[] = ['kola', 'hurda', 'cay'];
   if (galleryOpen(s) && s.minute < 16 * 60) kinds.push('sosyal');
@@ -92,6 +93,21 @@ function spawnOpp(s: GameState) {
   return true;
 }
 
+/** Kapıya gelen müşterinin teklif kartı */
+export function doorCard(s: GameState, v: Vehicle, buyer: string, randevu = false) {
+  const visible = carVisibleValue(v);
+  const list = v.listPrice!;
+  queueEvent(s, 'kapi_musterisi', {
+    carId: v.id,
+    buyer,
+    // randevu alıp gelen ciddi alıcıdır: daha iyi teklif eder
+    offer: round(list * (randevu ? randRange(s, 0.92, 0.97) : randRange(s, 0.84, 0.91)), 1000),
+    counter: list,
+    p: list <= visible * 1.03 ? 0.45 : list <= visible * 1.08 ? 0.3 : 0.15,
+    ...(randevu ? { randevu } : {}),
+  });
+}
+
 /** Her yarım saat sınırında (gün içinde) */
 export function rhythmTick(s: GameState, fastForward: boolean) {
   const r = ensure(s);
@@ -106,7 +122,7 @@ export function rhythmTick(s: GameState, fastForward: boolean) {
   const x = rand(s);
   // hızlı geçerken: kapıya gelen müşteri ve balon fırsatları kaçar, günün kartı yine çıkar
   if (fastForward) {
-    if (v && s.day >= 2 && x < 0.55 && (r.door ?? 0) < 1) {
+    if (v && s.day >= 2 && x < 0.55 && (r.door ?? 0) < 1 && !s.randevu) {
       r.door = (r.door ?? 0) + 1;
       miss(s, 'kapi', `${v.title} için kapıya müşteri geldi, kimseyi bulamayınca gitti.`);
     } else if (x < 0.8) {
@@ -120,17 +136,9 @@ export function rhythmTick(s: GameState, fastForward: boolean) {
     }
     return;
   }
-  if (v && s.day >= 2 && x < 0.55 && (r.door ?? 0) < 1) {
+  if (v && s.day >= 2 && x < 0.55 && (r.door ?? 0) < 1 && !s.randevu) {
     r.door = (r.door ?? 0) + 1;
-    const visible = carVisibleValue(v);
-    const list = v.listPrice!;
-    queueEvent(s, 'kapi_musterisi', {
-      carId: v.id,
-      buyer: pick(s, ['Selim Bey', 'Aysel Hanım', 'Burak', 'Hasan Usta', 'Gökhan', 'Fadime Teyze', 'Onur', 'Mert']),
-      offer: round(list * randRange(s, 0.84, 0.91), 1000),
-      counter: list,
-      p: list <= visible * 1.03 ? 0.45 : list <= visible * 1.08 ? 0.3 : 0.15,
-    });
+    doorCard(s, v, pick(s, ['Selim Bey', 'Aysel Hanım', 'Burak', 'Hasan Usta', 'Gökhan', 'Fadime Teyze', 'Onur', 'Mert']));
   } else if (x < 0.8 && r.opps.length < MAX_OPPS && spawnOpp(s)) {
     /* balon çıktı */
   } else if ((r.forced ?? 0) < 1) {

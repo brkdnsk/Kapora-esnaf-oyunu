@@ -50,11 +50,12 @@ export const RHYTHM_EVENTS: EventDef[] = [
     id: 'kapi_musterisi',
     tag: 'galeri',
     icon: 'door',
-    title: () => 'Kapıda müşteri',
+    title: (c) => (c.randevu ? 'Randevulu müşteri geldi' : 'Kapıda müşteri'),
     text: (c, s) => {
       const v = carById(s, c.carId);
       const car = v?.title ?? 'araca';
       const o = money(c.offer);
+      if (c.randevu) return `${c.buyer} söz verdiği saatte kapıda. ${car} etrafında iki tur attı, lastiğe bir tekme: "${o} nakit veririm, bugün biter."`;
       return [
         `${c.buyer} galeriye girdi, ${car} bakıyor: "Usta, ${o} nakit veririm, şimdi alırım."`,
         `${c.buyer} elinde poşetle içeri girdi, poşeti tezgâha koydu: "${o} içinde. ${car} benim olsun, akşam yola çıkacağım."`,

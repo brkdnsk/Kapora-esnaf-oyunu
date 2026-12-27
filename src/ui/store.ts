@@ -248,10 +248,11 @@ export const useGame = create<Store>((set, get) => ({
     else set({ rehber: r + 1 });
   },
   rehberSkip: () => {
-    set({ rehber: null });
+    // turda saat durur; bitince (ya da geçilince) oyun hep akarak başlar
+    set({ rehber: null, speed: 1 });
     saveReh({ ...loadReh(), tourDone: true, tourV: TOUR_V });
   },
-  startRehber: () => set({ rehber: 0, menu: false, tab: 'saha' }),
+  startRehber: () => set({ rehber: 0, speed: 0, menu: false, tab: 'saha' }),
   setTip: (tip) => set({ tip }),
   seeTip: (id) => {
     const tipsSeen = [...get().tipsSeen, id];
@@ -354,6 +355,7 @@ export const useGame = create<Store>((set, get) => ({
     const reh = loadReh();
     // ilk oyunda dayı turu; sonraki oyunlarda ilk günlerin lafları yeniden başlar (kapatılmadıysa)
     set({ state: s, tab: 'saha', panel: null, speed: 1, ff: false, toasts: [], tut: [], tutHidden: false, rehber: reh.tourDone && reh.tourV === TOUR_V ? null : 0, tipsSeen: [], tip: null });
+    if (get().rehber !== null) set({ speed: 0 });
     saveReh({ ...reh, tipsSeen: [] });
     saveTut({ tut: [], tutHidden: false, seenHints: get().seenHints });
     save(s);
